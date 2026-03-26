@@ -23,7 +23,7 @@ export default function App() {
   }, [loading]);
 
   useEffect(() => {
-    try { localStorage.setItem("chatMessages", JSON.stringify(messages)); } catch {}
+    try { localStorage.setItem("chatMessages", JSON.stringify(messages)); } catch { }
   }, [messages]);
 
   useEffect(() => {
@@ -32,6 +32,9 @@ export default function App() {
 
   const handleSend = async (e) => {
     e.preventDefault();
+    //----temporary----
+    console.log("sending request to beackend...");
+    //------------------
     if (!input.trim() || loading) return;
 
     const userMessage = { sender: 'user', text: input.trim(), timestamp: new Date().toISOString() };
@@ -42,16 +45,20 @@ export default function App() {
     setLoading(true);
 
     try {
-      const res = await fetch('http://localhost:5000/api/message', {
+      const res = await fetch('http://127.0.0.1:5000/api/message', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: currentInput }),
+        body: JSON.stringify({
+          message: currentInput,
+          business_id: "497ba3df-95e9-42c2-9524-136cd76907d2"
+        }),
       });
       if (!res.ok) throw new Error(`Server error: ${res.status}`);
       const data = await res.json();
       setMessages((prev) => [...prev, { sender: 'bot', text: data.reply || 'No response from bot 🤖', timestamp: new Date().toISOString() }]);
     } catch (error) {
-      setMessages((prev) => [...prev, { sender: 'bot', text: 'Error contacting server 😞', timestamp: new Date().toISOString() }]);
+      console.error('Fetch error:', error);
+      setMessages((prev) => [...prev, { sender: 'bot', text: `Error contacting server: ${error.message}`, timestamp: new Date().toISOString() }]);
     } finally {
       setLoading(false);
     }
@@ -68,7 +75,7 @@ export default function App() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'linear-gradient(135deg, #a78bfa, #60a5fa)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', boxShadow: '0 0 15px rgba(167,139,250,0.4)' }}>🤖</div>
             <div>
-              <div style={{ color: '#f1f5f9', fontWeight: '600', fontSize: '1rem', letterSpacing: '0.02em' }}>SupportBot</div>
+              <div style={{ color: '#f1f5f9', fontWeight: '600', fontSize: '1rem', letterSpacing: '0.02em' }}>Velora SupportBot</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                 <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#4ade80', boxShadow: '0 0 6px #4ade80' }}></div>
                 <span style={{ color: '#94a3b8', fontSize: '0.72rem' }}>Online</span>
@@ -86,10 +93,12 @@ export default function App() {
         <div style={{ flex: 1, overflowY: 'auto', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem', maxHeight: '460px', scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}>
           {messages.map((msg, index) => (
             <div key={index} style={{ display: 'flex', justifyContent: msg.sender === 'user' ? 'flex-end' : 'flex-start', animation: 'fadeInUp 0.25s ease' }}>
-              <div style={{ maxWidth: '72%', padding: '0.75rem 1rem', borderRadius: msg.sender === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px', fontSize: '0.9rem', lineHeight: '1.55', boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
+              <div style={{
+                maxWidth: '72%', padding: '0.75rem 1rem', borderRadius: msg.sender === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px', fontSize: '0.9rem', lineHeight: '1.55', boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
                 background: msg.sender === 'user' ? 'linear-gradient(135deg, #6366f1, #8b5cf6)' : 'rgba(255,255,255,0.07)',
                 color: msg.sender === 'user' ? '#fff' : '#e2e8f0',
-                border: msg.sender === 'user' ? 'none' : '1px solid rgba(255,255,255,0.08)' }}>
+                border: msg.sender === 'user' ? 'none' : '1px solid rgba(255,255,255,0.08)'
+              }}>
                 <div>{msg.text}</div>
                 <div style={{ fontSize: '0.68rem', color: msg.sender === 'user' ? 'rgba(255,255,255,0.55)' : '#475569', marginTop: '0.35rem', textAlign: 'right' }}>
                   {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

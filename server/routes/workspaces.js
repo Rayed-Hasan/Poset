@@ -1,0 +1,315 @@
+// =============================================================================
+// Workspace Routes
+// =============================================================================
+
+import { Router } from "express";
+import { supabase } from "../supabaseClient.js";
+import { verifyJWT, requireWorkspace, requireRole } from "../middleware/auth.js";
+import { validateBody, validateParams } from "../middleware/validate.js";
+import {
+  CreateWorkspaceSchema,
+  UpdateWorkspaceSchema,
+  InviteMemberSchema,
+  UUIDParamSchema,
+} from "../schemas/index.js";
+import { AppError } from "../middleware/errorHandler.js";
+
+const router = Router();
+
+// =============================================================================
+// POST /api/workspaces — Create a new workspace
+// =============================================================================
+router.post(
+  "/",
+  verifyJWT,
+  validateBody(CreateWorkspaceSchema),
+  async (req, res, next) => {
+    try {
+      const { name, slug } = req.body;
+      const userId = req.user.id;
+
+      // Check slug uniqueness
+      const { data: existing } = await supabase
+        .from("workspaces")
+        .select("id")
+        .eq("slug", slug)
+        .single();
+
+      if (existing) {
+        throw new AppError("This slug is already taken.", 409, "SLUG_TAKEN", "slug");
+      }
+
+      // Create workspace
+      const { data: workspace, error: wsError } = await supabase
+        .from("workspaces")
+        .insert({
+          owner_id: userId,
+          name,
+          slug,
+          plan: "starter",
+        })
+        .select()
+        .single();
+
+      if (wsError) {
+        console.error("[workspaces/create] Insert error:", wsError.message);
+        throw new AppError("Failed to create workspace.", 500);
+      }
+
+      // Add creator as admin member
+      const { error: memberError } = await supabase
+        .from("workspace_members")
+        .insert({
+          workspace_id: workspace.id,
+          user_id: userId,
+          role: "admin",
+        });
+
+      if (memberError) {
+        console.error("[workspaces/create] Member insert error:", memberError.message);
+        // Rollback workspace creation
+        await supabase.from("workspaces").delete().eq("id", workspace.id);
+        throw new AppError("Failed to create workspace membership.", 500);
+      }
+
+      return res.status(201).json({ data: workspace });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/workspaces — List current user's workspaces
+// =============================================================================
+router.get("/", verifyJWT, async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+
+    // Get all workspace_ids user belongs to
+    const { data: memberships, error: memError } = await supabase
+      .from("workspace_members")
+      .select("workspace_id, role")
+      .eq("user_id", userId);
+
+    if (memError) {
+      throw new AppError("Failed to retrieve workspaces.", 500);
+    }
+
+    if (!memberships || memberships.length === 0) {
+      return res.status(200).json({ data: [] });
+    }
+
+    const workspaceIds = memberships.map((m) => m.workspace_id);
+
+    const { data: workspaces, error: wsError } = await supabase
+      .from("workspaces")
+      .select("*")
+      .in("id", workspaceIds)
+      .order("created_at", { ascending: false });
+
+    if (wsError) {
+      throw new AppError("Failed to retrieve workspaces.", 500);
+    }
+
+    // Attach user's role to each workspace
+    const result = workspaces.map((ws) => ({
+      ...ws,
+      user_role: memberships.find((m) => m.workspace_id === ws.id)?.role,
+    }));
+
+    return res.status(200).json({ data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// =============================================================================
+// GET /api/workspaces/:id — Get workspace detail
+// =============================================================================
+router.get(
+  "/:id",
+  verifyJWT,
+  validateParams(UUIDParamSchema),
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const { data: workspace, error } = await supabase
+        .from("workspaces")
+        .select("*")
+        .eq("id", req.workspaceId)
+        .single();
+
+      if (error || !workspace) {
+        throw new AppError("Workspace not found.", 404, "NOT_FOUND");
+      }
+
+      return res.status(200).json({ data: { ...workspace, user_role: req.userRole } });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// PATCH /api/workspaces/:id — Update workspace (admin only)
+// =============================================================================
+router.patch(
+  "/:id",
+  verifyJWT,
+  validateParams(UUIDParamSchema),
+  requireWorkspace,
+  requireRole("admin"),
+  validateBody(UpdateWorkspaceSchema),
+  async (req, res, next) => {
+    try {
+      const updates = { ...req.body, updated_at: new Date().toISOString() };
+
+      const { data: workspace, error } = await supabase
+        .from("workspaces")
+        .update(updates)
+        .eq("id", req.workspaceId)
+        .select()
+        .single();
+
+      if (error) {
+        console.error("[workspaces/update] Error:", error.message);
+        throw new AppError("Failed to update workspace.", 500);
+      }
+
+      return res.status(200).json({ data: workspace });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// DELETE /api/workspaces/:id — Delete workspace (admin only)
+// =============================================================================
+router.delete(
+  "/:id",
+  verifyJWT,
+  validateParams(UUIDParamSchema),
+  requireWorkspace,
+  requireRole("admin"),
+  async (req, res, next) => {
+    try {
+      const { error } = await supabase
+        .from("workspaces")
+        .delete()
+        .eq("id", req.workspaceId);
+
+      if (error) {
+        console.error("[workspaces/delete] Error:", error.message);
+        throw new AppError("Failed to delete workspace.", 500);
+      }
+
+      return res.status(200).json({ message: "Workspace deleted successfully." });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/workspaces/:id/members — List workspace members
+// =============================================================================
+router.get(
+  "/:id/members",
+  verifyJWT,
+  validateParams(UUIDParamSchema),
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const { data: members, error } = await supabase
+        .from("workspace_members")
+        .select(`
+          id,
+          role,
+          joined_at,
+          user_id,
+          users ( id, email, full_name, avatar_url )
+        `)
+        .eq("workspace_id", req.workspaceId)
+        .order("joined_at", { ascending: true });
+
+      if (error) {
+        console.error("[workspaces/members] Error:", error.message);
+        throw new AppError("Failed to retrieve members.", 500);
+      }
+
+      return res.status(200).json({ data: members });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/workspaces/:id/members — Invite member (admin only)
+// =============================================================================
+router.post(
+  "/:id/members",
+  verifyJWT,
+  validateParams(UUIDParamSchema),
+  requireWorkspace,
+  requireRole("admin"),
+  validateBody(InviteMemberSchema),
+  async (req, res, next) => {
+    try {
+      const { email, role } = req.body;
+
+      // Find user by email
+      const { data: users, error: userError } = await supabase
+        .from("users")
+        .select("id")
+        .eq("email", email)
+        .single();
+
+      if (userError || !users) {
+        throw new AppError(
+          "No user found with that email. They must sign up first.",
+          404,
+          "USER_NOT_FOUND",
+          "email"
+        );
+      }
+
+      // Check not already a member
+      const { data: existingMember } = await supabase
+        .from("workspace_members")
+        .select("id")
+        .eq("workspace_id", req.workspaceId)
+        .eq("user_id", users.id)
+        .single();
+
+      if (existingMember) {
+        throw new AppError("User is already a member of this workspace.", 409, "ALREADY_MEMBER");
+      }
+
+      // Add member
+      const { data: member, error: insertError } = await supabase
+        .from("workspace_members")
+        .insert({
+          workspace_id: req.workspaceId,
+          user_id: users.id,
+          role,
+          invited_by: req.user.id,
+        })
+        .select()
+        .single();
+
+      if (insertError) {
+        console.error("[workspaces/invite] Error:", insertError.message);
+        throw new AppError("Failed to invite member.", 500);
+      }
+
+      return res.status(201).json({ data: member });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+export default router;

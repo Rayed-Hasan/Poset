@@ -1,0 +1,216 @@
+// =============================================================================
+// Bot Routes
+// =============================================================================
+
+import { Router } from "express";
+import { supabase } from "../supabaseClient.js";
+import { verifyJWT, requireWorkspace } from "../middleware/auth.js";
+import { validateBody, validateParams } from "../middleware/validate.js";
+import {
+  CreateBotSchema,
+  UpdateBotSchema,
+  UUIDParamSchema,
+} from "../schemas/index.js";
+import { AppError } from "../middleware/errorHandler.js";
+
+const router = Router();
+
+// Plan limits for bot count
+const PLAN_BOT_LIMITS = {
+  starter: 1,
+  growth: 3,
+  pro: Infinity,
+};
+
+// =============================================================================
+// POST /api/bots — Create a new bot
+// =============================================================================
+router.post(
+  "/",
+  verifyJWT,
+  requireWorkspace,
+  validateBody(CreateBotSchema),
+  async (req, res, next) => {
+    try {
+      // Check bot count against plan limit
+      const { count, error: countError } = await supabase
+        .from("bots")
+        .select("id", { count: "exact", head: true })
+        .eq("workspace_id", req.workspaceId);
+
+      if (countError) {
+        throw new AppError("Failed to check bot count.", 500);
+      }
+
+      // Get workspace plan
+      const { data: workspace, error: wsError } = await supabase
+        .from("workspaces")
+        .select("plan")
+        .eq("id", req.workspaceId)
+        .single();
+
+      if (wsError || !workspace) {
+        throw new AppError("Workspace not found.", 404);
+      }
+
+      const limit = PLAN_BOT_LIMITS[workspace.plan] ?? 1;
+      if (count >= limit) {
+        throw new AppError(
+          `Your ${workspace.plan} plan allows a maximum of ${limit} bot(s). Please upgrade.`,
+          403,
+          "PLAN_LIMIT_REACHED"
+        );
+      }
+
+      const { name, persona_prompt, fallback_message, widget_config } = req.body;
+
+      const { data: bot, error: insertError } = await supabase
+        .from("bots")
+        .insert({
+          workspace_id: req.workspaceId,
+          name,
+          persona_prompt,
+          fallback_message,
+          widget_config,
+        })
+        .select()
+        .single();
+
+      if (insertError) {
+        console.error("[bots/create] Error:", insertError.message);
+        throw new AppError("Failed to create bot.", 500);
+      }
+
+      return res.status(201).json({ data: bot });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/bots — List bots for current workspace
+// =============================================================================
+router.get("/", verifyJWT, requireWorkspace, async (req, res, next) => {
+  try {
+    const { data: bots, error } = await supabase
+      .from("bots")
+      .select("*")
+      .eq("workspace_id", req.workspaceId)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      throw new AppError("Failed to retrieve bots.", 500);
+    }
+
+    return res.status(200).json({ data: bots ?? [] });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// =============================================================================
+// GET /api/bots/:id — Get bot detail
+// =============================================================================
+router.get(
+  "/:id",
+  verifyJWT,
+  requireWorkspace,
+  validateParams(UUIDParamSchema),
+  async (req, res, next) => {
+    try {
+      const { data: bot, error } = await supabase
+        .from("bots")
+        .select("*")
+        .eq("id", req.params.id)
+        .eq("workspace_id", req.workspaceId)
+        .single();
+
+      if (error || !bot) {
+        throw new AppError("Bot not found.", 404, "NOT_FOUND");
+      }
+
+      return res.status(200).json({ data: bot });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// PATCH /api/bots/:id — Update bot
+// =============================================================================
+router.patch(
+  "/:id",
+  verifyJWT,
+  requireWorkspace,
+  validateParams(UUIDParamSchema),
+  validateBody(UpdateBotSchema),
+  async (req, res, next) => {
+    try {
+      const updates = { ...req.body, updated_at: new Date().toISOString() };
+
+      const { data: bot, error } = await supabase
+        .from("bots")
+        .update(updates)
+        .eq("id", req.params.id)
+        .eq("workspace_id", req.workspaceId)
+        .select()
+        .single();
+
+      if (error) {
+        console.error("[bots/update] Error:", error.message);
+        throw new AppError("Failed to update bot.", 500);
+      }
+
+      if (!bot) {
+        throw new AppError("Bot not found.", 404, "NOT_FOUND");
+      }
+
+      return res.status(200).json({ data: bot });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// DELETE /api/bots/:id — Delete bot
+// =============================================================================
+router.delete(
+  "/:id",
+  verifyJWT,
+  requireWorkspace,
+  validateParams(UUIDParamSchema),
+  async (req, res, next) => {
+    try {
+      // Verify bot belongs to workspace before deleting
+      const { data: bot, error: findError } = await supabase
+        .from("bots")
+        .select("id")
+        .eq("id", req.params.id)
+        .eq("workspace_id", req.workspaceId)
+        .single();
+
+      if (findError || !bot) {
+        throw new AppError("Bot not found.", 404, "NOT_FOUND");
+      }
+
+      const { error } = await supabase
+        .from("bots")
+        .delete()
+        .eq("id", req.params.id);
+
+      if (error) {
+        console.error("[bots/delete] Error:", error.message);
+        throw new AppError("Failed to delete bot.", 500);
+      }
+
+      return res.status(200).json({ message: "Bot deleted successfully." });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+export default router;

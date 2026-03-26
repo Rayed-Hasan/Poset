@@ -1,0 +1,69 @@
+// =============================================================================
+// Error Handler Middleware + AppError Class
+// =============================================================================
+
+/**
+ * Custom application error with HTTP status code and error code.
+ * Throw this from any route/service for consistent error responses.
+ */
+export class AppError extends Error {
+  constructor(message, statusCode = 500, code = null, field = null) {
+    super(message);
+    this.statusCode = statusCode;
+    this.code = code;
+    this.field = field;
+    this.isOperational = true;
+  }
+}
+
+/**
+ * 404 catch-all — must be mounted AFTER all valid routes.
+ */
+export function notFoundHandler(req, res, _next) {
+  res.status(404).json({
+    error: `Route not found: ${req.method} ${req.originalUrl}`,
+    code: "NOT_FOUND",
+  });
+}
+
+/**
+ * Global error handler — must be mounted LAST (4 args required for Express).
+ * - AppError → returns structured error with appropriate status code
+ * - Zod errors → 400 with field-level validation details
+ * - Anything else → 500 with safe message (no stack leak)
+ */
+// eslint-disable-next-line no-unused-vars
+export function globalErrorHandler(err, req, res, _next) {
+  // Log full details server-side
+  if (process.env.NODE_ENV === "development") {
+    console.error(`[Error] ${req.method} ${req.path}:`, err);
+  } else {
+    console.error(`[Error] ${req.method} ${req.path}: ${err.message}`);
+  }
+
+  // Known operational error
+  if (err.isOperational) {
+    const body = { error: err.message };
+    if (err.code) body.code = err.code;
+    if (err.field) body.field = err.field;
+    return res.status(err.statusCode).json(body);
+  }
+
+  // Zod validation error (if thrown directly without wrapper)
+  if (err.name === "ZodError") {
+    return res.status(400).json({
+      error: "Validation failed.",
+      code: "VALIDATION_ERROR",
+      details: err.errors.map((e) => ({
+        field: e.path.join("."),
+        message: e.message,
+      })),
+    });
+  }
+
+  // Unknown error — don't leak internals
+  return res.status(500).json({
+    error: "An unexpected error occurred.",
+    code: "INTERNAL_ERROR",
+  });
+}

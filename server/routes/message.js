@@ -1,0 +1,214 @@
+// =============================================================================
+// Message Routes — Full RAG + Sales Agent Pipeline
+// routes/message.js
+// =============================================================================
+
+import { Router } from "express";
+import { supabase } from "../supabaseClient.js";
+import { verifyJWT, requireWorkspace, verifyBotApiKey } from "../middleware/auth.js";
+import { validateBody } from "../middleware/validate.js";
+import { DashboardMessageSchema, WidgetMessageSchema } from "../schemas/index.js";
+import { messageLimiter } from "../middleware/rateLimit.js";
+import { AppError } from "../middleware/errorHandler.js";
+
+// AI Services
+import { ragQuery } from "../services/ai/rag.js";
+import { classifyIntent } from "../services/ai/intent.js";
+import { routeStrategy } from "../services/ai/strategy.js";
+import { calculateScore, shouldHandoff, detectContactInfo } from "../services/ai/scoring.js";
+
+const router = Router();
+
+// =============================================================================
+// POST /api/message — Protected dashboard chat (full pipeline)
+// =============================================================================
+router.post(
+  "/",
+  verifyJWT,
+  requireWorkspace,
+  messageLimiter,
+  validateBody(DashboardMessageSchema),
+  async (req, res, next) => {
+    try {
+      const { message, bot_id, conversation_id, conversation_history } = req.body;
+
+      // Verify bot belongs to this workspace
+      const { data: bot, error: botError } = await supabase
+        .from("bots")
+        .select("id, persona_prompt, fallback_message")
+        .eq("id", bot_id)
+        .eq("workspace_id", req.workspaceId)
+        .single();
+
+      if (botError || !bot) {
+        throw new AppError("Bot not found in this workspace.", 404, "BOT_NOT_FOUND");
+      }
+
+      // Run the full AI pipeline
+      const result = await runAIPipeline({
+        message,
+        bot,
+        workspaceId: req.workspaceId,
+        conversationId: conversation_id,
+        conversationHistory: conversation_history,
+        channel: "web_widget",
+      });
+
+      return res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/message/widget — Public widget chat (full pipeline, bot api_key auth)
+// =============================================================================
+router.post(
+  "/widget",
+  verifyBotApiKey,
+  messageLimiter,
+  validateBody(WidgetMessageSchema),
+  async (req, res, next) => {
+    try {
+      const { message, visitor_id, conversation_history } = req.body;
+
+      const result = await runAIPipeline({
+        message,
+        bot: req.bot,
+        workspaceId: req.workspaceId,
+        visitorId: visitor_id,
+        conversationHistory: conversation_history,
+        channel: "web_widget",
+      });
+
+      return res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// Core AI Pipeline — used by both dashboard and widget routes
+// =============================================================================
+
+/**
+ * Runs the full AI pipeline:
+ * 1. Classify intent
+ * 2. Route sales strategy
+ * 3. RAG query (embed → pgvector → LLM with context + strategy)
+ * 4. Score lead
+ * 5. Store messages
+ * 6. Check handoff
+ *
+ * @returns {{reply, intent, confidence, salesStage, leadScore, handoff}}
+ */
+async function runAIPipeline(params) {
+  const {
+    message,
+    bot,
+    workspaceId,
+    conversationId,
+    visitorId,
+    conversationHistory = [],
+    channel = "web_widget",
+  } = params;
+
+  // 1. Classify intent (runs in parallel with step 2 prep)
+  const intentResult = await classifyIntent(message);
+
+  // 2. Get or determine sales stage
+  let currentStage = "awareness";
+  let conversation = null;
+
+  if (conversationId) {
+    const { data } = await supabase
+      .from("conversations")
+      .select("id, sales_stage, lead_id")
+      .eq("id", conversationId)
+      .eq("workspace_id", workspaceId)
+      .single();
+
+    if (data) {
+      conversation = data;
+      currentStage = data.sales_stage || "awareness";
+    }
+  }
+
+  // 3. Route strategy based on intent + stage
+  const { newStage, strategyPrompt } = routeStrategy(intentResult.intent, currentStage);
+
+  // 4. RAG query with strategy injection
+  const { reply, context } = await ragQuery({
+    message,
+    botId: bot.id,
+    personaPrompt: bot.persona_prompt,
+    fallbackMessage: bot.fallback_message,
+    conversationHistory,
+    strategyPrompt,
+  });
+
+  // 5. Detect contact info in user message
+  const contactInfo = detectContactInfo(message);
+
+  // 6. Calculate lead score
+  const scoreResult = calculateScore({
+    currentScore: 0, // Will be updated from lead record if exists
+    intent: intentResult.intent,
+    signals: intentResult.signals,
+    messageCount: conversationHistory.length + 1,
+    hasName: contactInfo.hasName,
+    hasEmail: contactInfo.hasEmail,
+    hasPhone: contactInfo.hasPhone,
+  });
+
+  // 7. Check if handoff should be triggered
+  const handoff = shouldHandoff(scoreResult.score);
+
+  // 8. Update conversation sales stage (if conversation exists)
+  if (conversationId && newStage !== currentStage) {
+    await supabase
+      .from("conversations")
+      .update({
+        sales_stage: newStage,
+        last_message_at: new Date().toISOString(),
+      })
+      .eq("id", conversationId)
+      .eq("workspace_id", workspaceId);
+  }
+
+  // 9. Store messages (user message + AI reply)
+  if (conversationId) {
+    await supabase.from("messages").insert([
+      {
+        conversation_id: conversationId,
+        workspace_id: workspaceId,
+        role: "user",
+        content: message,
+        intent: intentResult.intent,
+        confidence: intentResult.confidence,
+      },
+      {
+        conversation_id: conversationId,
+        workspace_id: workspaceId,
+        role: "assistant",
+        content: reply,
+      },
+    ]);
+  }
+
+  return {
+    reply,
+    intent: intentResult.intent,
+    confidence: intentResult.confidence,
+    signals: intentResult.signals,
+    sales_stage: newStage,
+    lead_score: scoreResult.score,
+    handoff,
+    context_chunks_used: context.length,
+  };
+}
+
+export { runAIPipeline };
+export default router;
