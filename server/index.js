@@ -19,11 +19,19 @@ const {
   OPENROUTER_API_KEY,
   SUPABASE_URL,
   SUPABASE_KEY,
+  WHATSAPP_WEBHOOK_VERIFY_TOKEN,
+  WHATSAPP_WEBHOOK_SECRET,
   PORT = 5000,
   NODE_ENV = "development",
 } = process.env;
 
-const required = { OPENROUTER_API_KEY, SUPABASE_URL, SUPABASE_KEY };
+const required = {
+  OPENROUTER_API_KEY,
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  WHATSAPP_WEBHOOK_VERIFY_TOKEN,
+  WHATSAPP_WEBHOOK_SECRET,
+};
 
 for (const [key, value] of Object.entries(required)) {
   if (!value) {

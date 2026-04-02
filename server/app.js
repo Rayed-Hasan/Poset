@@ -16,6 +16,8 @@ import workspaceRoutes from "./routes/workspaces.js";
 import botRoutes from "./routes/bots.js";
 import messageRoutes from "./routes/message.js";
 import knowledgeRoutes from "./routes/knowledge.js";
+import webhookRoutes from "./routes/webhooks.js";
+import integrationRoutes from "./routes/integrations.js";
 
 // =============================================================================
 // App Initialization
@@ -35,6 +37,15 @@ const corsOptions = {
   allowedHeaders: ["Content-Type", "Authorization", "x-workspace-id", "x-bot-api-key"],
 };
 app.use(cors(corsOptions));
+
+// --- Raw body for webhook signature verification ---
+app.use((req, res, next) => {
+  if (req.path === "/api/webhooks/whatsapp") {
+    express.raw({ type: "application/json" })(req, res, next);
+  } else {
+    next();
+  }
+});
 
 // --- Body parsing ---
 app.use(express.json({ limit: "50kb" }));
@@ -71,6 +82,8 @@ app.use("/api/workspaces", workspaceRoutes);
 app.use("/api/bots", botRoutes);
 app.use("/api/message", messageRoutes);
 app.use("/api/knowledge", knowledgeRoutes);
+app.use("/api/webhooks", webhookRoutes);
+app.use("/api/integrations", integrationRoutes);
 
 // =============================================================================
 // Error Handling (must be AFTER all routes)
