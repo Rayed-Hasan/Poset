@@ -1,0 +1,148 @@
+import { motion } from 'framer-motion';
+import { CreditCard, CheckCircle2, Zap, ArrowUpRight, History, ShieldCheck, HelpCircle } from 'lucide-react';
+import { cn } from '../../lib/utils';
+
+export default function Billing() {
+  const usageItems = [
+    { label: 'Conversations / Mo', val: '45', max: '100', unit: 'msgs', pct: 45, color: 'bg-text-primary' },
+    { label: 'Knowledge Base', val: '1.2', max: '10', unit: 'MB', pct: 12, color: 'bg-accent-purp-text' },
+  ];
+
+  return (
+    <div className="animate-fade-in-up pb-16">
+      <div className="mb-10">
+        <h1 className="text-[24px] font-bold text-text-primary tracking-[-0.6px] mb-1 font-inter">Billing & Infrastructure</h1>
+        <p className="text-[13.5px] text-text-muted font-medium">
+          Scale your intelligence capacity and manage enterprise-level subscriptions.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-[1fr_320px] gap-10 items-start">
+        <div className="space-y-8">
+          {/* Current Plan Card */}
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-white border-[0.5px] border-border rounded-[18px] p-8 shadow-sm relative overflow-hidden"
+          >
+             <div className="absolute top-0 right-0 p-6">
+                <div className="px-3 py-1 bg-accent-green-bg/50 border-[0.5px] border-accent-green-text/20 rounded-full text-[10px] font-bold text-accent-green-text uppercase tracking-widest flex items-center gap-1.5">
+                  <ShieldCheck size={12} />
+                  Active Subscription
+                </div>
+             </div>
+
+             <div className="flex justify-between items-start mb-10">
+                <div>
+                  <h2 className="text-[20px] font-bold text-text-primary mb-1 font-inter tracking-tight">Starter Alpha</h2>
+                  <p className="text-[13px] text-text-muted font-medium">Fundamental features for early-stage agent development.</p>
+                </div>
+                <div className="text-right pt-2">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-[32px] font-bold text-text-primary tracking-tighter font-fira">$0</span>
+                    <span className="text-[12px] text-text-muted font-bold uppercase tracking-widest">/mo</span>
+                  </div>
+                </div>
+             </div>
+
+             <div className="grid grid-cols-2 gap-8 mb-10">
+                {usageItems.map((m, i) => (
+                   <div key={i} className="group">
+                      <div className="flex justify-between items-end mb-2.5">
+                         <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider">{m.label}</span>
+                         <div className="text-right">
+                            <span className="text-[13px] font-bold text-text-primary font-fira">{m.val}</span>
+                            <span className="text-[11px] text-text-muted font-bold mx-1">/</span>
+                            <span className="text-[11px] text-text-muted font-bold">{m.max}</span>
+                         </div>
+                      </div>
+                      <div className="h-1.5 bg-main rounded-full overflow-hidden border-[0.5px] border-border p-[1px]">
+                         <motion.div 
+                           initial={{ width: 0 }}
+                           animate={{ width: `${m.pct}%` }}
+                           transition={{ duration: 1.2, ease: "easeOut", delay: 0.2 }}
+                           className={cn("h-full rounded-full shadow-sm", m.color || "bg-text-primary")} 
+                         />
+                      </div>
+                   </div>
+                ))}
+             </div>
+
+             <div className="flex gap-4">
+               <motion.button 
+                 whileHover={{ scale: 1.02 }}
+                 whileTap={{ scale: 0.98 }}
+                 className="flex-1 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-[12px] hover:bg-[#2a2a2a] transition-all flex items-center justify-center gap-2 shadow-lg"
+               >
+                 <Zap size={16} className="text-accent-purp-bg" /> 
+                 Accelerate Plan
+               </motion.button>
+               <motion.button 
+                 whileHover={{ scale: 1.02 }}
+                 whileTap={{ scale: 0.98 }}
+                 className="px-6 py-3 bg-white border-[0.5px] border-border text-text-primary text-[13px] font-bold rounded-[12px] hover:bg-main/50 transition-all flex items-center justify-center gap-2"
+               >
+                 <CreditCard size={16} /> 
+                 Payment Methods
+               </motion.button>
+             </div>
+          </motion.div>
+
+          {/* Invoices */}
+          <div className="bg-white border-[0.5px] border-border rounded-[18px] overflow-hidden shadow-sm">
+             <div className="px-6 py-4 border-b-[0.5px] border-sb bg-main/10 flex items-center justify-between">
+               <h3 className="text-[14px] font-bold text-text-primary flex items-center gap-2">
+                 <History size={16} />
+                 Transactional Ledger
+               </h3>
+               <button className="text-[11px] font-bold text-text-muted hover:text-text-primary transition-colors">Download ALL (CSV)</button>
+             </div>
+             <div className="p-12 flex flex-col items-center justify-center text-center">
+               <div className="w-14 h-14 bg-main rounded-2xl flex items-center justify-center mb-4 border-[0.5px] border-border shadow-xs">
+                  <CreditCard size={24} className="text-text-light opacity-30" />
+               </div>
+               <p className="text-[14px] font-bold text-text-primary mb-1">No generated invoices</p>
+               <p className="text-[12px] text-text-muted font-medium max-w-[240px]">You are currently utilizing the community Starter license.</p>
+             </div>
+          </div>
+        </div>
+
+        {/* Sidebar Info */}
+        <div className="space-y-6 sticky top-8">
+           <div className="p-6 bg-main/20 border-[0.5px] border-border rounded-[18px] space-y-4">
+              <h4 className="text-[12px] font-bold text-text-primary uppercase tracking-widest">Plan Breakdown</h4>
+              <ul className="space-y-3">
+                 {[
+                   'Standard LLM Access',
+                   '10 Knowledge Sources',
+                   'WhatsApp Integration',
+                   'Basic Intent Routing'
+                 ].map((feat, i) => (
+                   <li key={i} className="flex items-center gap-2.5 text-[12px] text-text-secondary font-medium">
+                     <CheckCircle2 size={14} className="text-accent-green-text shrink-0" />
+                     {feat}
+                   </li>
+                 ))}
+              </ul>
+              <div className="pt-4 border-t-[0.5px] border-sb">
+                <a href="#" className="text-[11px] font-bold text-text-muted hover:text-text-primary flex items-center gap-1.5 transition-colors">
+                  Full Feature Matrix
+                  <ArrowUpRight size={12} />
+                </a>
+              </div>
+           </div>
+
+           <div className="p-6 bg-accent-purp-bg/30 border-[0.5px] border-accent-purp-text/10 rounded-[18px] flex items-start gap-4">
+              <HelpCircle size={20} className="text-accent-purp-text shrink-0 mt-0.5" />
+              <div>
+                <p className="text-[12px] font-bold text-text-primary mb-1">Questions?</p>
+                <p className="text-[11px] text-text-secondary leading-relaxed font-bold">
+                  Our billing team is available 24/7 for custom enterprise quotas.
+                </p>
+              </div>
+           </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,202 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Building2, 
+  Sparkles, 
+  Bot, 
+  ArrowRight, 
+  CheckCircle2,
+  Globe,
+  Zap,
+  Layout,
+  MessageSquare
+} from 'lucide-react';
+import { cn } from '../../lib/utils';
+
+export default function CreateWorkspace() {
+  const [step, setStep] = useState(1);
+  const [formData, setFormData] = useState({
+    name: '',
+    personality: 'professional',
+    goal: 'leads'
+  });
+  const navigate = useNavigate();
+
+  const handleNext = () => {
+    if (step < 3) setStep(step + 1);
+    else navigate('/dashboard');
+  };
+
+  const steps = [
+    { id: 1, title: 'Identity', desc: 'Define your workspace' },
+    { id: 2, title: 'Intelligence', desc: 'Define your agent' },
+    { id: 3, title: 'Ready', desc: 'Launch console' }
+  ];
+
+  return (
+    <div className="min-h-screen bg-shell flex flex-col items-center justify-center p-6 relative overflow-hidden">
+      {/* Background Decorative Mesh */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,#f0f0f0,transparent)] pointer-events-none" />
+      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-accent-purp-bg via-text-primary to-accent-green-bg opacity-30" />
+
+      <div className="w-full max-w-[560px] relative z-10">
+        {/* Progress Bar */}
+        <div className="flex justify-between mb-12 relative px-4">
+           <div className="absolute top-1/2 left-0 w-full h-[1px] bg-border -translate-y-1/2 z-0" />
+           {steps.map((s) => (
+             <div key={s.id} className="relative z-10 flex flex-col items-center">
+                <div className={cn(
+                  "w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-bold transition-all border shadow-sm",
+                  step >= s.id ? "bg-text-primary text-white border-text-primary scale-110" : "bg-white text-text-light border-border"
+                )}>
+                  {step > s.id ? <CheckCircle2 size={16} /> : s.id}
+                </div>
+                <div className="absolute -bottom-7 whitespace-nowrap text-center">
+                  <p className={cn("text-[10px] font-bold uppercase tracking-widest", step === s.id ? "text-text-primary" : "text-text-light")}>
+                    {s.title}
+                  </p>
+                </div>
+             </div>
+           ))}
+        </div>
+
+        <div className="bg-white border-[0.5px] border-border rounded-[24px] shadow-2xl p-8 lg:p-12 overflow-hidden relative">
+          <AnimatePresence mode="wait">
+            {step === 1 && (
+              <motion.div
+                key="step1"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="space-y-8"
+              >
+                <div className="text-center">
+                   <div className="w-16 h-16 bg-main rounded-[20px] flex items-center justify-center mx-auto mb-6 shadow-xs border-[0.5px] border-border">
+                      <Building2 size={32} className="text-text-primary" />
+                   </div>
+                   <h2 className="text-[26px] font-bold text-text-primary tracking-tight mb-2">Workspace Identity</h2>
+                   <p className="text-[14px] text-text-muted font-medium">What should we call your intelligence center?</p>
+                </div>
+
+                <div className="space-y-5">
+                   <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Workspace Name</label>
+                      <input 
+                        type="text" 
+                        autoFocus
+                        placeholder="e.g. Acme Sales Group"
+                        value={formData.name}
+                        onChange={(e) => setFormData({...formData, name: e.target.value})}
+                        className="w-full bg-main/30 border-[0.5px] border-border rounded-xl px-5 py-3.5 text-[15px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:bg-white transition-all shadow-sm"
+                      />
+                   </div>
+                   <div className="p-4 bg-accent-purp-bg/30 border-[0.5px] border-accent-purp-text/10 rounded-xl flex gap-3">
+                      <Sparkles size={18} className="text-accent-purp-text shrink-0 mt-0.5" />
+                      <p className="text-[11.5px] text-text-secondary leading-relaxed font-bold italic">
+                        "Your workspace is your central hub for agent management, vector data, and lead pipelines."
+                      </p>
+                   </div>
+                </div>
+              </motion.div>
+            )}
+
+            {step === 2 && (
+              <motion.div
+                key="step2"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="space-y-8"
+              >
+                <div className="text-center">
+                   <div className="w-16 h-16 bg-main rounded-[20px] flex items-center justify-center mx-auto mb-6 shadow-xs border-[0.5px] border-border">
+                      <Bot size={32} className="text-accent-purp-text" />
+                   </div>
+                   <h2 className="text-[26px] font-bold text-text-primary tracking-tight mb-2">Agent Persona</h2>
+                   <p className="text-[14px] text-text-muted font-medium">How should your primary agent interact?</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  {[
+                    { id: 'professional', label: 'Professional', icon: Layout, desc: 'Courteous, executive tone' },
+                    { id: 'friendly', label: 'Friendly', icon: MessageSquare, desc: 'Warm, conversational' },
+                    { id: 'bold', label: 'Bold', icon: Zap, desc: 'Direct, goal-oriented' },
+                    { id: 'global', label: 'Global', icon: Globe, desc: 'Multi-lingual adaptive' }
+                  ].map((p) => (
+                    <button 
+                      key={p.id}
+                      onClick={() => setFormData({...formData, personality: p.id})}
+                      className={cn(
+                        "p-4 rounded-xl border-[0.5px] text-left transition-all group",
+                        formData.personality === p.id 
+                          ? "bg-text-primary border-text-primary shadow-lg" 
+                          : "bg-white border-border hover:border-text-primary/30"
+                      )}
+                    >
+                      <p.icon size={20} className={cn("mb-3", formData.personality === p.id ? "text-white" : "text-text-light group-hover:text-text-primary")} />
+                      <p className={cn("text-[13px] font-bold mb-1", formData.personality === p.id ? "text-white" : "text-text-primary")}>{p.label}</p>
+                      <p className={cn("text-[10px] font-medium leading-tight", formData.personality === p.id ? "text-white/60" : "text-text-muted")}>{p.desc}</p>
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+
+            {step === 3 && (
+              <motion.div
+                key="step3"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="text-center py-4"
+              >
+                <div className="w-20 h-20 bg-accent-green-bg/50 rounded-full flex items-center justify-center mx-auto mb-8 animate-pulse shadow-xl">
+                   <CheckCircle2 size={40} className="text-accent-green-text" />
+                </div>
+                <h2 className="text-[28px] font-bold text-text-primary tracking-tight mb-3">All systems operational</h2>
+                <p className="text-[14px] text-text-muted font-medium leading-relaxed max-w-[320px] mx-auto mb-10">
+                  Your workspace **{formData.name || 'Velora Instance'}** has been provisioned with a **{formData.personality}** agent core.
+                </p>
+                
+                <div className="space-y-3">
+                   <div className="flex items-center gap-3 p-4 bg-main/40 rounded-xl border-[0.5px] border-border text-left">
+                      <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center border-[0.5px] border-border text-text-primary shadow-sm">
+                        <Layout size={16} />
+                      </div>
+                      <div>
+                        <p className="text-[12px] font-bold text-text-primary">Admin Console</p>
+                        <p className="text-[10px] text-text-muted font-bold uppercase tracking-tighter">Ready for deployment</p>
+                      </div>
+                   </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div className="mt-12">
+            <motion.button 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={handleNext}
+              className="w-full py-4 bg-text-primary text-shell text-[14px] font-bold rounded-xl flex items-center justify-center gap-3 shadow-xl transition-all"
+            >
+              {step === 1 ? 'Configure Intelligence' : step === 2 ? 'Finalize Setup' : 'Enter Dashboard'}
+              <ArrowRight size={18} />
+            </motion.button>
+            {step === 1 && (
+               <p className="text-[11px] text-text-light text-center mt-6 font-medium">
+                 You can change these variables later in your Workspace Settings.
+               </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="absolute top-8 right-8 flex items-center gap-4 text-[11px] font-bold text-text-light uppercase tracking-widest hidden md:flex">
+         <span className="flex items-center gap-1.5"><Globe size={14} /> Production Instance</span>
+         <span className="w-[1px] h-3 bg-border" />
+         <span>Build 1.2.0-Alpha</span>
+      </div>
+    </div>
+  );
+}
