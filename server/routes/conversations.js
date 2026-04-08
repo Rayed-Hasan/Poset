@@ -41,14 +41,17 @@ router.get(
         .from("conversations")
         .select(
           `
-          id, channel, status, sales_stage, visitor_id,
+          id, bot_id, channel, status, sales_stage, visitor_id,
           started_at, last_message_at, resolved_at, metadata,
-          leads!lead_id ( id, name, email, phone, score, status )
+          leads!lead_id ( id, name, email, phone, score, status ),
+          messages ( content, role, created_at )
         `,
           { count: "exact" }
         )
         .eq("workspace_id", req.workspaceId)
         .order("last_message_at", { ascending: false })
+        .order("created_at", { foreignTable: "messages", ascending: false })
+        .limit(1, { foreignTable: "messages" })
         .range(offset, offset + limit - 1);
 
       if (status) query = query.eq("status", status);
@@ -61,27 +64,17 @@ router.get(
         throw new AppError("Failed to retrieve conversations.", 500);
       }
 
-      // Attach last message preview to each conversation
-      const conversationsWithPreview = await Promise.all(
-        (data ?? []).map(async (convo) => {
-          const { data: messages } = await supabaseAdmin
-            .from("messages")
-            .select("content, role, created_at")
-            .eq("conversation_id", convo.id)
-            .order("created_at", { ascending: false })
-            .limit(1);
+      const conversationsWithPreview = (data ?? []).map((convo) => {
+        const lastMsg = convo.messages?.[0];
 
-          const lastMsg = messages?.[0];
-
-          return {
-            ...convo,
-            customer: convo.leads || { name: convo.visitor_id },
-            last_message: lastMsg?.content?.slice(0, 100) || null,
-            last_message_role: lastMsg?.role || null,
-            updated_at: convo.last_message_at,
-          };
-        })
-      );
+        return {
+          ...convo,
+          customer: convo.leads || { name: convo.visitor_id },
+          last_message: lastMsg?.content?.slice(0, 100) || null,
+          last_message_role: lastMsg?.role || null,
+          updated_at: convo.last_message_at,
+        };
+      });
 
       return res.status(200).json({
         conversations: conversationsWithPreview,

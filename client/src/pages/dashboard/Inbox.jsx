@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
 import { useRealtimeInbox } from '../../hooks/useRealtimeInbox';
 import { useAuthStore } from '../../store/authStore';
+import { useConversations, useConversationMessages, useSendMessage } from '../../hooks/useApi';
 import { 
   Search, 
   AlertCircle, 
@@ -29,6 +28,7 @@ export default function Inbox() {
   const [manualMessage, setManualMessage] = useState('');
   const messagesEndRef = useRef(null);
   const workspace = useAuthStore((s) => s.workspace);
+  const { mutate: sendMessage, isPending: isSendingMessage } = useSendMessage();
 
   // Realtime inbox subscription
   useRealtimeInbox(workspace?.id);
@@ -42,23 +42,30 @@ export default function Inbox() {
     }
   }, [selectedConvo, isManualTakeover]);
 
-  const { data: conversations = [], isLoading, isError } = useQuery({
-    queryKey: ['conversations'],
-    queryFn: async () => {
-      try {
-        const res = await api.get('/api/conversations');
-        return res.data?.conversations || [];
-      } catch (err) {
-        console.error("Failed to fetch conversations", err);
-        throw err;
-      }
-    },
-    retry: 1,
-  });
+  const { data: conversationsResponse, isLoading, isError } = useConversations({ page: 1, limit: 20 });
+  const conversations = conversationsResponse?.conversations || [];
 
   const getInitials = (name) => {
     if (!name) return '?';
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+  };
+
+  const handleManualSend = () => {
+    const content = manualMessage.trim();
+    if (!content || !selectedConvo?.id || !selectedConvo?.bot_id || !isManualTakeover) {
+      return;
+    }
+
+    sendMessage(
+      {
+        message: content,
+        botId: selectedConvo.bot_id,
+        conversationId: selectedConvo.id,
+      },
+      {
+        onSuccess: () => setManualMessage(''),
+      }
+    );
   };
 
   return (
@@ -261,10 +268,17 @@ export default function Inbox() {
                   isManualTakeover ? "bg-accent-amb-bg/20" : "bg-white"
                 )}>
                   <div className="relative group">
-                    <input 
+                    <input
                       type="text" 
                       placeholder={isManualTakeover ? "Type your message to the customer..." : "Take over chat to reply as human support..."}
                       disabled={!isManualTakeover}
+                      value={manualMessage}
+                      onChange={(e) => setManualMessage(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          handleManualSend();
+                        }
+                      }}
                       className={cn(
                         "w-full border-[0.5px] rounded-[10px] pl-4 pr-12 py-3 text-[12.5px] focus:outline-none transition-all placeholder-text-light group-hover:bg-main",
                         isManualTakeover 
@@ -272,11 +286,12 @@ export default function Inbox() {
                           : "bg-main/50 border-border text-text-primary disabled:cursor-not-allowed"
                       )}
                     />
-                    <button 
-                      disabled={!isManualTakeover} 
+                    <button
+                      disabled={!isManualTakeover || isSendingMessage || !manualMessage.trim()}
+                      onClick={handleManualSend}
                       className={cn(
                         "absolute right-2 top-1/2 -translate-y-1/2 w-[34px] h-[34px] rounded-[8px] flex items-center justify-center transition-colors",
-                        isManualTakeover 
+                        isManualTakeover
                           ? "bg-accent-amb-text text-white hover:bg-amber-600 shadow-sm cursor-pointer" 
                           : "bg-sb text-text-light cursor-not-allowed"
                       )}
@@ -316,16 +331,7 @@ export default function Inbox() {
 // MessagesArea — Fetches and renders real messages for a conversation
 // =============================================================================
 function MessagesArea({ conversationId, isManualTakeover, isAITyping, messagesEndRef }) {
-  const { data, isLoading } = useQuery({
-    queryKey: ['conversation-messages', conversationId],
-    queryFn: async () => {
-      const res = await api.get(`/api/conversations/${conversationId}/messages`);
-      return res.data || { messages: [] };
-    },
-    enabled: !!conversationId,
-    staleTime: 5_000,
-    retry: 1,
-  });
+  const { data, isLoading } = useConversationMessages(conversationId);
 
   const messages = data?.messages || [];
 

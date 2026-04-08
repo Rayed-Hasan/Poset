@@ -16,10 +16,8 @@ import {
   Activity
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useLeads, useUpdateLead } from '../../hooks/useApi';
-import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
 
 const defaultPipeline = [
@@ -33,8 +31,14 @@ const defaultPipeline = [
 
 export default function CRMPage() {
   const [selectedLead, setSelectedLead] = useState(null);
+  const [search, setSearch] = useState('');
+  const [channel, setChannel] = useState('');
 
-  const { data: leadsResponse, isLoading, isError } = useLeads();
+  const { data: leadsResponse, isLoading, isError } = useLeads({
+    search: search || undefined,
+    channel: channel || undefined,
+    limit: 50,
+  });
   const leads = leadsResponse?.data || [];
   const { mutate: updateLead } = useUpdateLead();
 
@@ -98,6 +102,8 @@ export default function CRMPage() {
             <input 
               type="text" 
               placeholder="Search leads by name, email or status..." 
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
               className="pl-9 pr-3 py-1.5 w-full bg-main border-[0.5px] border-border rounded-[8px] text-[12.5px] focus:outline-none focus:border-text-primary focus:bg-white transition-all text-text-primary placeholder-text-light"
             />
           </div>
@@ -107,10 +113,14 @@ export default function CRMPage() {
               <Filter size={14} />
             </button>
             <div className="relative">
-              <select className="bg-white border-[0.5px] border-border rounded-[8px] px-3 py-1.5 text-[12px] font-semibold text-text-secondary outline-none hover:bg-main hover:border-text-muted transition-all cursor-pointer appearance-none pr-8 relative active:scale-95">
-                <option>All Channels</option>
-                <option>WhatsApp</option>
-                <option>Web Widget</option>
+              <select
+                value={channel}
+                onChange={(e) => setChannel(e.target.value)}
+                className="bg-white border-[0.5px] border-border rounded-[8px] px-3 py-1.5 text-[12px] font-semibold text-text-secondary outline-none hover:bg-main hover:border-text-muted transition-all cursor-pointer appearance-none pr-8 relative active:scale-95"
+              >
+                <option value="">All Channels</option>
+                <option value="whatsapp">WhatsApp</option>
+                <option value="web_widget">Web Widget</option>
               </select>
               <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-text-light">
                 <ArrowUpDown size={10} />
@@ -191,9 +201,9 @@ export default function CRMPage() {
                     <div className="flex justify-center">
                       <span className={cn(
                         "text-[9px] font-bold px-2 py-0.5 rounded-[5px] tracking-[.06em] shadow-sm",
-                        lead.channel === 'WA' ? 'bg-accent-green-bg text-accent-green-text border-[0.5px] border-accent-green-text/20' : 'bg-accent-purp-bg text-accent-purp-text border-[0.5px] border-accent-purp-text/20'
+                        lead.channel === 'whatsapp' ? 'bg-accent-green-bg text-accent-green-text border-[0.5px] border-accent-green-text/20' : 'bg-accent-purp-bg text-accent-purp-text border-[0.5px] border-accent-purp-text/20'
                       )}>
-                        {lead.channel || 'Web'}
+                        {lead.channel === 'whatsapp' ? 'WA' : 'Web'}
                       </span>
                     </div>
                   </td>
@@ -281,19 +291,19 @@ export default function CRMPage() {
                          {selectedLead.name || 'Anonymous User'}
                       </h2>
                       <p className="text-[13px] text-text-muted font-medium mb-2">{selectedLead.contact || selectedLead.email || 'No contact info'}</p>
-                      <select 
-                         value={selectedLead.status || 'New'}
-                         onChange={(e) => {
-                           const newStatus = e.target.value;
-                           setSelectedLead({ ...selectedLead, status: newStatus });
-                           updateLead({ id: selectedLead.id, status: newStatus });
-                         }}
+                       <select 
+                         value={selectedLead.status || 'new'}
+                          onChange={(e) => {
+                            const newStatus = e.target.value.toLowerCase();
+                            setSelectedLead({ ...selectedLead, status: newStatus });
+                            updateLead({ id: selectedLead.id, status: newStatus });
+                          }}
                          className="bg-main border border-border rounded-md px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-text-secondary outline-none cursor-pointer"
                       >
-                        {defaultPipeline.map(stage => (
-                           <option key={stage.label} value={stage.label}>{stage.label}</option>
-                        ))}
-                      </select>
+                         {defaultPipeline.map(stage => (
+                            <option key={stage.label} value={stage.label.toLowerCase()}>{stage.label}</option>
+                         ))}
+                       </select>
                     </div>
                  </div>
                  <button onClick={() => setSelectedLead(null)} className="p-1.5 rounded-lg text-text-light hover:bg-main hover:text-text-primary transition-colors">

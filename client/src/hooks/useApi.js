@@ -116,10 +116,17 @@ export function useCreateBot() {
 // =============================================================================
 
 export function useConversations(params = {}) {
+  const normalized = {
+    page: params.page ?? 1,
+    limit: params.limit ?? 20,
+    ...(params.status ? { status: params.status } : {}),
+    ...(params.channel ? { channel: params.channel } : {}),
+  };
+
   return useQuery({
-    queryKey: ["conversations", params],
+    queryKey: ["conversations", normalized],
     queryFn: async () => {
-      const res = await api.get("/api/conversations", { params });
+      const res = await api.get("/api/conversations", { params: normalized });
       return res.data || { conversations: [], total: 0 };
     },
     staleTime: 10_000, // 10s — conversations should feel fresh
@@ -145,10 +152,20 @@ export function useConversationMessages(conversationId) {
 // =============================================================================
 
 export function useLeads(params = {}) {
+  const normalized = {
+    page: params.page ?? 1,
+    limit: params.limit ?? 25,
+    sort: params.sort ?? "created_at",
+    order: params.order ?? "desc",
+    ...(params.status ? { status: params.status } : {}),
+    ...(params.channel ? { channel: params.channel } : {}),
+    ...(params.search ? { search: params.search } : {}),
+  };
+
   return useQuery({
-    queryKey: ["leads", params],
+    queryKey: ["leads", normalized],
     queryFn: async () => {
-      const res = await api.get("/api/leads", { params });
+      const res = await api.get("/api/leads", { params: normalized });
       return res.data || { data: [], total: 0 };
     },
     staleTime: 15_000,

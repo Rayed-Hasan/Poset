@@ -27,3 +27,5 @@ connection.on("error", (err) => {
 });
 
 export const knowledgeQueue = new Queue("knowledge-queue", { connection });
+export const actionQueue = new Queue("automation-actions-queue", { connection });
+export { connection };

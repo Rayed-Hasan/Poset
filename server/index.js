@@ -49,6 +49,8 @@ for (const [key, value] of Object.entries(optional)) {
 // Side-effect import to boot worker
 await import("./workers/knowledgeWorker.js");
 console.log("[BullMQ] Knowledge worker booted");
+await import("./workers/actionWorker.js");
+console.log("[BullMQ] Action worker booted");
 
 // =============================================================================
 // Start Server

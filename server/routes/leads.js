@@ -23,6 +23,7 @@ const LeadListQuery = z.object({
     .optional(),
   sort: z.enum(["score", "created_at", "updated_at", "name"]).default("created_at"),
   order: z.enum(["asc", "desc"]).default("desc"),
+  channel: z.enum(["web_widget", "whatsapp"]).optional(),
   search: z.string().max(255).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
@@ -50,17 +51,21 @@ router.get(
   validateQuery(LeadListQuery),
   async (req, res, next) => {
     try {
-      const { status, sort, order, search, page, limit } = req.query;
+      const { status, sort, order, channel, search, page, limit } = req.query;
       const offset = (page - 1) * limit;
 
       let query = supabaseAdmin
         .from("leads")
-        .select("*", { count: "exact" })
+        .select(
+          "id, workspace_id, bot_id, conversation_id, name, email, phone, channel, query_summary, status, score, tags, opted_out, opted_out_at, created_at, updated_at",
+          { count: "exact" }
+        )
         .eq("workspace_id", req.workspaceId)
         .order(sort, { ascending: order === "asc" })
         .range(offset, offset + limit - 1);
 
       if (status) query = query.eq("status", status);
+      if (channel) query = query.eq("channel", channel);
       if (search) {
         query = query.or(
           `name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`
@@ -98,7 +103,9 @@ router.get(
     try {
       const { data: lead, error } = await supabaseAdmin
         .from("leads")
-        .select("*")
+        .select(
+          "id, workspace_id, bot_id, conversation_id, name, email, phone, channel, query_summary, status, score, tags, opted_out, opted_out_at, created_at, updated_at"
+        )
         .eq("id", req.params.id)
         .eq("workspace_id", req.workspaceId)
         .single();

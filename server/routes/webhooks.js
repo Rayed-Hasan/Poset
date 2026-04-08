@@ -19,6 +19,8 @@ import { isOptOutMessage, handleOptOut, shouldIgnoreConversation } from "../serv
 
 // AI Pipeline (reuse from message routes)
 import { runAIPipeline } from "./message.js";
+import { evaluateAndCollectActions } from "../services/automation/evaluationService.js";
+import { actionQueue } from "../workers/queue.js";
 
 const router = Router();
 
@@ -196,6 +198,44 @@ router.post("/whatsapp", express.json(), async (req, res, next) => {
         conversation.lead_id,
         conversation.conversation_id,
         aiResult.lead_score
+      );
+    }
+
+    // 17. Evaluate automation rules and enqueue actions
+    const automationContext = {
+      lead_score: aiResult.lead_score,
+      intent: aiResult.intent,
+      message: metadata.messageText,
+      sales_stage: aiResult.sales_stage,
+      conversation_id: conversation.conversation_id,
+      lead_id: conversation.lead_id,
+    };
+
+    const triggersToEvaluate = [
+      "onLeadScoreIncreased",
+      "onSalesStageUpdated",
+      "onNewMessage",
+    ];
+
+    for (const triggerType of triggersToEvaluate) {
+      const matchedActions = await evaluateAndCollectActions({
+        workspaceId: context.workspace_id,
+        botId: context.bot_id,
+        triggerType,
+        context: automationContext,
+      });
+
+      await Promise.all(
+        matchedActions.map((action) =>
+          actionQueue.add("run-action", {
+            workspaceId: context.workspace_id,
+            ruleId: action.ruleId,
+            triggerType,
+            actionType: action.actionType,
+            actionConfig: action.actionConfig,
+            context: automationContext,
+          })
+        )
       );
     }
 
