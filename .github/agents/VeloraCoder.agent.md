@@ -6,8 +6,13 @@ model: GPT-5.3-Codex
 tools:
     - code_search
     - code_edit
-    - file_system
     - code_index
+    - file_system
+    - execute
+    - read
+    - search
+    - web
+    - agent
     - edit
     - search
     - terminal
