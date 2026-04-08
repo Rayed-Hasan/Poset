@@ -3,8 +3,20 @@
 // server/workers/knowledgeWorker.js
 // =============================================================================
 
-import { Worker } from "bullmq";
+import { Queue, Worker } from "bullmq";
+import { createClient } from "@supabase/supabase-js";
 import Redis from "ioredis";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+// Admin client for workers - bypasses RLS ------
+const supabaseAdmin = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
+
+// Redis connection options with TLS support for managed services----
 import fs from "fs";
 import { supabase } from "../supabaseClient.js";
 import { ingestDocument } from "../services/embedding/ingester.js";
