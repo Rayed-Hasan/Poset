@@ -66,11 +66,13 @@ We have successfully transitioned from a monolithic prototype to a production-re
 
 **Phase 10: Production Hardening & Sales Automation**
 
-With the **Real-time Core finished**, we are focus on final stability and the advanced automation engine.
+We are now focused on making the platform "Sales Ready." This involves implementing the automation rule engine, hardening security, and optimizing query performance.
 
-- **Automation Logic:** Build the backend rule-engine for the Automation module (e.g., "If lead score > 80, send Slack alert").
-- **Channels Activation:** Connect the "Connect WhatsApp" button to the real Meta API OAuth/Business flow.
-- **Security Audit:** Final review of RLS policies to ensure tenant data is 100% airtight before high-volume usage.
+> [!IMPORTANT]
+> **Full Phase 10 Specification**: [**phase_10.md**](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/phase_10.md)
+
+- **Detailed Logic**: See the PRD for triggers, conditions, and actions breakdown.
+- **Goal**: Transition from high-fidelity prototype to production-grade SaaS.
 
 ---
 
