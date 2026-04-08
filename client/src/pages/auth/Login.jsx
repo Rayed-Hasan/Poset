@@ -1,45 +1,66 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useAuthStore } from '../../store/authStore';
 import { 
   Mail, 
   Lock, 
   ArrowRight, 
-  Sparkles, 
   CheckCircle2,
-  Globe
+  Globe,
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
-import { cn } from '../../lib/utils';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const login = useAuthStore((s) => s.login);
+  const workspaces = useAuthStore((s) => s.workspaces);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    // Logic later... for now just navigate
-    navigate('/dashboard');
+    setError('');
+    setIsLoading(true);
+
+    try {
+      await login(email, password);
+      
+      // Check if user has workspaces — if not, redirect to onboarding
+      const wsId = localStorage.getItem('workspaceId');
+      if (wsId) {
+        navigate('/dashboard');
+      } else {
+        navigate('/onboarding');
+      }
+    } catch (err) {
+      console.error('[Login] Error:', err);
+      setError(err.message || 'Invalid email or password.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen grow flex bg-shell overflow-hidden">
-      {/* Left Pane: Futuristic Brand Section */}
+      {/* Left Pane: Brand Section */}
       <motion.div 
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.8, ease: "easeOut" }}
         className="hidden lg:flex w-[45%] relative overflow-hidden bg-text-primary"
       >
-        {/* Background Image with Overlay */}
         <img 
           src="/auth-bg.png" 
           alt="Velora AI" 
           className="absolute inset-0 w-full h-full object-cover opacity-60 scale-105"
+          onError={(e) => { e.target.style.display = 'none'; }}
         />
         <div className="absolute inset-0 bg-gradient-to-tr from-text-primary via-text-primary/40 to-transparent" />
         
-        {/* Content Overlay */}
         <div className="relative z-10 p-16 flex flex-col justify-between h-full">
            <div>
              <div className="flex items-center gap-2 mb-12">
@@ -80,7 +101,7 @@ export default function Login() {
         </div>
       </motion.div>
 
-      {/* Right Pane: Login Form Section */}
+      {/* Right Pane: Login Form */}
       <div className="flex-1 flex flex-col justify-center items-center p-8 lg:p-24 relative">
         <div className="w-full max-w-[400px]">
            <div className="mb-10 block lg:hidden">
@@ -99,6 +120,17 @@ export default function Login() {
               </p>
            </div>
 
+           {error && (
+             <motion.div 
+               initial={{ opacity: 0, y: -10 }}
+               animate={{ opacity: 1, y: 0 }}
+               className="mb-6 p-4 bg-accent-red-bg border-[0.5px] border-accent-red-text/20 rounded-xl flex items-start gap-3"
+             >
+               <AlertCircle size={16} className="text-accent-red-text shrink-0 mt-0.5" />
+               <p className="text-[12px] text-accent-red-text font-bold">{error}</p>
+             </motion.div>
+           )}
+
            <form onSubmit={handleLogin} className="space-y-5">
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Work Email</label>
@@ -110,7 +142,8 @@ export default function Login() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full bg-white border-[0.5px] border-border rounded-xl pl-10 pr-4 py-3 text-[14px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:ring-4 focus:ring-text-primary/5 transition-all shadow-sm" 
+                    disabled={isLoading}
+                    className="w-full bg-white border-[0.5px] border-border rounded-xl pl-10 pr-4 py-3 text-[14px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:ring-4 focus:ring-text-primary/5 transition-all shadow-sm disabled:opacity-50" 
                   />
                 </div>
               </div>
@@ -128,19 +161,30 @@ export default function Login() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full bg-white border-[0.5px] border-border rounded-xl pl-10 pr-4 py-3 text-[14px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:ring-4 focus:ring-text-primary/5 transition-all shadow-sm" 
+                    disabled={isLoading}
+                    className="w-full bg-white border-[0.5px] border-border rounded-xl pl-10 pr-4 py-3 text-[14px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:ring-4 focus:ring-text-primary/5 transition-all shadow-sm disabled:opacity-50" 
                   />
                 </div>
               </div>
 
               <motion.button 
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
+                whileHover={{ scale: isLoading ? 1 : 1.01 }}
+                whileTap={{ scale: isLoading ? 1 : 0.99 }}
                 type="submit"
-                className="w-full py-3.5 bg-text-primary text-shell text-[14px] font-bold rounded-xl hover:bg-[#2a2a2a] transition-all flex items-center justify-center gap-2 shadow-xl mt-8"
+                disabled={isLoading}
+                className="w-full py-3.5 bg-text-primary text-shell text-[14px] font-bold rounded-xl hover:bg-[#2a2a2a] transition-all flex items-center justify-center gap-2 shadow-xl mt-8 disabled:opacity-70"
               >
-                Access Dashboard
-                <ArrowRight size={18} />
+                {isLoading ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" />
+                    Authenticating...
+                  </>
+                ) : (
+                  <>
+                    Access Dashboard
+                    <ArrowRight size={18} />
+                  </>
+                )}
               </motion.button>
            </form>
 
@@ -167,7 +211,6 @@ export default function Login() {
            </p>
         </div>
 
-        {/* Footer info */}
         <div className="absolute bottom-8 text-[11px] text-text-light font-medium flex items-center gap-4">
            <span>© 2026 Velora Intelligence Corp.</span>
            <span className="w-1 h-1 bg-border rounded-full" />

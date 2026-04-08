@@ -16,45 +16,67 @@ import {
   Cloud,
   ChevronRight,
   Search,
+  Bot,
+  Loader2,
   Zap,
   CheckCircle2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+import { useBots, useKnowledge, useUploadKnowledgeFile, useUploadKnowledgeURL, useUploadKnowledgeFAQ, useDeleteKnowledge, useCreateBot } from '../../hooks/useApi';
+
 export default function Training() {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState('files'); // files, urls, faqs
+  const [activeTab, setActiveTab] = useState('files');
   const [urlInput, setUrlInput] = useState('');
+  const [faqQuestion, setFaqQuestion] = useState('');
+  const [faqAnswer, setFaqAnswer] = useState('');
 
-  // Fetch knowledge base items
-  const { data: knowledge = [], isLoading, isError } = useQuery({
-    queryKey: ['knowledge'],
-    queryFn: async () => {
-      try {
-        const res = await api.get('/api/knowledge');
-        return res.data?.knowledge || [];
-      } catch (err) {
-        console.error("Failed to fetch knowledge", err);
-        throw err;
-      }
-    },
-    retry: 1,
-  });
+  // Fetch bots to get the active bot ID
+  const { data: bots = [], isLoading: botsLoading } = useBots();
+  const activeBotId = bots[0]?.id; // Use first bot
 
-  const addUrlMutation = useMutation({
-    mutationFn: async (url) => api.post('/api/knowledge/url', { url }),
-    onSuccess: () => {
-      toast.success('URL added to knowledge base!');
-      setUrlInput('');
-      queryClient.invalidateQueries({ queryKey: ['knowledge'] });
-    },
-    onError: () => toast.error('Failed to ingest URL.'),
-  });
+  // Fetch knowledge base items for this bot
+  const { data: knowledge = [], isLoading, isError } = useKnowledge(activeBotId);
+
+  // Mutations
+  const uploadFileMutation = useUploadKnowledgeFile();
+  const uploadURLMutation = useUploadKnowledgeURL();
+  const uploadFAQMutation = useUploadKnowledgeFAQ();
+  const deleteMutation = useDeleteKnowledge();
+  const createBotMutation = useCreateBot();
+
+  const handleFileUpload = (file) => {
+    if (!activeBotId) return toast.error('No bot found. Create a bot first.');
+    uploadFileMutation.mutate({ botId: activeBotId, file });
+  };
+
+  const handleCreateDefaultBot = () => {
+    createBotMutation.mutate({
+      name: 'Primary Agent',
+      persona_prompt: 'You are a professional and helpful AI sales assistant.',
+    });
+  };
 
   const handleAddUrl = (e) => {
     e.preventDefault();
-    if (!urlInput) return;
-    addUrlMutation.mutate(urlInput);
+    if (!urlInput || !activeBotId) return;
+    uploadURLMutation.mutate({ botId: activeBotId, url: urlInput }, {
+      onSuccess: () => setUrlInput(''),
+    });
+  };
+
+  const handleAddFAQ = (e) => {
+    e.preventDefault();
+    if (!faqQuestion || !faqAnswer || !activeBotId) return;
+    uploadFAQMutation.mutate({ botId: activeBotId, question: faqQuestion, answer: faqAnswer }, {
+      onSuccess: () => { setFaqQuestion(''); setFaqAnswer(''); },
+    });
+  };
+
+  const handleRemoveItem = (id) => {
+    if (!id) return;
+    deleteMutation.mutate(id);
   };
 
   const currentCount = isLoading || isError ? 0 : knowledge.length;
@@ -91,7 +113,33 @@ export default function Training() {
       <div className="grid grid-cols-[1fr_340px] gap-6 items-start">
         
         {/* Main Content Area */}
-        <div className="bg-white border-[0.5px] border-border rounded-[14px] overflow-hidden flex flex-col shadow-sm">
+        <div className="bg-white border-[0.5px] border-border rounded-[14px] overflow-hidden flex flex-col shadow-sm relative">
+           
+           {!botsLoading && !activeBotId && (
+              <div className="absolute inset-0 bg-white/80 backdrop-blur-[2px] z-50 flex items-center justify-center p-8">
+                <div className="max-w-sm text-center bg-white border border-border p-8 rounded-2xl shadow-2xl">
+                   <div className="w-16 h-16 bg-accent-purp-bg rounded-2xl flex items-center justify-center mx-auto mb-6">
+                      <Bot size={32} className="text-accent-purp-text" />
+                   </div>
+                   <h2 className="text-[18px] font-bold text-text-primary mb-2">No AI Agent detected</h2>
+                   <p className="text-[13px] text-text-muted mb-8 leading-relaxed">
+                      To begin training, you first need to initialize an AI worker instance in this workspace.
+                   </p>
+                   <button 
+                      onClick={handleCreateDefaultBot}
+                      disabled={createBotMutation.isPending}
+                      className="w-full py-3 bg-text-primary text-shell text-[14px] font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-[#2a2a2a] transition-all disabled:opacity-50 shadow-lg"
+                   >
+                      {createBotMutation.isPending ? (
+                        <><Loader2 size={18} className="animate-spin" /> Provisioning...</>
+                      ) : (
+                        <><Plus size={18} /> Initialize Agent</>
+                      )}
+                   </button>
+                </div>
+              </div>
+           )}
+
            {/* Navigation Tabs */}
            <div className="flex border-b-[0.5px] border-sb bg-main/20 px-4 pt-4 gap-1">
               {tabs.map((tab) => (
@@ -124,15 +172,35 @@ export default function Training() {
                     exit={{ opacity: 0, scale: 0.98 }}
                     className="space-y-6"
                   >
-                    <div className="border-[1px] border-dashed border-border rounded-[14px] p-12 flex flex-col items-center justify-center text-center bg-main/20 hover:bg-main/40 transition-all cursor-pointer group hover:border-text-muted active:scale-[0.99]">
+                    <input 
+                      type="file" 
+                      id="file-upload" 
+                      className="hidden" 
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files[0]) {
+                          handleFileUpload(e.target.files[0]);
+                          e.target.value = null; // reset
+                        }
+                      }}
+                      accept=".pdf,.docx,.txt,.csv"
+                    />
+                    <label 
+                      htmlFor="file-upload"
+                      className={cn(
+                        "border-[1px] border-dashed border-border rounded-[14px] p-12 flex flex-col items-center justify-center text-center bg-main/20 hover:bg-main/40 transition-all cursor-pointer group hover:border-text-muted active:scale-[0.99]",
+                        uploadFileMutation.isPending && "opacity-50 pointer-events-none"
+                      )}
+                    >
                        <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-md mb-5 group-hover:scale-110 transition-transform duration-500">
                           <Upload size={24} className="text-text-primary" />
                        </div>
-                       <h3 className="text-[15px] font-bold text-text-primary mb-2">Initialize knowledge upload</h3>
+                       <h3 className="text-[15px] font-bold text-text-primary mb-2">
+                         {uploadFileMutation.isPending ? 'Uploading...' : 'Initialize knowledge upload'}
+                       </h3>
                        <p className="text-[12.5px] text-text-muted max-w-[320px] leading-relaxed font-medium">
                           Select PDF, DOCX, or CSV files to enrich your agent's context window. (Max 10MB)
                        </p>
-                    </div>
+                    </label>
                     
                     <div className="grid grid-cols-2 gap-4">
                        <div className="p-4 rounded-[12px] bg-accent-purp-bg/30 border-[0.5px] border-accent-purp-text/10 flex items-center gap-3">
@@ -173,17 +241,17 @@ export default function Training() {
                                required
                                value={urlInput}
                                onChange={(e) => setUrlInput(e.target.value)}
-                               disabled={addUrlMutation.isPending}
+                               disabled={uploadURLMutation.isPending}
                                placeholder="https://docs.velora.app/quick-start"
                                className="w-full pl-10 pr-4 py-2.5 bg-white border-[0.5px] border-border rounded-[10px] text-[13px] focus:outline-none focus:border-text-primary focus:ring-1 focus:ring-text-primary/10 text-text-primary placeholder-text-light transition-all disabled:opacity-50"
                             />
                          </div>
                          <button 
                             type="submit"
-                            disabled={addUrlMutation.isPending}
+                            disabled={uploadURLMutation.isPending}
                             className="px-6 py-2.5 bg-text-primary text-shell text-[13px] font-bold rounded-[10px] hover:bg-[#2a2a2a] transition-all active:scale-[0.97] whitespace-nowrap disabled:opacity-50 shadow-sm"
                          >
-                            {addUrlMutation.isPending ? 'Scraping...' : 'Add Interface'}
+                            {uploadURLMutation.isPending ? 'Scraping...' : 'Add Interface'}
                          </button>
                       </form>
                       <div className="mt-5 flex items-start gap-3 p-3 bg-white border-[0.5px] border-border rounded-[10px]">
@@ -204,14 +272,33 @@ export default function Training() {
                      exit={{ opacity: 0, scale: 0.98 }}
                      className="space-y-4"
                    >
-                      <button className="w-full py-4 border-[1px] border-dashed border-border rounded-[14px] text-[13px] font-bold text-text-secondary hover:text-text-primary hover:border-text-primary hover:bg-main/20 transition-all flex items-center justify-center gap-2 bg-main/10 group active:scale-[0.99]">
-                        <Plus size={18} className="group-hover:rotate-90 transition-transform duration-300" />
-                        Create Semantic FAQ Pair
-                      </button>
-                      <div className="p-8 text-center text-text-light">
-                        <Database size={32} className="mx-auto mb-3 opacity-20" />
-                        <p className="text-[12px] font-medium uppercase tracking-widest">No FAQ Overrides Active</p>
-                      </div>
+                      <form onSubmit={handleAddFAQ} className="space-y-4">
+                        <div className="space-y-3">
+                          <input 
+                            type="text" 
+                            required
+                            placeholder="e.g., What are your support hours?"
+                            value={faqQuestion}
+                            onChange={(e) => setFaqQuestion(e.target.value)}
+                            className="w-full px-4 py-2 bg-white border-[0.5px] border-border rounded-[10px] text-[13px] text-text-primary focus:outline-none focus:border-text-primary"
+                          />
+                          <textarea 
+                            required
+                            placeholder="e.g., Our support is available 24/7."
+                            value={faqAnswer}
+                            onChange={(e) => setFaqAnswer(e.target.value)}
+                            className="w-full px-4 py-2 bg-white border-[0.5px] border-border rounded-[10px] text-[13px] text-text-primary focus:outline-none focus:border-text-primary h-24 resize-none"
+                          />
+                        </div>
+                        <button 
+                           type="submit"
+                           disabled={uploadFAQMutation.isPending}
+                           className="w-full py-2.5 bg-text-primary text-shell text-[13px] font-bold rounded-[10px] hover:bg-[#2a2a2a] transition-all disabled:opacity-50 shadow-sm flex items-center justify-center gap-2"
+                        >
+                          <Plus size={16} />
+                          {uploadFAQMutation.isPending ? 'Adding FAQ...' : 'Create Semantic FAQ Pair'}
+                        </button>
+                      </form>
                    </motion.div>
                 )}
               </AnimatePresence>
@@ -274,9 +361,13 @@ export default function Training() {
                        </div>
                      </div>
                    </div>
-                   <button className="text-text-muted hover:text-accent-red-text transition-all opacity-0 group-hover:opacity-100 p-1.5 hover:bg-accent-red-bg rounded-md">
-                     <Trash2 size={14} />
-                   </button>
+                    <button 
+                      onClick={() => handleRemoveItem(item.id)}
+                      disabled={deleteMutation.isPending}
+                      className="text-text-muted hover:text-accent-red-text transition-all opacity-0 group-hover:opacity-100 p-1.5 hover:bg-accent-red-bg rounded-md disabled:opacity-30"
+                    >
+                      {deleteMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                    </button>
                 </motion.div>
              ))}
            </div>

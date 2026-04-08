@@ -18,6 +18,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useLeads, useUpdateLead } from '../../hooks/useApi';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
 
@@ -33,19 +34,9 @@ const defaultPipeline = [
 export default function CRMPage() {
   const [selectedLead, setSelectedLead] = useState(null);
 
-  const { data: leads = [], isLoading, isError } = useQuery({
-    queryKey: ['leads'],
-    queryFn: async () => {
-      try {
-        const res = await api.get('/api/leads');
-        return res.data?.leads || [];
-      } catch (err) {
-        console.error("Failed to fetch leads", err);
-        throw err;
-      }
-    },
-    retry: 1,
-  });
+  const { data: leadsResponse, isLoading, isError } = useLeads();
+  const leads = leadsResponse?.data || [];
+  const { mutate: updateLead } = useUpdateLead();
 
   const pipeline = defaultPipeline.map(stage => ({
     ...stage,
@@ -286,8 +277,23 @@ export default function CRMPage() {
                       {getInitials(selectedLead.name)}
                     </div>
                     <div>
-                      <h2 className="text-[18px] font-bold text-text-primary leading-tight">{selectedLead.name || 'Anonymous User'}</h2>
-                      <p className="text-[13px] text-text-muted font-medium">{selectedLead.contact || selectedLead.email || 'No contact info'}</p>
+                      <h2 className="text-[18px] font-bold text-text-primary leading-tight flex items-center gap-2">
+                         {selectedLead.name || 'Anonymous User'}
+                      </h2>
+                      <p className="text-[13px] text-text-muted font-medium mb-2">{selectedLead.contact || selectedLead.email || 'No contact info'}</p>
+                      <select 
+                         value={selectedLead.status || 'New'}
+                         onChange={(e) => {
+                           const newStatus = e.target.value;
+                           setSelectedLead({ ...selectedLead, status: newStatus });
+                           updateLead({ id: selectedLead.id, status: newStatus });
+                         }}
+                         className="bg-main border border-border rounded-md px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-text-secondary outline-none cursor-pointer"
+                      >
+                        {defaultPipeline.map(stage => (
+                           <option key={stage.label} value={stage.label}>{stage.label}</option>
+                        ))}
+                      </select>
                     </div>
                  </div>
                  <button onClick={() => setSelectedLead(null)} className="p-1.5 rounded-lg text-text-light hover:bg-main hover:text-text-primary transition-colors">

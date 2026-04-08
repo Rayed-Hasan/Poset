@@ -68,7 +68,13 @@ export function validateQuery(schema) {
         })),
       });
     }
-    req.query = result.data;
+    // Express 5 req.query is a getter. Use defineProperty to override it with validated data.
+    Object.defineProperty(req, 'query', {
+      value: result.data,
+      writable: true,
+      enumerable: true,
+      configurable: true
+    });
     next();
   };
 }

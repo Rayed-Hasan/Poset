@@ -1,10 +1,16 @@
 node_modules/
 .env
 .env.*
+**/.env
+**/.env.*
 .DS_Store
 dist/
 build/
 .vs/
 *.log
-client/*.txt
+*.txt
+!PROGRESS.md
+!README.md
+!*.sql
+client/build_err.txt
 client/eslint-errors.txt

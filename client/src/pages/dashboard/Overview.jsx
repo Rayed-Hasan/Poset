@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useAuthStore } from '../../store/authStore';
+import { useDashboardStats } from '../../hooks/useApi';
 import { 
   MessageSquare, 
   UserPlus, 
@@ -9,26 +11,56 @@ import {
   LayoutGrid,
   Zap,
   Target,
-  ArrowRight
+  ArrowRight,
+  Loader2
 } from 'lucide-react';
 import { KPICard, InboxRow, LeadRow } from '../../components/dashboard/DashboardWidgets';
 
 export default function Overview() {
+  const user = useAuthStore((s) => s.user);
+  const { data: stats, isLoading, isError } = useDashboardStats();
+
+  const kpiData = stats?.kpis || {};
+
   const kpis = [
-    { label: 'Conversations', value: '2,847', trend: 'up', trendValue: '+18%', icon: MessageSquare },
-    { label: 'Leads captured', value: '143', trend: 'up', trendValue: '+24%', icon: UserPlus },
-    { label: 'Resolution rate', value: '74%', trend: 'down', trendValue: '-2%', icon: CheckCircle2 },
-    { label: 'Avg response', value: '1.8s', trend: 'up', trendValue: '0.4s faster', icon: Clock },
+    { label: 'Conversations', value: kpiData.conversations?.toLocaleString() ?? '—', trend: 'up', trendValue: 'This month', icon: MessageSquare },
+    { label: 'Leads captured', value: kpiData.leads?.toLocaleString() ?? '—', trend: 'up', trendValue: kpiData.hot_leads ? `${kpiData.hot_leads} hot` : '', icon: UserPlus },
+    { label: 'Resolution rate', value: kpiData.resolution_rate != null ? `${kpiData.resolution_rate}%` : '—', trend: kpiData.resolution_rate >= 70 ? 'up' : 'down', trendValue: '', icon: CheckCircle2 },
+    { label: 'Avg response', value: kpiData.avg_response_time ?? '—', trend: 'up', trendValue: '', icon: Clock },
   ];
+
+  const recentConversations = stats?.recent_conversations || [];
+  const recentLeads = stats?.recent_leads || [];
+
+  // Derive user's first name for greeting
+  const firstName = user?.user_metadata?.full_name?.split(' ')[0] 
+    || user?.email?.split('@')[0] 
+    || 'there';
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 18) return 'Good afternoon';
+    return 'Good evening';
+  };
 
   return (
     <div className="animate-fade-in-up">
       {/* Page Header */}
       <div className="mb-6 flex items-end justify-between">
         <div>
-          <h1 className="text-[22px] font-semibold text-text-primary tracking-[-.5px] mb-1">Good evening, Ray</h1>
+          <h1 className="text-[22px] font-semibold text-text-primary tracking-[-.5px] mb-1">
+            {getGreeting()}, {firstName}
+          </h1>
           <p className="text-[13px] text-text-muted">
-            Your bots handled <strong className="text-text-secondary font-medium">247 conversations</strong> today — <strong className="text-text-secondary font-medium">3 need attention</strong>.
+            {isLoading ? (
+              <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> Loading metrics...</span>
+            ) : (
+              <>
+                Your bots handled <strong className="text-text-secondary font-medium">{kpiData.conversations ?? 0} conversations</strong> this month
+                {kpiData.hot_leads > 0 && <> — <strong className="text-text-secondary font-medium">{kpiData.hot_leads} hot leads</strong> need attention</>}.
+              </>
+            )}
           </p>
         </div>
         <div className="flex items-center gap-2 mb-1">
@@ -61,7 +93,7 @@ export default function Overview() {
                 <div className="w-1.5 h-1.5 rounded-full bg-accent-green-text animate-pulse" />
                 Live inbox
               </div>
-              <div className="text-[11px] text-text-light leading-none">4 active · 1 needs takeover</div>
+              <div className="text-[11px] text-text-light leading-none">{recentConversations.length} active</div>
             </div>
             <Link to="/dashboard/inbox" className="text-[11px] font-medium text-text-secondary cursor-pointer border-[0.5px] border-border rounded-[6px] px-2.5 py-1 transition-all hover:bg-sb hover:text-text-primary hover:shadow-sm flex items-center gap-1 group">
               View all
@@ -70,14 +102,49 @@ export default function Overview() {
           </div>
 
           <div className="flex-1">
-            {[
-              { ch: 'WA', chClass: 'bg-accent-green-bg text-accent-green-text', name: 'Priya Nair', msg: 'I want to buy the Pro plan now, how do I proceed?', time: '2m', score: '94', scoreClass: 'bg-text-primary text-shell' },
-              { ch: 'WA', chClass: 'bg-accent-green-bg text-accent-green-text', name: 'Sarah Khan', msg: 'What\'s included in the Growth plan exactly?', time: '8m', score: '82', scoreClass: 'bg-text-primary text-shell' },
-              { ch: 'Web', chClass: 'bg-accent-purp-bg text-accent-purp-text', name: 'Marcus Williams', msg: 'Do you support Shopify integration?', time: '15m', score: '55', scoreClass: 'bg-sb text-text-secondary' },
-              { ch: 'Web', chClass: 'bg-accent-purp-bg text-accent-purp-text', name: 'Arjun Mehta', msg: 'I need help with my refund, it\'s been 5 days', time: '22m', score: '28', scoreClass: 'bg-shell text-text-light' }
-            ].map((item, idx) => (
-              <InboxRow key={idx} {...item} />
-            ))}
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 size={20} className="animate-spin text-text-light" />
+              </div>
+            ) : recentConversations.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <MessageSquare size={24} className="text-text-light mb-2" />
+                <span className="text-[12px] text-text-light font-medium">No active conversations</span>
+                <span className="text-[11px] text-text-light mt-1">Conversations will appear here in real-time</span>
+              </div>
+            ) : (
+              recentConversations.map((convo, idx) => {
+                const lead = convo.leads;
+                const ch = convo.channel === 'whatsapp' ? 'WA' : 'Web';
+                const chClass = convo.channel === 'whatsapp' 
+                  ? 'bg-accent-green-bg text-accent-green-text' 
+                  : 'bg-accent-purp-bg text-accent-purp-text';
+                const name = lead?.name || convo.visitor_id?.slice(0, 12) || 'Unknown';
+                const score = lead?.score ?? 0;
+                const scoreClass = score >= 70 
+                  ? 'bg-text-primary text-shell' 
+                  : score >= 40 
+                    ? 'bg-sb text-text-secondary' 
+                    : 'bg-shell text-text-light';
+
+                const timeAgo = convo.last_message_at 
+                  ? getTimeAgo(convo.last_message_at) 
+                  : '';
+
+                return (
+                  <InboxRow 
+                    key={convo.id || idx} 
+                    ch={ch} 
+                    chClass={chClass} 
+                    name={name} 
+                    msg={convo.last_message || `${convo.sales_stage} stage`}
+                    time={timeAgo} 
+                    score={String(score)} 
+                    scoreClass={scoreClass} 
+                  />
+                );
+              })
+            )}
           </div>
         </div>
 
@@ -92,17 +159,51 @@ export default function Overview() {
               </Link>
             </div>
             
-            {[
-              { av: 'PN', avClass: 'bg-accent-purp-bg text-accent-purp-text', name: 'Priya Nair', q: 'Ready to buy · WhatsApp', sp: 'Score 94', spClass: 'bg-text-primary text-shell' },
-              { av: 'SK', avClass: 'bg-accent-green-bg text-accent-green-text', name: 'Sarah Khan', q: 'Pricing inquiry · WhatsApp', sp: 'Score 82', spClass: 'bg-text-primary text-shell' },
-              { av: 'AM', avClass: 'bg-accent-red-bg text-accent-red-text', name: 'Arjun Mehta', q: 'Support request · Web', sp: 'New', spClass: 'bg-accent-purp-bg text-accent-purp-text' },
-              { av: 'MW', avClass: 'bg-accent-amb-bg text-accent-amb-text', name: 'Marcus Williams', q: 'Product inquiry · Web', sp: 'Qualified', spClass: 'bg-accent-green-bg text-accent-green-text' }
-            ].map((lead, idx) => (
-              <LeadRow key={idx} {...lead} />
-            ))}
+            {isLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 size={18} className="animate-spin text-text-light" />
+              </div>
+            ) : recentLeads.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 text-center px-4">
+                <UserPlus size={20} className="text-text-light mb-2" />
+                <span className="text-[12px] text-text-light font-medium">No leads yet</span>
+              </div>
+            ) : (
+              recentLeads.map((lead, idx) => {
+                const initials = (lead.name || lead.email || 'UN')
+                  .split(' ')
+                  .map(w => w[0])
+                  .join('')
+                  .toUpperCase()
+                  .slice(0, 2);
+
+                const statusMap = {
+                  new: { label: 'New', cls: 'bg-accent-purp-bg text-accent-purp-text' },
+                  contacted: { label: 'Contacted', cls: 'bg-accent-amb-bg text-accent-amb-text' },
+                  qualified: { label: 'Qualified', cls: 'bg-accent-green-bg text-accent-green-text' },
+                  proposal: { label: 'Proposal', cls: 'bg-text-primary text-shell' },
+                  converted: { label: 'Converted', cls: 'bg-accent-green-bg text-accent-green-text' },
+                  lost: { label: 'Lost', cls: 'bg-accent-red-bg text-accent-red-text' },
+                };
+
+                const st = statusMap[lead.status] || statusMap.new;
+
+                return (
+                  <LeadRow 
+                    key={lead.id || idx} 
+                    av={initials}
+                    avClass={lead.score >= 70 ? 'bg-accent-green-bg text-accent-green-text' : 'bg-accent-purp-bg text-accent-purp-text'}
+                    name={lead.name || lead.email || 'Unknown'}
+                    q={`${lead.query_summary?.slice(0, 30) || lead.channel || 'Lead'}`}
+                    sp={lead.score ? `Score ${lead.score}` : st.label}
+                    spClass={lead.score >= 70 ? 'bg-text-primary text-shell' : st.cls}
+                  />
+                );
+              })
+            )}
           </div>
 
-          {/* Onboarding */}
+          {/* Onboarding Card */}
           <div className="bg-white border-[0.5px] border-border rounded-[10px] overflow-hidden">
             <div className="px-4 py-3.5 border-b-[0.5px] border-sb flex items-center justify-between">
               <div className="text-[13px] font-semibold text-text-primary">Onboarding</div>
@@ -136,21 +237,25 @@ export default function Overview() {
 
       {/* Bottom Grid Row */}
       <div className="grid grid-cols-3 gap-3.5">
-        <div className="bg-white border-[0.5px] border-border rounded-[10px] overflow-hidden">
-          <div className="px-4 py-3.5 border-b-[0.5px] border-sb flex items-center gap-2">
+        <div className="bg-white border-[0.5px] border-border rounded-[14px] overflow-hidden shadow-sm">
+          <div className="px-4 py-3.5 border-b-[0.5px] border-sb flex items-center gap-2 bg-main/30">
             <Target className="w-4 h-4 text-text-secondary" />
-            <div className="text-[13px] font-semibold text-text-primary">Intent breakdown</div>
+            <div className="text-[13px] font-semibold text-text-primary tracking-tight uppercase tracking-wider">Intent breakdown</div>
           </div>
           <div className="p-1">
-            {[
-              { lbl: 'Price check', pct: '68%' },
-              { lbl: 'Product inquiry', pct: '45%' },
-              { lbl: 'Support', pct: '28%' },
-              { lbl: 'Ready to buy', pct: '18%' }
-            ].map((p, idx) => (
+            {isLoading ? (
+               <div className="p-8 flex items-center justify-center h-[180px]">
+                 <Loader2 className="animate-spin text-text-light" size={20} />
+               </div>
+            ) : (stats?.intent_breakdown || [
+              { lbl: 'Price check', pct: '0%' },
+              { lbl: 'Product inquiry', pct: '0%' },
+              { lbl: 'Support', pct: '0%' },
+              { lbl: 'General', pct: '0%' }
+            ]).map((p, idx) => (
               <div key={idx} className="px-3 py-3 rounded-lg hover:bg-main transition-colors">
                 <div className="flex justify-between mb-2">
-                  <span className="text-[11px] text-text-secondary font-medium">{p.lbl}</span>
+                  <span className="text-[11px] text-text-secondary font-medium capitalize">{p.lbl}</span>
                   <span className="text-[11px] text-text-primary font-fira font-bold">{p.pct}</span>
                 </div>
                 <div className="h-[4px] bg-sb rounded-full overflow-hidden">
@@ -173,7 +278,7 @@ export default function Overview() {
              </div>
              <div>
                <div className="text-[12px] font-semibold text-text-primary">WhatsApp</div>
-               <div className="text-[11px] text-text-muted mt-px">1,892 convos</div>
+               <div className="text-[11px] text-text-muted mt-px">Primary channel</div>
              </div>
              <div className="ml-auto text-[13px] font-fira font-bold text-text-primary">66%</div>
            </div>
@@ -184,7 +289,7 @@ export default function Overview() {
              </div>
              <div>
                <div className="text-[12px] font-semibold text-text-primary">Web widget</div>
-               <div className="text-[11px] text-text-muted mt-px">955 convos</div>
+               <div className="text-[11px] text-text-muted mt-px">Secondary channel</div>
              </div>
              <div className="ml-auto text-[13px] font-fira font-bold text-text-primary">34%</div>
            </div>
@@ -205,9 +310,9 @@ export default function Overview() {
           
           <div className="flex-1">
             {[
-              { lbl: 'Assists', sub: 'leads influenced', val: '29', icon: Target, iconCol: 'text-accent-purp-text', bg: 'bg-accent-purp-bg' },
-              { lbl: 'Handoffs', sub: 'score ≥ 80', val: '7', icon: Clock, iconCol: 'text-accent-amb-text', bg: 'bg-accent-amb-bg' },
-              { lbl: 'Converted', sub: 'this week', val: '4', icon: CheckCircle2, iconCol: 'text-accent-green-text', bg: 'bg-accent-green-bg' }
+              { lbl: 'Assists', sub: 'leads influenced', val: kpiData.leads ?? '—', icon: Target, iconCol: 'text-accent-purp-text', bg: 'bg-accent-purp-bg' },
+              { lbl: 'Handoffs', sub: 'score ≥ 80', val: kpiData.hot_leads ?? '—', icon: Clock, iconCol: 'text-accent-amb-text', bg: 'bg-accent-amb-bg' },
+              { lbl: 'Resolved', sub: 'this month', val: kpiData.resolution_rate != null ? `${kpiData.resolution_rate}%` : '—', icon: CheckCircle2, iconCol: 'text-accent-green-text', bg: 'bg-accent-green-bg' }
             ].map((item, idx) => (
               <div key={idx} className="flex items-center gap-2.5 px-4 py-[11.5px] border-b-[0.5px] border-shell last:border-0 cursor-pointer hover:bg-main transition-colors">
                 <div className={`w-8 h-8 rounded-lg ${item.bg} flex items-center justify-center shrink-0`}>
@@ -225,4 +330,15 @@ export default function Overview() {
       </div>
     </div>
   );
+}
+
+// Helper
+function getTimeAgo(dateStr) {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'now';
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  return `${Math.floor(hrs / 24)}d`;
 }

@@ -19,8 +19,12 @@ We have successfully transitioned from a monolithic prototype to a production-re
 - **RAG Pipeline (Retrieval-Augmented Generation):** Built recursive text chunker, embedding generator, and pgvector cosine-similarity search.
 - **Sales Agent Brain:** Implemented 7-class LLM-based intent classifier, sales stage state machine, and a lead scoring engine (0-100) with automatic contact information detection.
 - **Unified Chat API:** Upgraded `/api/message` and `/api/message/widget` to run the *complete* AI pipeline: Intent Classification -> Strategy Routing -> RAG Search -> Prompt Injection -> Scoring.
+- **Knowledge Core Backend (NEW):** Completed the RAG ingestion system for PDFs and URLs, connected Training UI to the background processing engine (BullMQ).
 
-### Phase 3: WhatsApp Integration (Complete ✅)
+### Phase 3: Real-time & Dashboard Binding (Active 🚀)
+- **Dynamic Sidebars:** Replaced hardcoded badge counts with real-time database queries (Inbox & CRM).
+- **Dashboard Stats:** Upgraded KPI cards and Intent breakdown charts to use real backend metrics (Response time, Intent distribution).
+- **Supabase Realtime:** Successfully implemented `useRealtime` hook for global UI synchronization. Inbox and CRM now update live from the database.
 - **Webhook Handler:** Receives incoming messages from Meta Cloud API with signature verification.
 - **WhatsApp Router:** Routes webhooks to correct workspace by `phone_number_id`.
 - **Message Sender:** Sends AI responses back via Meta API with 24-hour window enforcement.
@@ -56,20 +60,24 @@ We have successfully transitioned from a monolithic prototype to a production-re
 
 ---
 
+---
+
 ## 🎯 2. The Very Next Step
 
-**Phase 9: Full-Stack API Binding (The Great Integration)**
+**Phase 10: Production Hardening & Sales Automation**
 
-With the **Frontend UI finished**, we must now pivot back to the backend to turn these static visuals into a living application.
+With the **Real-time Core finished**, we are focus on final stability and the advanced automation engine.
 
-- **Waitlist & Auth Backend:** Connect the split-screen Login/Signup forms to the Supabase Auth system.
-- **CRM Integration:** Bind the Leads table in the UI to the `GET /api/leads` and `PATCH /api/leads/:id` endpoints.
+- **Automation Logic:** Build the backend rule-engine for the Automation module (e.g., "If lead score > 80, send Slack alert").
 - **Channels Activation:** Connect the "Connect WhatsApp" button to the real Meta API OAuth/Business flow.
+- **Security Audit:** Final review of RLS policies to ensure tenant data is 100% airtight before high-volume usage.
+
+---
 
 ---
 
 ## ⏳ 3. Remaining Advanced Features
 
-- **Real-Time Inbox Sync:** Implement WebSocket (Socket.io) or Supabase Realtime to update the Chat View instantly as new messages arrive.
-- **Knowledge Core Backend:** Complete the RAG ingestion system for PDFs and URLs by connecting the Training UI to the processing engine.
-- **Automation Logic:** Build the backend rule-engine for the Automation module (e.g., "If lead score > 80, send Slack alert").
+- **Sales Automation:** Backend rule-engine for lead triggers.
+- **Advanced Reporting:** High-resolution charts and PDF export for business reviews.
+- **Team Management:** Invite system and role-based permissions (RBAC) UI.

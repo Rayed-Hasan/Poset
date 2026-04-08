@@ -1,21 +1,58 @@
 // =============================================================================
 // Knowledge Base Routes — Document upload + embedding pipeline
 // routes/knowledge.js
+//
+// Phase 8 Enhanced:
+//  - POST /upload    → multipart file upload (PDF, DOCX, TXT)
+//  - POST /text      → raw text content upload
+//  - POST /url       → URL scraping & ingestion
+//  - POST /faq       → Q&A pair ingestion
+//  - GET  /:botId    → list documents for a bot
+//  - GET  /:id/status → document status tracking
+//  - DELETE /:id     → delete document + embeddings + storage
 // =============================================================================
 
 import { Router } from "express";
-import { supabase } from "../supabaseClient.js";
+import multer from "multer";
+import { supabase, supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace } from "../middleware/auth.js";
 import { validateBody, validateParams } from "../middleware/validate.js";
 import { UUIDParamSchema, BotIdParamSchema } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { ingestDocument } from "../services/embedding/ingester.js";
+import { parseFile, scrapeURL } from "../services/knowledge/parser.js";
+import { hashContent, checkDuplicate } from "../services/knowledge/hasher.js";
 import { z } from "zod";
 
 const router = Router();
 
 // =============================================================================
-// Schemas specific to knowledge routes
+// Multer config — in-memory storage, 10MB limit
+// =============================================================================
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  fileFilter: (_req, file, cb) => {
+    const allowed = [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "text/plain",
+      "text/csv",
+      "text/markdown",
+    ];
+    const ext = (file.originalname || "").split(".").pop().toLowerCase();
+    const validExt = ["pdf", "docx", "txt", "csv", "md"];
+
+    if (allowed.includes(file.mimetype) || validExt.includes(ext)) {
+      cb(null, true);
+    } else {
+      cb(new AppError("Unsupported file type. Allowed: PDF, DOCX, TXT, CSV, MD.", 400, "INVALID_FILE_TYPE"));
+    }
+  },
+});
+
+// =============================================================================
+// Schemas
 // =============================================================================
 
 const UploadTextSchema = z.object({
@@ -32,11 +69,126 @@ const UploadFAQSchema = z.object({
   answer: z.string().min(1).max(2000).trim(),
 });
 
+const UploadURLSchema = z.object({
+  bot_id: z.string().uuid(),
+  url: z.string().url("Must be a valid URL."),
+  title: z.string().max(500).trim().optional(),
+});
+
 // =============================================================================
-// POST /api/knowledge/upload — Upload text document → chunk → embed
+// Shared helpers
 // =============================================================================
+
+async function verifyBotOwnership(botId, workspaceId) {
+  const { data: bot } = await supabaseAdmin
+    .from("bots")
+    .select("id")
+    .eq("id", botId)
+    .eq("workspace_id", workspaceId)
+    .single();
+
+  if (!bot) {
+    throw new AppError("Bot not found in this workspace.", 404, "BOT_NOT_FOUND");
+  }
+  return bot;
+}
+
+async function checkDocumentLimit(workspaceId) {
+  const { count } = await supabaseAdmin
+    .from("knowledge_base_documents")
+    .select("id", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId);
+
+  const { data: workspace } = await supabaseAdmin
+    .from("workspaces")
+    .select("plan")
+    .eq("id", workspaceId)
+    .single();
+
+  const limits = { starter: 50, growth: 200, pro: Infinity };
+  const limit = limits[workspace?.plan] ?? 50;
+
+  if (count >= limit) {
+    throw new AppError(
+      `Your ${workspace.plan} plan allows ${limit} documents. Please upgrade.`,
+      403,
+      "PLAN_LIMIT_REACHED"
+    );
+  }
+}
+
+// =============================================================================
+// POST /api/knowledge/upload — File upload (multipart/form-data)
+// =============================================================================
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { knowledgeQueue } from "../workers/queue.js";
+
 router.post(
   "/upload",
+  verifyJWT,
+  requireWorkspace,
+  upload.single("file"),
+  async (req, res, next) => {
+    try {
+      const botId = req.body.bot_id;
+      if (!botId || !/^[0-9a-f-]{36}$/i.test(botId)) {
+        throw new AppError("bot_id is required and must be a valid UUID.", 400);
+      }
+
+      if (!req.file) {
+        throw new AppError("No file uploaded.", 400, "NO_FILE");
+      }
+
+      await verifyBotOwnership(botId, req.workspaceId);
+      await checkDocumentLimit(req.workspaceId);
+
+      // Save file to local tmp buffer
+      const tmpPath = path.join(os.tmpdir(), `${Date.now()}_${req.file.originalname}`);
+      fs.writeFileSync(tmpPath, req.file.buffer);
+
+      // Determine source type from extension
+      const ext = (req.file.originalname || "").split(".").pop().toLowerCase();
+      const sourceTypeMap = { pdf: "pdf", docx: "docx", txt: "txt", csv: "csv", md: "txt" };
+      const sourceType = sourceTypeMap[ext] || "txt";
+
+      // Create pending document record
+      const { data: doc, error: docError } = await supabaseAdmin
+        .from("knowledge_base_documents")
+        .insert({
+          bot_id: botId,
+          workspace_id: req.workspaceId,
+          source_type: sourceType,
+          source_url: tmpPath, // Using source_url / source_value interchangeably as per DB schema
+          file_name: req.file.originalname,
+          status: "pending",
+        })
+        .select()
+        .single();
+
+      if (docError) {
+        throw new AppError("Failed to create document record.", 500);
+      }
+
+      // Add to BullMQ
+      await knowledgeQueue.add("ingest_document", { documentId: doc.id });
+
+      return res.status(202).json({
+        status: "queued",
+        documentId: doc.id
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/knowledge/text — Upload raw text content
+// =============================================================================
+router.post(
+  "/text",
   verifyJWT,
   requireWorkspace,
   validateBody(UploadTextSchema),
@@ -44,49 +196,32 @@ router.post(
     try {
       const { bot_id, title, content, source_type, source_url } = req.body;
 
-      // Verify bot belongs to this workspace
-      const { data: bot } = await supabase
-        .from("bots")
-        .select("id")
-        .eq("id", bot_id)
-        .eq("workspace_id", req.workspaceId)
-        .single();
+      await verifyBotOwnership(bot_id, req.workspaceId);
+      await checkDocumentLimit(req.workspaceId);
 
-      if (!bot) {
-        throw new AppError("Bot not found in this workspace.", 404, "BOT_NOT_FOUND");
-      }
-
-      // Check document limit per plan
-      const { count } = await supabase
-        .from("knowledge_base_documents")
-        .select("id", { count: "exact", head: true })
-        .eq("workspace_id", req.workspaceId);
-
-      const { data: workspace } = await supabase
-        .from("workspaces")
-        .select("plan")
-        .eq("id", req.workspaceId)
-        .single();
-
-      const limits = { starter: 50, growth: 200, pro: Infinity };
-      const limit = limits[workspace?.plan] ?? 50;
-
-      if (count >= limit) {
+      // Check for duplicate
+      const contentHash = hashContent(content);
+      const { exists, documentId } = await checkDuplicate(
+        supabaseAdmin,
+        req.workspaceId,
+        contentHash
+      );
+      if (exists) {
         throw new AppError(
-          `Your ${workspace.plan} plan allows ${limit} documents. Please upgrade.`,
-          403,
-          "PLAN_LIMIT_REACHED"
+          `This content has already been indexed (document: ${documentId}).`,
+          409,
+          "DUPLICATE_CONTENT"
         );
       }
 
       // Create document record
-      const { data: doc, error: docError } = await supabase
+      const { data: doc, error: docError } = await supabaseAdmin
         .from("knowledge_base_documents")
         .insert({
           bot_id,
           workspace_id: req.workspaceId,
           source_type,
-          source_url: source_url || null,
+          source_url: source_url || content, // Use source_url to store the text content for the worker
           file_name: title,
           status: "pending",
         })
@@ -97,32 +232,85 @@ router.post(
         throw new AppError("Failed to create document record.", 500);
       }
 
-      // Process document (chunk + embed) — runs inline for now
-      // In production Phase 2+, this would be queued via BullMQ
-      try {
-        const result = await ingestDocument({
-          documentId: doc.id,
-          botId: bot_id,
-          workspaceId: req.workspaceId,
-          content,
-          metadata: { file_name: title, source_url, source_type },
-        });
+      await knowledgeQueue.add("ingest_document", { documentId: doc.id });
 
-        return res.status(201).json({
-          data: {
-            id: doc.id,
-            status: "ready",
-            chunk_count: result.chunkCount,
-          },
-          message: `Document processed: ${result.chunkCount} chunks embedded.`,
-        });
-      } catch (ingestError) {
-        // Document stays in 'failed' state (ingester updates it)
-        return res.status(202).json({
-          data: { id: doc.id, status: "failed" },
-          error: "Document processing failed. Check document status for details.",
-        });
+      return res.status(202).json({
+        status: "queued",
+        documentId: doc.id
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/knowledge/url — Scrape and ingest URL content
+// =============================================================================
+router.post(
+  "/url",
+  verifyJWT,
+  requireWorkspace,
+  validateBody(UploadURLSchema),
+  async (req, res, next) => {
+    try {
+      const { bot_id, url, title } = req.body;
+
+      await verifyBotOwnership(bot_id, req.workspaceId);
+      await checkDocumentLimit(req.workspaceId);
+
+      // Scrape the URL
+      let content;
+      try {
+        content = await scrapeURL(url);
+      } catch (scrapeErr) {
+        throw new AppError(
+          `Failed to scrape URL: ${scrapeErr.message}`,
+          400,
+          "SCRAPE_FAILED"
+        );
       }
+
+      // Check for duplicate
+      const contentHash = hashContent(content);
+      const { exists, documentId } = await checkDuplicate(
+        supabaseAdmin,
+        req.workspaceId,
+        contentHash
+      );
+      if (exists) {
+        throw new AppError(
+          `This URL's content has already been indexed (document: ${documentId}).`,
+          409,
+          "DUPLICATE_CONTENT"
+        );
+      }
+
+      const docTitle = title || new URL(url).hostname;
+
+      const { data: doc, error: docError } = await supabaseAdmin
+        .from("knowledge_base_documents")
+        .insert({
+          bot_id,
+          workspace_id: req.workspaceId,
+          source_type: "url",
+          source_url: url,
+          file_name: docTitle,
+          status: "pending",
+        })
+        .select()
+        .single();
+
+      if (docError) {
+        throw new AppError("Failed to create document record.", 500);
+      }
+
+      await knowledgeQueue.add("ingest_document", { documentId: doc.id });
+
+      return res.status(202).json({
+        status: "queued",
+        documentId: doc.id
+      });
     } catch (err) {
       next(err);
     }
@@ -141,25 +329,23 @@ router.post(
     try {
       const { bot_id, question, answer } = req.body;
 
-      // Verify bot
-      const { data: bot } = await supabase
-        .from("bots")
-        .select("id")
-        .eq("id", bot_id)
-        .eq("workspace_id", req.workspaceId)
-        .single();
+      await verifyBotOwnership(bot_id, req.workspaceId);
 
-      if (!bot) {
-        throw new AppError("Bot not found in this workspace.", 404, "BOT_NOT_FOUND");
+      const faqContent = `Question: ${question}\nAnswer: ${answer}`;
+
+      const contentHash = hashContent(faqContent);
+      const { exists } = await checkDuplicate(supabaseAdmin, req.workspaceId, contentHash);
+      if (exists) {
+        throw new AppError("This FAQ entry already exists.", 409, "DUPLICATE_CONTENT");
       }
 
-      // Create document record as manual_faq
-      const { data: doc, error: docError } = await supabase
+      const { data: doc, error: docError } = await supabaseAdmin
         .from("knowledge_base_documents")
         .insert({
           bot_id,
           workspace_id: req.workspaceId,
           source_type: "manual_faq",
+          source_url: faqContent, // Storing raw text here
           file_name: question.slice(0, 100),
           status: "pending",
         })
@@ -170,20 +356,11 @@ router.post(
         throw new AppError("Failed to create FAQ entry.", 500);
       }
 
-      // FAQ content: combine Q&A into a single chunk for embedding
-      const faqContent = `Question: ${question}\nAnswer: ${answer}`;
+      await knowledgeQueue.add("ingest_document", { documentId: doc.id });
 
-      const result = await ingestDocument({
-        documentId: doc.id,
-        botId: bot_id,
-        workspaceId: req.workspaceId,
-        content: faqContent,
-        metadata: { type: "faq", question },
-      });
-
-      return res.status(201).json({
-        data: { id: doc.id, status: "ready", chunk_count: result.chunkCount },
-        message: "FAQ entry added and embedded.",
+      return res.status(202).json({
+        status: "queued",
+        documentId: doc.id
       });
     } catch (err) {
       next(err);
@@ -201,7 +378,7 @@ router.get(
   validateParams(BotIdParamSchema),
   async (req, res, next) => {
     try {
-      const { data: bot } = await supabase
+      const { data: bot } = await supabaseAdmin
         .from("bots")
         .select("id")
         .eq("id", req.params.botId)
@@ -212,9 +389,9 @@ router.get(
         throw new AppError("Bot not found in this workspace.", 404, "BOT_NOT_FOUND");
       }
 
-      const { data, error } = await supabase
+      const { data, error } = await supabaseAdmin
         .from("knowledge_base_documents")
-        .select("id, source_type, file_name, status, chunk_count, error_message, created_at")
+        .select("id, source_type, source_url, file_name, status, chunk_count, error_message, created_at")
         .eq("bot_id", req.params.botId)
         .eq("workspace_id", req.workspaceId)
         .order("created_at", { ascending: false });
@@ -231,6 +408,38 @@ router.get(
 );
 
 // =============================================================================
+// GET /api/knowledge/status/:id — Document status tracking
+// =============================================================================
+router.get(
+  "/status/:id",
+  verifyJWT,
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const docId = req.params.id;
+      if (!/^[0-9a-f-]{36}$/i.test(docId)) {
+        throw new AppError("Invalid document ID.", 400);
+      }
+
+      const { data: doc, error } = await supabaseAdmin
+        .from("knowledge_base_documents")
+        .select("id, status, chunk_count, error_message, file_name, source_type, created_at, updated_at")
+        .eq("id", docId)
+        .eq("workspace_id", req.workspaceId)
+        .single();
+
+      if (error || !doc) {
+        throw new AppError("Document not found.", 404, "NOT_FOUND");
+      }
+
+      return res.status(200).json({ data: doc });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
 // DELETE /api/knowledge/:id — Delete document + its embeddings (cascade)
 // =============================================================================
 router.delete(
@@ -240,7 +449,7 @@ router.delete(
   validateParams(UUIDParamSchema),
   async (req, res, next) => {
     try {
-      const { data: doc } = await supabase
+      const { data: doc } = await supabaseAdmin
         .from("knowledge_base_documents")
         .select("id")
         .eq("id", req.params.id)
@@ -252,7 +461,7 @@ router.delete(
       }
 
       // Delete document — embeddings cascade via FK
-      const { error } = await supabase
+      const { error } = await supabaseAdmin
         .from("knowledge_base_documents")
         .delete()
         .eq("id", req.params.id);

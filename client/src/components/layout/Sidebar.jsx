@@ -1,6 +1,25 @@
 import { NavLink } from 'react-router-dom';
+import { useAuthStore } from '../../store/authStore';
+import { LogOut, ChevronUp } from 'lucide-react';
+import { useState } from 'react';
+import { useConversations, useLeads } from '../../hooks/useApi';
 
 export default function Sidebar() {
+  const { logout, workspace, user } = useAuthStore();
+  const [showUserMenu, setShowUserMenu] = useState(false);
+
+  // Fetch real counts
+  const { data: convosData } = useConversations({ status: 'active', limit: 1 });
+  const { data: leadsData } = useLeads({ limit: 1 });
+
+  const inboxCount = convosData?.total || 0;
+  const crmCount = leadsData?.total || 0;
+
+  const getInitials = (name) => {
+    if (!name) return 'U';
+    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+  };
+
   return (
     <aside className="w-[232px] bg-sb border-r-[0.5px] border-border flex flex-col shrink-0">
       {/* Logo Area */}
@@ -20,7 +39,7 @@ export default function Sidebar() {
         
         <div className="text-[9px] text-text-muted font-medium tracking-[.1em] uppercase px-2 pt-2.5 pb-1">Main</div>
         
-        <NavLink to="/dashboard" end className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'color-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
+        <NavLink to="/dashboard" end className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
           {({ isActive }) => (
             <>
               <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
@@ -29,17 +48,21 @@ export default function Sidebar() {
           )}
         </NavLink>
 
-        <NavLink to="/dashboard/inbox" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'color-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
+        <NavLink to="/dashboard/inbox" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
           {({ isActive }) => (
             <>
               <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
               Inbox
-              <span className={`ml-auto text-[10px] rounded-lg px-1.5 py-[1px] ${isActive ? 'bg-[#333] text-[#ccc]' : 'bg-accent-red-bg text-accent-red-text'}`}>4</span>
+              {inboxCount > 0 && (
+                <span className={`ml-auto text-[10px] rounded-lg px-1.5 py-[1px] ${isActive ? 'bg-[#333] text-[#ccc]' : 'bg-accent-red-bg text-accent-red-text animate-pulse-subtle'}`}>
+                  {inboxCount}
+                </span>
+              )}
             </>
           )}
         </NavLink>
 
-        <NavLink to="/dashboard/train" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'color-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
+        <NavLink to="/dashboard/train" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
           {({ isActive }) => (
             <>
               <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
@@ -48,7 +71,7 @@ export default function Sidebar() {
           )}
         </NavLink>
 
-        <NavLink to="/dashboard/auto" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'color-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
+        <NavLink to="/dashboard/auto" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
           {({ isActive }) => (
             <>
               <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
@@ -60,17 +83,21 @@ export default function Sidebar() {
 
         <div className="text-[9px] text-text-muted font-medium tracking-[.1em] uppercase px-2 pt-2.5 pb-1 mt-2">Business</div>
 
-        <NavLink to="/dashboard/crm" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'color-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
+        <NavLink to="/dashboard/crm" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
           {({ isActive }) => (
             <>
               <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
               CRM
-              <span className={`ml-auto text-[10px] rounded-lg px-1.5 py-[1px] ${isActive ? 'bg-[#333] text-[#ccc]' : 'bg-[#e4e1d8] text-text-secondary'}`}>38</span>
+              {crmCount > 0 && (
+                <span className={`ml-auto text-[10px] rounded-lg px-1.5 py-[1px] ${isActive ? 'bg-[#333] text-[#ccc]' : 'bg-[#e4e1d8] text-text-secondary'}`}>
+                  {crmCount}
+                </span>
+              )}
             </>
           )}
         </NavLink>
 
-        <NavLink to="/dashboard/channels" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'color-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
+        <NavLink to="/dashboard/channels" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
            {({ isActive }) => (
             <>
               <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
@@ -82,7 +109,7 @@ export default function Sidebar() {
 
         <div className="text-[9px] text-text-muted font-medium tracking-[.1em] uppercase px-2 pt-2.5 pb-1 mt-2">Account</div>
 
-        <NavLink to="/dashboard/billing" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'color-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
+        <NavLink to="/dashboard/billing" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
           {({ isActive }) => (
             <>
               <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
@@ -91,7 +118,7 @@ export default function Sidebar() {
           )}
         </NavLink>
 
-        <NavLink to="/dashboard/settings" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'color-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
+        <NavLink to="/dashboard/settings" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
            {({ isActive }) => (
             <>
               <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
@@ -103,15 +130,34 @@ export default function Sidebar() {
       </nav>
 
       {/* Footer / User Profile */}
-      <div className="px-2 py-2.5 border-t-[0.5px] border-border">
-        <div className="flex items-center gap-2 p-2 rounded-md cursor-pointer hover:bg-[#e4e1d8] transition-colors">
+      <div className="px-2 py-2.5 border-t-[0.5px] border-border relative">
+        {showUserMenu && (
+          <div className="absolute bottom-full left-2 right-2 mb-2 bg-white border border-border rounded-lg shadow-xl overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200">
+            <button 
+              onClick={() => logout()}
+              className="w-full flex items-center gap-3 px-4 py-3 text-[13px] font-bold text-accent-red-text hover:bg-accent-red-bg transition-colors"
+            >
+              <LogOut size={16} />
+              Logout Session
+            </button>
+          </div>
+        )}
+        <div 
+          onClick={() => setShowUserMenu(!showUserMenu)}
+          className={`flex items-center gap-2 p-2 rounded-md cursor-pointer transition-colors ${showUserMenu ? 'bg-[#e4e1d8]' : 'hover:bg-[#e4e1d8]'}`}
+        >
           <div className="w-[26px] h-[26px] rounded-md bg-text-primary text-[11px] font-semibold text-sb flex items-center justify-center shrink-0">
-            A
+            {getInitials(user?.user_metadata?.full_name || user?.email)}
           </div>
-          <div>
-            <div className="text-[12px] font-medium text-text-primary leading-tight">Acme Store</div>
-            <div className="text-[10px] text-[#aaa] leading-tight">2,100 / 3,000 convos</div>
+          <div className="flex-1 min-w-0">
+            <div className="text-[12px] font-medium text-text-primary leading-tight truncate">
+              {workspace?.name || 'My Workspace'}
+            </div>
+            <div className="text-[10px] text-[#aaa] leading-tight truncate">
+              {user?.email}
+            </div>
           </div>
+          <ChevronUp size={14} className={`text-text-light transition-transform ${showUserMenu ? 'rotate-180' : ''}`} />
         </div>
       </div>
     </aside>

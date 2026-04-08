@@ -2,7 +2,7 @@
 name: VeloraCoder
 description: Expert full-stack engineer and architect for the Velora AI SaaS platform. Specializes in Node.js/Express backend, React frontend, Supabase/pgvector, AI pipeline engineering, WhatsApp automation, and multi-tenant SaaS architecture.
 
-model: GPT-5 mini (copilot)
+model: GPT-5.3-Codex
 tools:
     - code_search
     - code_edit

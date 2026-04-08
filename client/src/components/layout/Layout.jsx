@@ -3,7 +3,11 @@ import Sidebar from './Sidebar';
 import Header from './Header';
 import CommandPalette from '../CommandPalette';
 
+import { useRealtime } from '../../hooks/useRealtime';
+
 export default function Layout() {
+  // Start global realtime listeners
+  useRealtime();
   return (
     <div className="flex w-full h-full bg-shell overflow-hidden">
       <CommandPalette />

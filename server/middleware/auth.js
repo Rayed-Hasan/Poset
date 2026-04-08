@@ -2,7 +2,7 @@
 // Auth Middleware — JWT verification, workspace scoping, role checks
 // =============================================================================
 
-import { supabase } from "../supabaseClient.js";
+import { supabase, supabaseAdmin } from "../supabaseClient.js";
 import { AppError } from "./errorHandler.js";
 
 /**
@@ -60,7 +60,7 @@ export async function requireWorkspace(req, res, next) {
   }
 
   try {
-    const { data: membership, error } = await supabase
+    const { data: membership, error } = await supabaseAdmin
       .from("workspace_members")
       .select("role")
       .eq("workspace_id", workspaceId)

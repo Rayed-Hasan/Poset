@@ -20,17 +20,20 @@ import {
 export default function Settings() {
   const [activeTab, setActiveTab] = useState('general');
 
+  const workspaceId = localStorage.getItem('workspaceId');
   const { data: workspace, isLoading, isError } = useQuery({
-    queryKey: ['workspace'],
+    queryKey: ['workspace', workspaceId],
     queryFn: async () => {
+      if (!workspaceId) return null;
       try {
-        const res = await api.get('/api/workspaces/current');
-        return res.data?.workspace || null;
+        const res = await api.get(`/api/workspaces/${workspaceId}`);
+        return res.data?.data || null;
       } catch (err) {
         console.error("Failed to fetch workspace", err);
         throw err;
       }
     },
+    enabled: !!workspaceId,
     retry: 1,
   });
 

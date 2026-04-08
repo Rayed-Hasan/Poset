@@ -3,7 +3,7 @@
 // =============================================================================
 
 import { Router } from "express";
-import { supabase } from "../supabaseClient.js";
+import { supabase, supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace, requireRole } from "../middleware/auth.js";
 import { validateBody, validateParams } from "../middleware/validate.js";
 import {
@@ -40,7 +40,7 @@ router.post(
       }
 
       // Create workspace
-      const { data: workspace, error: wsError } = await supabase
+      const { data: workspace, error: wsError } = await supabaseAdmin
         .from("workspaces")
         .insert({
           owner_id: userId,
@@ -57,7 +57,7 @@ router.post(
       }
 
       // Add creator as admin member
-      const { error: memberError } = await supabase
+      const { error: memberError } = await supabaseAdmin
         .from("workspace_members")
         .insert({
           workspace_id: workspace.id,
@@ -68,7 +68,7 @@ router.post(
       if (memberError) {
         console.error("[workspaces/create] Member insert error:", memberError.message);
         // Rollback workspace creation
-        await supabase.from("workspaces").delete().eq("id", workspace.id);
+        await supabaseAdmin.from("workspaces").delete().eq("id", workspace.id);
         throw new AppError("Failed to create workspace membership.", 500);
       }
 
@@ -87,7 +87,7 @@ router.get("/", verifyJWT, async (req, res, next) => {
     const userId = req.user.id;
 
     // Get all workspace_ids user belongs to
-    const { data: memberships, error: memError } = await supabase
+    const { data: memberships, error: memError } = await supabaseAdmin
       .from("workspace_members")
       .select("workspace_id, role")
       .eq("user_id", userId);
@@ -102,7 +102,7 @@ router.get("/", verifyJWT, async (req, res, next) => {
 
     const workspaceIds = memberships.map((m) => m.workspace_id);
 
-    const { data: workspaces, error: wsError } = await supabase
+    const { data: workspaces, error: wsError } = await supabaseAdmin
       .from("workspaces")
       .select("*")
       .in("id", workspaceIds)

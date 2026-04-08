@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useState, useEffect, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
+import { useRealtimeInbox } from '../../hooks/useRealtimeInbox';
+import { useAuthStore } from '../../store/authStore';
 import { 
   Search, 
   AlertCircle, 
@@ -16,14 +18,20 @@ import {
   MessageCircle,
   Hash,
   Zap,
-  UserCheck
+  UserCheck,
+  Loader2
 } from 'lucide-react';
 
 export default function Inbox() {
   const [selectedConvo, setSelectedConvo] = useState(null);
   const [isManualTakeover, setIsManualTakeover] = useState(false);
   const [isAITyping, setIsAITyping] = useState(false);
+  const [manualMessage, setManualMessage] = useState('');
+  const messagesEndRef = useRef(null);
+  const workspace = useAuthStore((s) => s.workspace);
 
+  // Realtime inbox subscription
+  useRealtimeInbox(workspace?.id);
   useEffect(() => {
     if (selectedConvo && !isManualTakeover) {
       setIsAITyping(true);
@@ -240,57 +248,12 @@ export default function Inbox() {
                 </div>
 
                 {/* Messages Area */}
-                <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin">
-                  <div className="flex flex-col gap-1 items-center pb-4 opacity-40">
-                     <span className="text-[10px] font-bold text-text-muted uppercase tracking-[0.2em] px-3 py-1 border rounded-full">Conversation Started</span>
-                  </div>
-
-                  <div className="flex justify-end pr-2">
-                     <div className="max-w-[70%] bg-text-primary text-shell rounded-[14px] rounded-tr-[2px] px-4 py-3 text-[12.5px] leading-relaxed shadow-md font-medium">
-                       Hi! I'm interested in your pricing plans for a small team of 5 people.
-                     </div>
-                  </div>
-
-                  <div className="flex justify-start">
-                     <div className="flex items-start gap-3.5 max-w-[75%]">
-                       <div className="w-7 h-7 rounded-[8px] bg-accent-purp-bg text-accent-purp-text flex items-center justify-center shrink-0 shadow-sm mt-1 ring-2 ring-white">
-                         <Bot size={15} />
-                       </div>
-                       <div className="bg-white border-[0.5px] border-border text-text-primary rounded-[14px] rounded-tl-[2px] px-4 py-3 text-[12.5px] leading-relaxed shadow-sm font-medium">
-                         Hi there! I'd be happy to help you find the right plan for your team. For a group of 5, I recommend our **Growth Plan** which includes shared collaborative tools and higher message limits.
-                         <div className="mt-3 text-[11px] text-text-muted font-mono flex items-center gap-1.5 pt-2 border-t border-shell">
-                           <Zap size={10} className="text-accent-amb-text" fill="currentColor" />
-                           Processed in 0.8s
-                         </div>
-                       </div>
-                     </div>
-                  </div>
-
-                  <div className="flex justify-end pr-2">
-                     <div className="max-w-[70%] bg-text-primary text-shell rounded-[14px] rounded-tr-[2px] px-4 py-3 text-[12.5px] leading-relaxed shadow-md font-medium">
-                       Does it include the WhatsApp integration?
-                     </div>
-                  </div>
-                  {isAITyping && (
-                    <motion.div 
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="flex justify-start"
-                    >
-                       <div className="flex items-center gap-3.5 max-w-[75%]">
-                         <div className="w-7 h-7 rounded-[8px] bg-accent-purp-bg text-accent-purp-text flex items-center justify-center shrink-0 shadow-sm mt-1 ring-2 ring-white">
-                           <Bot size={15} />
-                         </div>
-                         <div className="bg-white border-[0.5px] border-border text-text-primary rounded-[14px] rounded-tl-[2px] px-4 py-3 shadow-sm h-[40px] flex items-center gap-1">
-                           <motion.div animate={{ y: [0, -3, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: 0 }} className="w-1.5 h-1.5 rounded-full bg-text-light" />
-                           <motion.div animate={{ y: [0, -3, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: 0.15 }} className="w-1.5 h-1.5 rounded-full bg-text-light" />
-                           <motion.div animate={{ y: [0, -3, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: 0.3 }} className="w-1.5 h-1.5 rounded-full bg-text-light" />
-                         </div>
-                       </div>
-                    </motion.div>
-                  )}
-                </div>
+                <MessagesArea 
+                  conversationId={selectedConvo?.id}
+                  isManualTakeover={isManualTakeover}
+                  isAITyping={isAITyping}
+                  messagesEndRef={messagesEndRef}
+                />
 
                 {/* Chat Input */}
                 <div className={cn(
@@ -345,6 +308,96 @@ export default function Inbox() {
         </div>
 
       </div>
+    </div>
+  );
+}
+
+// =============================================================================
+// MessagesArea — Fetches and renders real messages for a conversation
+// =============================================================================
+function MessagesArea({ conversationId, isManualTakeover, isAITyping, messagesEndRef }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ['conversation-messages', conversationId],
+    queryFn: async () => {
+      const res = await api.get(`/api/conversations/${conversationId}/messages`);
+      return res.data || { messages: [] };
+    },
+    enabled: !!conversationId,
+    staleTime: 5_000,
+    retry: 1,
+  });
+
+  const messages = data?.messages || [];
+
+  useEffect(() => {
+    messagesEndRef?.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages.length]);
+
+  return (
+    <div className="flex-1 overflow-y-auto p-6 space-y-4 scrollbar-thin">
+      <div className="flex flex-col gap-1 items-center pb-4 opacity-40">
+        <span className="text-[10px] font-bold text-text-muted uppercase tracking-[0.2em] px-3 py-1 border rounded-full">
+          Conversation Started
+        </span>
+      </div>
+
+      {isLoading && (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 size={20} className="animate-spin text-text-light" />
+        </div>
+      )}
+
+      {!isLoading && messages.length === 0 && (
+        <div className="flex items-center justify-center py-12 text-[12px] text-text-light font-medium">
+          No messages yet.
+        </div>
+      )}
+
+      {messages.map((msg) => (
+        <div key={msg.id} className={cn("flex", msg.role === 'user' ? "justify-end pr-2" : "justify-start")}>
+          {msg.role === 'user' ? (
+            <div className="max-w-[70%] bg-text-primary text-shell rounded-[14px] rounded-tr-[2px] px-4 py-3 text-[12.5px] leading-relaxed shadow-md font-medium">
+              {msg.content}
+            </div>
+          ) : (
+            <div className="flex items-start gap-3.5 max-w-[75%]">
+              <div className="w-7 h-7 rounded-[8px] bg-accent-purp-bg text-accent-purp-text flex items-center justify-center shrink-0 shadow-sm mt-1 ring-2 ring-white">
+                <Bot size={15} />
+              </div>
+              <div className="bg-white border-[0.5px] border-border text-text-primary rounded-[14px] rounded-tl-[2px] px-4 py-3 text-[12.5px] leading-relaxed shadow-sm font-medium">
+                {msg.content}
+                {msg.confidence && (
+                  <div className="mt-3 text-[11px] text-text-muted font-mono flex items-center gap-1.5 pt-2 border-t border-shell">
+                    <Zap size={10} className="text-accent-amb-text" fill="currentColor" />
+                    Confidence: {Math.round(msg.confidence * 100)}%
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+
+      {isAITyping && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex justify-start"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="w-7 h-7 rounded-[8px] bg-accent-purp-bg text-accent-purp-text flex items-center justify-center shrink-0 shadow-sm ring-2 ring-white">
+              <Bot size={15} />
+            </div>
+            <div className="bg-white border-[0.5px] border-border rounded-[14px] rounded-tl-[2px] px-4 py-3 shadow-sm h-[40px] flex items-center gap-1">
+              <motion.div animate={{ y: [0, -3, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: 0 }} className="w-1.5 h-1.5 rounded-full bg-text-light" />
+              <motion.div animate={{ y: [0, -3, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: 0.15 }} className="w-1.5 h-1.5 rounded-full bg-text-light" />
+              <motion.div animate={{ y: [0, -3, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: 0.3 }} className="w-1.5 h-1.5 rounded-full bg-text-light" />
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      <div ref={messagesEndRef} />
     </div>
   );
 }

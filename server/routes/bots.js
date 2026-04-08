@@ -3,7 +3,7 @@
 // =============================================================================
 
 import { Router } from "express";
-import { supabase } from "../supabaseClient.js";
+import { supabase, supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace } from "../middleware/auth.js";
 import { validateBody, validateParams } from "../middleware/validate.js";
 import {
@@ -14,6 +14,11 @@ import {
 import { AppError } from "../middleware/errorHandler.js";
 
 const router = Router();
+
+router.use((req, res, next) => {
+  console.log(`[Bots Route Debug] ${req.method} ${req.url}`);
+  next();
+});
 
 // Plan limits for bot count
 const PLAN_BOT_LIMITS = {
@@ -33,7 +38,7 @@ router.post(
   async (req, res, next) => {
     try {
       // Check bot count against plan limit
-      const { count, error: countError } = await supabase
+      const { count, error: countError } = await supabaseAdmin
         .from("bots")
         .select("id", { count: "exact", head: true })
         .eq("workspace_id", req.workspaceId);
@@ -43,7 +48,7 @@ router.post(
       }
 
       // Get workspace plan
-      const { data: workspace, error: wsError } = await supabase
+      const { data: workspace, error: wsError } = await supabaseAdmin
         .from("workspaces")
         .select("plan")
         .eq("id", req.workspaceId)
@@ -64,7 +69,7 @@ router.post(
 
       const { name, persona_prompt, fallback_message, widget_config } = req.body;
 
-      const { data: bot, error: insertError } = await supabase
+      const { data: bot, error: insertError } = await supabaseAdmin
         .from("bots")
         .insert({
           workspace_id: req.workspaceId,
@@ -93,7 +98,7 @@ router.post(
 // =============================================================================
 router.get("/", verifyJWT, requireWorkspace, async (req, res, next) => {
   try {
-    const { data: bots, error } = await supabase
+    const { data: bots, error } = await supabaseAdmin
       .from("bots")
       .select("*")
       .eq("workspace_id", req.workspaceId)
@@ -119,7 +124,7 @@ router.get(
   validateParams(UUIDParamSchema),
   async (req, res, next) => {
     try {
-      const { data: bot, error } = await supabase
+      const { data: bot, error } = await supabaseAdmin
         .from("bots")
         .select("*")
         .eq("id", req.params.id)
@@ -150,7 +155,7 @@ router.patch(
     try {
       const updates = { ...req.body, updated_at: new Date().toISOString() };
 
-      const { data: bot, error } = await supabase
+      const { data: bot, error } = await supabaseAdmin
         .from("bots")
         .update(updates)
         .eq("id", req.params.id)
@@ -185,7 +190,7 @@ router.delete(
   async (req, res, next) => {
     try {
       // Verify bot belongs to workspace before deleting
-      const { data: bot, error: findError } = await supabase
+      const { data: bot, error: findError } = await supabaseAdmin
         .from("bots")
         .select("id")
         .eq("id", req.params.id)
@@ -196,7 +201,7 @@ router.delete(
         throw new AppError("Bot not found.", 404, "NOT_FOUND");
       }
 
-      const { error } = await supabase
+      const { error } = await supabaseAdmin
         .from("bots")
         .delete()
         .eq("id", req.params.id);

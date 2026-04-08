@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useAuthStore } from '../../store/authStore';
 import { 
   Mail, 
   Lock, 
@@ -8,23 +9,43 @@ import {
   User,
   Building,
   CheckCircle2,
-  Globe
+  Globe,
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export default function Signup() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    company: '',
-    password: ''
-  });
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [company, setCompany] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const signup = useAuthStore((s) => s.signup);
 
-  const handleSignup = (e) => {
+  const handleSignup = async (e) => {
     e.preventDefault();
-    // Logic later... for now just navigate to onboarding
-    navigate('/onboarding');
+    setError('');
+    setIsLoading(true);
+
+    try {
+      const data = await signup(email, password, name);
+      
+      if (data.session) {
+        // Auto-confirmed — go to onboarding
+        navigate('/onboarding');
+      } else {
+        // Email confirmation required
+        setError('Check your email for a confirmation link, then sign in.');
+      }
+    } catch (err) {
+      console.error('[Signup] Error:', err);
+      setError(err.message || 'Failed to create account.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -87,6 +108,17 @@ export default function Signup() {
               </p>
            </div>
 
+           {error && (
+             <motion.div 
+               initial={{ opacity: 0, y: -10 }}
+               animate={{ opacity: 1, y: 0 }}
+               className="mb-6 p-4 bg-accent-red-bg border-[0.5px] border-accent-red-text/20 rounded-xl flex items-start gap-3"
+             >
+               <AlertCircle size={16} className="text-accent-red-text shrink-0 mt-0.5" />
+               <p className="text-[12px] text-accent-red-text font-bold">{error}</p>
+             </motion.div>
+           )}
+
            <form onSubmit={handleSignup} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
@@ -96,8 +128,11 @@ export default function Signup() {
                     <input 
                       type="text" 
                       required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      disabled={isLoading}
                       placeholder="Jane Doe"
-                      className="w-full bg-white border-[0.5px] border-border rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:ring-4 focus:ring-text-primary/5 transition-all shadow-sm" 
+                      className="w-full bg-white border-[0.5px] border-border rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:ring-4 focus:ring-text-primary/5 transition-all shadow-sm disabled:opacity-50" 
                     />
                   </div>
                 </div>
@@ -107,9 +142,11 @@ export default function Signup() {
                     <Building size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-light group-focus-within:text-text-primary transition-colors" />
                     <input 
                       type="text" 
-                      required
+                      value={company}
+                      onChange={(e) => setCompany(e.target.value)}
+                      disabled={isLoading}
                       placeholder="Acme Inc"
-                      className="w-full bg-white border-[0.5px] border-border rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:ring-4 focus:ring-text-primary/5 transition-all shadow-sm" 
+                      className="w-full bg-white border-[0.5px] border-border rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:ring-4 focus:ring-text-primary/5 transition-all shadow-sm disabled:opacity-50" 
                     />
                   </div>
                 </div>
@@ -122,8 +159,11 @@ export default function Signup() {
                   <input 
                     type="email" 
                     required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={isLoading}
                     placeholder="name@company.com"
-                    className="w-full bg-white border-[0.5px] border-border rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:ring-4 focus:ring-text-primary/5 transition-all shadow-sm" 
+                    className="w-full bg-white border-[0.5px] border-border rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:ring-4 focus:ring-text-primary/5 transition-all shadow-sm disabled:opacity-50" 
                   />
                 </div>
               </div>
@@ -135,20 +175,27 @@ export default function Signup() {
                   <input 
                     type="password" 
                     required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={isLoading}
                     placeholder="••••••••"
-                    className="w-full bg-white border-[0.5px] border-border rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:ring-4 focus:ring-text-primary/5 transition-all shadow-sm" 
+                    className="w-full bg-white border-[0.5px] border-border rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:ring-4 focus:ring-text-primary/5 transition-all shadow-sm disabled:opacity-50" 
                   />
                 </div>
               </div>
 
               <motion.button 
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
+                whileHover={{ scale: isLoading ? 1 : 1.01 }}
+                whileTap={{ scale: isLoading ? 1 : 0.99 }}
                 type="submit"
-                className="w-full py-3.5 bg-text-primary text-shell text-[14px] font-bold rounded-xl hover:bg-[#2a2a2a] transition-all flex items-center justify-center gap-2 shadow-xl mt-6"
+                disabled={isLoading}
+                className="w-full py-3.5 bg-text-primary text-shell text-[14px] font-bold rounded-xl hover:bg-[#2a2a2a] transition-all flex items-center justify-center gap-2 shadow-xl mt-6 disabled:opacity-70"
               >
-                Create Instance
-                <ArrowRight size={18} />
+                {isLoading ? (
+                  <><Loader2 size={18} className="animate-spin" /> Creating Account...</>
+                ) : (
+                  <>Create Instance <ArrowRight size={18} /></>
+                )}
               </motion.button>
            </form>
 

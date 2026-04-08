@@ -1,12 +1,88 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { CreditCard, CheckCircle2, Zap, ArrowUpRight, History, ShieldCheck, HelpCircle } from 'lucide-react';
+import { CreditCard, CheckCircle2, Zap, ArrowUpRight, History, ShieldCheck, HelpCircle, Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { useWorkspace, useCreateOrder, useVerifyPayment } from '../../hooks/useApi';
+import toast from 'react-hot-toast';
 
 export default function Billing() {
+  const { data: workspace, isLoading: wsLoading } = useWorkspace();
+  const createOrderMutation = useCreateOrder();
+  const verifyMutation = useVerifyPayment();
+  const [upgradingPlan, setUpgradingPlan] = useState(null);
+
+  const currentPlan = workspace?.plan || 'starter';
+
+  const planNames = { starter: 'Starter Alpha', growth: 'Growth Engine', pro: 'Pro Enterprise' };
+  const planPrices = { starter: '₹0', growth: '₹2,999', pro: '₹9,999' };
+  const planDescriptions = {
+    starter: 'Fundamental features for early-stage agent development.',
+    growth: 'Advanced AI capabilities, higher limits, and team collaboration.',
+    pro: 'Enterprise-grade infrastructure with unlimited scale and priority support.',
+  };
+
   const usageItems = [
-    { label: 'Conversations / Mo', val: '45', max: '100', unit: 'msgs', pct: 45, color: 'bg-text-primary' },
-    { label: 'Knowledge Base', val: '1.2', max: '10', unit: 'MB', pct: 12, color: 'bg-accent-purp-text' },
+    { label: 'Conversations / Mo', val: workspace?.conversation_count_this_month ?? 0, max: currentPlan === 'starter' ? 100 : currentPlan === 'growth' ? 5000 : '∞', unit: 'msgs', pct: Math.min((workspace?.conversation_count_this_month ?? 0) / (currentPlan === 'starter' ? 100 : 5000) * 100, 100), color: 'bg-text-primary' },
+    { label: 'Knowledge docs', val: '—', max: currentPlan === 'starter' ? 50 : currentPlan === 'growth' ? 200 : '∞', unit: 'docs', pct: 15, color: 'bg-accent-purp-text' },
   ];
+
+  // Load Razorpay checkout
+  const handleUpgrade = async (plan) => {
+    if (plan === currentPlan) return;
+    setUpgradingPlan(plan);
+
+    try {
+      const orderData = await createOrderMutation.mutateAsync(plan);
+
+      if (!orderData?.order_id) {
+        toast.error('Failed to create payment order.');
+        setUpgradingPlan(null);
+        return;
+      }
+
+      // Load Razorpay script dynamically
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        toast.error('Failed to load Razorpay. Check your connection.');
+        setUpgradingPlan(null);
+        return;
+      }
+
+      const options = {
+        key: orderData.key_id,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: 'Velora Intelligence',
+        description: `Upgrade to ${orderData.plan_name || plan} plan`,
+        order_id: orderData.order_id,
+        handler: async (response) => {
+          // Call verify endpoint
+          try {
+            await verifyMutation.mutateAsync({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              plan,
+            });
+          } catch (err) {
+            toast.error('Payment verification failed. Contact support.');
+          }
+          setUpgradingPlan(null);
+        },
+        modal: {
+          ondismiss: () => setUpgradingPlan(null),
+        },
+        prefill: {},
+        theme: { color: '#1a1a1a' },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.open();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to initiate payment.');
+      setUpgradingPlan(null);
+    }
+  };
 
   return (
     <div className="animate-fade-in-up pb-16">
@@ -34,12 +110,18 @@ export default function Billing() {
 
              <div className="flex justify-between items-start mb-10">
                 <div>
-                  <h2 className="text-[20px] font-bold text-text-primary mb-1 font-inter tracking-tight">Starter Alpha</h2>
-                  <p className="text-[13px] text-text-muted font-medium">Fundamental features for early-stage agent development.</p>
+                  <h2 className="text-[20px] font-bold text-text-primary mb-1 font-inter tracking-tight">
+                    {wsLoading ? '...' : planNames[currentPlan]}
+                  </h2>
+                  <p className="text-[13px] text-text-muted font-medium">
+                    {planDescriptions[currentPlan]}
+                  </p>
                 </div>
                 <div className="text-right pt-2">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-[32px] font-bold text-text-primary tracking-tighter font-fira">$0</span>
+                    <span className="text-[32px] font-bold text-text-primary tracking-tighter font-fira">
+                      {planPrices[currentPlan]}
+                    </span>
                     <span className="text-[12px] text-text-muted font-bold uppercase tracking-widest">/mo</span>
                   </div>
                 </div>
@@ -69,22 +151,42 @@ export default function Billing() {
              </div>
 
              <div className="flex gap-4">
-               <motion.button 
-                 whileHover={{ scale: 1.02 }}
-                 whileTap={{ scale: 0.98 }}
-                 className="flex-1 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-[12px] hover:bg-[#2a2a2a] transition-all flex items-center justify-center gap-2 shadow-lg"
-               >
-                 <Zap size={16} className="text-accent-purp-bg" /> 
-                 Accelerate Plan
-               </motion.button>
-               <motion.button 
-                 whileHover={{ scale: 1.02 }}
-                 whileTap={{ scale: 0.98 }}
-                 className="px-6 py-3 bg-white border-[0.5px] border-border text-text-primary text-[13px] font-bold rounded-[12px] hover:bg-main/50 transition-all flex items-center justify-center gap-2"
-               >
-                 <CreditCard size={16} /> 
-                 Payment Methods
-               </motion.button>
+               {currentPlan !== 'growth' && (
+                 <motion.button 
+                   whileHover={{ scale: upgradingPlan ? 1 : 1.02 }}
+                   whileTap={{ scale: upgradingPlan ? 1 : 0.98 }}
+                   onClick={() => handleUpgrade('growth')}
+                   disabled={!!upgradingPlan}
+                   className="flex-1 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-[12px] hover:bg-[#2a2a2a] transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-70"
+                 >
+                   {upgradingPlan === 'growth' ? (
+                     <><Loader2 size={16} className="animate-spin" /> Processing...</>
+                   ) : (
+                     <><Zap size={16} className="text-accent-purp-bg" /> Upgrade to Growth</>
+                   )}
+                 </motion.button>
+               )}
+               {currentPlan !== 'pro' && (
+                 <motion.button 
+                   whileHover={{ scale: upgradingPlan ? 1 : 1.02 }}
+                   whileTap={{ scale: upgradingPlan ? 1 : 0.98 }}
+                   onClick={() => handleUpgrade('pro')}
+                   disabled={!!upgradingPlan}
+                   className="px-6 py-3 bg-white border-[0.5px] border-border text-text-primary text-[13px] font-bold rounded-[12px] hover:bg-main/50 transition-all flex items-center justify-center gap-2 disabled:opacity-70"
+                 >
+                   {upgradingPlan === 'pro' ? (
+                     <><Loader2 size={16} className="animate-spin" /> Processing...</>
+                   ) : (
+                     <><CreditCard size={16} /> Upgrade to Pro</>
+                   )}
+                 </motion.button>
+               )}
+               {currentPlan !== 'starter' && (
+                 <div className="px-4 py-3 text-[12px] font-bold text-accent-green-text flex items-center gap-1.5">
+                   <CheckCircle2 size={14} />
+                   Active
+                 </div>
+               )}
              </div>
           </motion.div>
 
@@ -102,7 +204,12 @@ export default function Billing() {
                   <CreditCard size={24} className="text-text-light opacity-30" />
                </div>
                <p className="text-[14px] font-bold text-text-primary mb-1">No generated invoices</p>
-               <p className="text-[12px] text-text-muted font-medium max-w-[240px]">You are currently utilizing the community Starter license.</p>
+               <p className="text-[12px] text-text-muted font-medium max-w-[240px]">
+                 {currentPlan === 'starter' 
+                   ? 'You are currently utilizing the community Starter license.'
+                   : 'Invoices will appear here after your first billing cycle.'
+                 }
+               </p>
              </div>
           </div>
         </div>
@@ -112,12 +219,25 @@ export default function Billing() {
            <div className="p-6 bg-main/20 border-[0.5px] border-border rounded-[18px] space-y-4">
               <h4 className="text-[12px] font-bold text-text-primary uppercase tracking-widest">Plan Breakdown</h4>
               <ul className="space-y-3">
-                 {[
-                   'Standard LLM Access',
-                   '10 Knowledge Sources',
-                   'WhatsApp Integration',
-                   'Basic Intent Routing'
-                 ].map((feat, i) => (
+                 {(currentPlan === 'pro' ? [
+                    'Unlimited LLM Access',
+                    'Unlimited Knowledge Sources',
+                    'WhatsApp + Web + Email',
+                    'Advanced Intent Routing',
+                    'Priority Support',
+                    'Custom Integrations',
+                 ] : currentPlan === 'growth' ? [
+                    'Advanced LLM Access',
+                    '200 Knowledge Sources',
+                    'WhatsApp + Web Widget',
+                    'Smart Intent Routing',
+                    'Team Collaboration',
+                 ] : [
+                    'Standard LLM Access',
+                    '50 Knowledge Sources',
+                    'WhatsApp Integration',
+                    'Basic Intent Routing',
+                 ]).map((feat, i) => (
                    <li key={i} className="flex items-center gap-2.5 text-[12px] text-text-secondary font-medium">
                      <CheckCircle2 size={14} className="text-accent-green-text shrink-0" />
                      {feat}
@@ -145,4 +265,19 @@ export default function Billing() {
       </div>
     </div>
   );
+}
+
+// Load Razorpay checkout script
+function loadRazorpayScript() {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 }

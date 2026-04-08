@@ -5,7 +5,7 @@
 // Processes uploaded documents: parse → chunk → embed → store in pgvector.
 // =============================================================================
 
-import { supabase } from "../../supabaseClient.js";
+import { supabase, supabaseAdmin } from "../../supabaseClient.js";
 import { chunkText } from "./chunker.js";
 import { embedBatch } from "./embedder.js";
 
@@ -78,7 +78,7 @@ export async function ingestDocument(params) {
     const INSERT_BATCH = 25;
     for (let i = 0; i < embeddingRows.length; i += INSERT_BATCH) {
       const batch = embeddingRows.slice(i, i + INSERT_BATCH);
-      const { error } = await supabase
+      const { error } = await supabaseAdmin
         .from("embeddings")
         .insert(batch);
 
@@ -89,7 +89,7 @@ export async function ingestDocument(params) {
     }
 
     // 5. Update document status to ready
-    await supabase
+    await supabaseAdmin
       .from("knowledge_base_documents")
       .update({
         status: "ready",
@@ -120,7 +120,7 @@ async function updateDocStatus(documentId, status, errorMessage = null) {
     update.error_message = errorMessage;
   }
 
-  await supabase
+  await supabaseAdmin
     .from("knowledge_base_documents")
     .update(update)
     .eq("id", documentId);

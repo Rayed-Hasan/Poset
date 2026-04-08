@@ -1,4 +1,6 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { useAuthStore } from './store/authStore';
 import Layout from './components/layout/Layout';
 import Overview from './pages/dashboard/Overview';
 import ChannelsPage from './pages/dashboard/ChannelsPage';
@@ -14,43 +16,113 @@ import Login from './pages/auth/Login';
 import Signup from './pages/auth/Signup';
 import CreateWorkspace from './pages/auth/CreateWorkspace';
 
-// Simple Auth Mock for UI Demo
-const ProtectedRoute = ({ children }) => {
-  // In a real app, we check localStorage.getItem('token')
-  return children; 
-};
+// =============================================================================
+// Auth Guard — redirects to /login if not authenticated
+// =============================================================================
+import { useLocation } from 'react-router-dom';
 
+function ProtectedRoute({ children }) {
+  const { user, loading, workspaces, initialized } = useAuthStore();
+  const location = useLocation();
+
+  if (loading || !initialized) {
+    return (
+      <div className="min-h-screen bg-shell flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 border-2 border-text-primary border-t-transparent rounded-full animate-spin" />
+          <span className="text-[13px] font-bold text-text-muted uppercase tracking-widest">
+            Initializing
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // If user is logged in but has no workspaces, force them to onboarding
+  // unless they are already there.
+  if (workspaces.length === 0 && location.pathname !== '/onboarding') {
+    return <Navigate to="/onboarding" replace />;
+  }
+
+  // If user has workspaces and is trying to go to onboarding, send them to dashboard
+  if (workspaces.length > 0 && location.pathname === '/onboarding') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+}
+
+function GuestRoute({ children }) {
+  const { user, loading, initialized } = useAuthStore();
+
+  if (loading || !initialized) {
+    return (
+      <div className="min-h-screen bg-shell flex items-center justify-center">
+        <div className="w-10 h-10 border-2 border-text-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (user) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+}
+
+// =============================================================================
+// Auth Initializer — sets up Supabase auth listener at app root
+// =============================================================================
+function AuthInitializer({ children }) {
+  const initialize = useAuthStore((s) => s.initialize);
+
+  useEffect(() => {
+    initialize();
+  }, [initialize]);
+
+  return children;
+}
+
+// =============================================================================
+// App
+// =============================================================================
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Auth Routes */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/onboarding" element={<CreateWorkspace />} />
+      <AuthInitializer>
+        <Routes>
+          {/* Auth Routes — only accessible when logged out */}
+          <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+          <Route path="/signup" element={<GuestRoute><Signup /></GuestRoute>} />
+          <Route path="/onboarding" element={<ProtectedRoute><CreateWorkspace /></ProtectedRoute>} />
 
-        {/* Redirect root to dashboard (scoped by ProtectedRoute mockup) */}
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        
-        {/* Dashboard Routes wrapper */}
-        <Route path="/dashboard" element={
-          <ProtectedRoute>
-            <Layout />
-          </ProtectedRoute>
-        }>
-          <Route index element={<Overview />} />
-          <Route path="inbox" element={<Inbox />} />
-          <Route path="train" element={<Training />} />
-          <Route path="auto" element={<Automation />} />
-          <Route path="crm" element={<CRMPage />} />
-          <Route path="channels" element={<ChannelsPage />} />
-          <Route path="billing" element={<Billing />} />
-          <Route path="settings" element={<Settings />} />
-        </Route>
+          {/* Redirect root to dashboard */}
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          
+          {/* Dashboard Routes — protected */}
+          <Route path="/dashboard" element={
+            <ProtectedRoute>
+              <Layout />
+            </ProtectedRoute>
+          }>
+            <Route index element={<Overview />} />
+            <Route path="inbox" element={<Inbox />} />
+            <Route path="train" element={<Training />} />
+            <Route path="auto" element={<Automation />} />
+            <Route path="crm" element={<CRMPage />} />
+            <Route path="channels" element={<ChannelsPage />} />
+            <Route path="billing" element={<Billing />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
 
-        {/* 404 Fallback */}
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
-      </Routes>
+          {/* 404 Fallback */}
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </AuthInitializer>
     </BrowserRouter>
   );
 }
