@@ -1,0 +1,28 @@
+# Environment variables - NEVER commit secrets
+.env
+.env.local
+.env.*.local
+.env.production.local
+
+# Node
+node_modules/
+dist/
+build/
+
+# Logs
+*.log
+logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+coverage/
