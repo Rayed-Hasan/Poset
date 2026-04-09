@@ -10,6 +10,7 @@ import { validateParams, validateQuery } from "../middleware/validate.js";
 import { UUIDParamSchema } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { z } from "zod";
+import { logger, getRequestId } from "../lib/logger.js";
 
 const router = Router();
 
@@ -60,7 +61,11 @@ router.get(
       const { data, error, count } = await query;
 
       if (error) {
-        console.error("[conversations/list] Error:", error.message);
+        logger.error({
+          requestId: getRequestId(req),
+          workspaceId: req.workspaceId,
+          error: error.message,
+        }, "[conversations/list] Query failed");
         throw new AppError("Failed to retrieve conversations.", 500);
       }
 

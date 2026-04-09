@@ -22,6 +22,7 @@ import { supabase } from "../supabaseClient.js";
 import { ingestDocument } from "../services/embedding/ingester.js";
 import { parseFile, scrapeURL } from "../services/knowledge/parser.js";
 import { hashContent, checkDuplicate } from "../services/knowledge/hasher.js";
+import { logger } from "../lib/logger.js";
 
 const redisOptions = {
   maxRetriesPerRequest: null,
@@ -34,11 +35,11 @@ if (process.env.REDIS_URL && process.env.REDIS_URL.startsWith("rediss://")) {
 const connection = new Redis(process.env.REDIS_URL || "redis://localhost:6379", redisOptions);
 
 connection.on("connect", () => {
-    console.log("[BullMQ] Redis connection established for Worker.");
+    logger.info("[BullMQ] Redis connection established for Worker.");
 });
 
 connection.on("error", (err) => {
-    console.error("[BullMQ] Redis connection error (Worker):", err.message);
+    logger.error({ error: err.message }, "[BullMQ] Redis connection error (Worker)");
 });
 
 const knowledgeWorker = new Worker(
@@ -52,7 +53,10 @@ const knowledgeWorker = new Worker(
     }
 
     try {
-      console.log(`[Worker] Started processing document: ${documentId}`);
+      logger.info({
+        jobId: job.id,
+        documentId
+      }, `[Worker] Started processing document`);
       
       // Update status to processing
       await supabaseAdmin
@@ -113,7 +117,12 @@ const knowledgeWorker = new Worker(
           fs.unlinkSync(doc.source_url);
       }
     } catch (err) {
-      console.error(`[Worker] Failed to process document ${documentId}:`, err.message);
+      logger.error({
+        jobId: job.id,
+        documentId,
+        error: err.message,
+        stack: err.stack
+      }, `[Worker] Failed to process document`);
       
       await supabaseAdmin
         .from("knowledge_base_documents")

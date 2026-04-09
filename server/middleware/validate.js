@@ -15,7 +15,7 @@ export function validateBody(schema) {
       return res.status(400).json({
         error: "Validation failed.",
         code: "VALIDATION_ERROR",
-        details: result.error.errors.map((e) => ({
+        details: (result.error.issues || result.error.errors || []).map((e) => ({
           field: e.path.join("."),
           message: e.message,
         })),
@@ -39,7 +39,7 @@ export function validateParams(schema) {
       return res.status(400).json({
         error: "Invalid URL parameters.",
         code: "VALIDATION_ERROR",
-        details: result.error.errors.map((e) => ({
+        details: (result.error.issues || result.error.errors || []).map((e) => ({
           field: e.path.join("."),
           message: e.message,
         })),
@@ -62,7 +62,7 @@ export function validateQuery(schema) {
       return res.status(400).json({
         error: "Invalid query parameters.",
         code: "VALIDATION_ERROR",
-        details: result.error.errors.map((e) => ({
+        details: (result.error.issues || result.error.errors || []).map((e) => ({
           field: e.path.join("."),
           message: e.message,
         })),

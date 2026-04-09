@@ -12,6 +12,7 @@ import { verifyJWT, requireWorkspace, requireRole, verifyBotApiKey } from "../mi
 import { validateBody } from "../middleware/validate.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { z } from "zod";
+import { logger, getRequestId } from "../lib/logger.js";
 
 const router = Router();
 
@@ -129,9 +130,11 @@ router.post(
         integration = data;
       }
 
-      console.log(
-        `[integrations] WhatsApp connected: id=${integration.id}, bot_id=${bot_id}`
-      );
+      logger.info({
+        requestId: getRequestId(req),
+        integrationId: integration.id,
+        botId: bot_id
+      }, `[integrations] WhatsApp connected successfully`);
 
       return res.status(200).json({
         id: integration.id,
@@ -189,7 +192,11 @@ router.post(
         throw new Error(`Failed to disconnect: ${updateError.message}`);
       }
 
-      console.log(`[integrations] WhatsApp disconnected: id=${integration_id}`);
+      logger.info({
+        requestId: getRequestId(req),
+        integrationId: integration_id,
+        workspaceId: req.workspaceId
+      }, `[integrations] WhatsApp disconnected successfully`);
 
       return res.status(200).json({
         id: integration_id,

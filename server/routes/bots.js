@@ -12,13 +12,11 @@ import {
   UUIDParamSchema,
 } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
+import { logger, getRequestId } from "../lib/logger.js";
 
 const router = Router();
 
-router.use((req, res, next) => {
-  console.log(`[Bots Route Debug] ${req.method} ${req.url}`);
-  next();
-});
+// [Bots Route Logger is handled by global requestLogger middleware]
 
 // Plan limits for bot count
 const PLAN_BOT_LIMITS = {
@@ -82,7 +80,11 @@ router.post(
         .single();
 
       if (insertError) {
-        console.error("[bots/create] Error:", insertError.message);
+        logger.error({
+          requestId: getRequestId(req),
+          workspaceId: req.workspaceId,
+          error: insertError.message
+        }, "[bots/create] Failed to create bot");
         throw new AppError("Failed to create bot.", 500);
       }
 
@@ -164,7 +166,11 @@ router.patch(
         .single();
 
       if (error) {
-        console.error("[bots/update] Error:", error.message);
+        logger.error({
+          requestId: getRequestId(req),
+          botId: req.params.id,
+          error: error.message
+        }, "[bots/update] Failed to update bot");
         throw new AppError("Failed to update bot.", 500);
       }
 
@@ -207,7 +213,11 @@ router.delete(
         .eq("id", req.params.id);
 
       if (error) {
-        console.error("[bots/delete] Error:", error.message);
+        logger.error({
+          requestId: getRequestId(req),
+          botId: req.params.id,
+          error: error.message
+        }, "[bots/delete] Failed to delete bot");
         throw new AppError("Failed to delete bot.", 500);
       }
 

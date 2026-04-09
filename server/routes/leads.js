@@ -10,6 +10,7 @@ import { validateBody, validateParams, validateQuery } from "../middleware/valid
 import { UUIDParamSchema } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { z } from "zod";
+import { logger, getRequestId } from "../lib/logger.js";
 
 const router = Router();
 
@@ -75,7 +76,11 @@ router.get(
       const { data, error, count } = await query;
 
       if (error) {
-        console.error("[leads/list] Error:", error.message);
+        logger.error({
+          requestId: getRequestId(req),
+          workspaceId: req.workspaceId,
+          error: error.message,
+        }, "[leads/list] Query failed");
         throw new AppError("Failed to retrieve leads.", 500);
       }
 
@@ -165,7 +170,12 @@ router.patch(
         .single();
 
       if (error) {
-        console.error("[leads/update] Error:", error.message);
+        logger.error({
+          requestId: getRequestId(req),
+          workspaceId: req.workspaceId,
+          leadId: req.params.id,
+          error: error.message,
+        }, "[leads/update] Update failed");
         throw new AppError("Failed to update lead.", 500);
       }
 

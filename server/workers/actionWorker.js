@@ -1,6 +1,7 @@
 import { Worker } from "bullmq";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { connection } from "./queue.js";
+import { logger } from "../lib/logger.js";
 
 async function postJson(url, payload, headers = {}) {
   const response = await fetch(url, {
@@ -118,11 +119,14 @@ async function performAction(job) {
 const actionWorker = new Worker("automation-actions-queue", performAction, { connection });
 
 actionWorker.on("completed", (job) => {
-  console.log(`[BullMQ] action job completed: ${job.id}`);
+  logger.info({ jobId: job.id }, `[BullMQ] action job completed`);
 });
 
 actionWorker.on("failed", (job, err) => {
-  console.error(`[BullMQ] action job failed: ${job?.id}`, err.message);
+  logger.error({
+    jobId: job?.id,
+    error: err.message
+  }, `[BullMQ] action job failed`);
 });
 
 export default actionWorker;

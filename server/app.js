@@ -11,6 +11,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { apiLimiter } from "./middleware/rateLimit.js";
 import { notFoundHandler, globalErrorHandler } from "./middleware/errorHandler.js";
+import { requestLogger } from "./middleware/requestLogger.js";
 
 // Routes
 import workspaceRoutes from "./routes/workspaces.js";
@@ -35,6 +36,9 @@ const {
   ALLOWED_ORIGIN = "http://localhost:5173",
 } = process.env;
 
+// --- Request logging (Production Grade) ---
+app.use(requestLogger);
+
 // --- Security headers ---
 app.use(
   helmet({
@@ -51,32 +55,20 @@ const corsOptions = {
 };
 app.use(cors(corsOptions));
 
-// --- Raw body for webhook signature verification ---
-app.use((req, res, next) => {
-  if (
-    req.path === "/api/webhooks/whatsapp" ||
-    req.path === "/api/webhooks/razorpay"
-  ) {
-    express.raw({ type: "application/json" })(req, res, next);
-  } else {
-    next();
-  }
-});
+// [Webhook raw body parsing is now handled within the webhook router]
 
 // --- Body parsing ---
-app.use(express.json({ limit: "50kb" }));
+// Capture rawBody globally for webhook signature verification
+app.use(express.json({
+  limit: "50kb",
+  verify: (req, _res, buf) => {
+    req.rawBody = buf;
+  }
+}));
 app.use(express.urlencoded({ extended: true, limit: "50kb" }));
 
 // --- Global rate limiter ---
 app.use(apiLimiter);
-
-// --- Request logger (dev only) ---
-if (NODE_ENV === "development") {
-  app.use((req, _res, next) => {
-    console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
-    next();
-  });
-}
 
 // =============================================================================
 // Health Check
@@ -95,6 +87,7 @@ app.get("/", (_req, res) => {
 // API Routes
 // =============================================================================
 
+// API Routes
 app.use("/api/workspaces", workspaceRoutes);
 app.use("/api/bots", botRoutes);
 app.use("/api/message", messageRoutes);

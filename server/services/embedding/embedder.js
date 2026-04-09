@@ -7,6 +7,7 @@
 
 import fetch from "node-fetch";
 import { AppError } from "../../middleware/errorHandler.js";
+import { logger } from "../../lib/logger.js";
 
 const OPENAI_EMBEDDING_URL = "https://api.openai.com/v1/embeddings";
 const EMBEDDING_MODEL = "text-embedding-ada-002";
@@ -72,13 +73,13 @@ export async function embedBatch(texts) {
       }),
     });
   } catch (networkError) {
-    console.error("[Embedder] Network error:", networkError.message);
+    logger.error({ error: networkError.message }, "[Embedder] Network error");
     throw new AppError("Could not reach embedding service.", 502);
   }
 
   if (!response.ok) {
     const errorBody = await response.text().catch(() => "(unreadable)");
-    console.error(`[Embedder] API error ${response.status}:`, errorBody);
+    logger.error({ status: response.status, errorBody }, "[Embedder] Upstream API error");
     throw new AppError(`Embedding service error (${response.status}).`, 502);
   }
 

@@ -13,6 +13,7 @@ import {
   UUIDParamSchema,
 } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
+import { logger, getRequestId } from "../lib/logger.js";
 
 const router = Router();
 
@@ -52,7 +53,12 @@ router.post(
         .single();
 
       if (wsError) {
-        console.error("[workspaces/create] Insert error:", wsError.message);
+        logger.error({
+          requestId: getRequestId(req),
+          error: wsError.message,
+          userId,
+          slug,
+        }, "[workspaces/create] Workspace insert failed");
         throw new AppError("Failed to create workspace.", 500);
       }
 
@@ -66,7 +72,12 @@ router.post(
         });
 
       if (memberError) {
-        console.error("[workspaces/create] Member insert error:", memberError.message);
+        logger.error({
+          requestId: getRequestId(req),
+          error: memberError.message,
+          workspaceId: workspace.id,
+          userId,
+        }, "[workspaces/create] Member insert failed");
         // Rollback workspace creation
         await supabaseAdmin.from("workspaces").delete().eq("id", workspace.id);
         throw new AppError("Failed to create workspace membership.", 500);
@@ -173,7 +184,11 @@ router.patch(
         .single();
 
       if (error) {
-        console.error("[workspaces/update] Error:", error.message);
+        logger.error({
+          requestId: getRequestId(req),
+          error: error.message,
+          workspaceId: req.workspaceId,
+        }, "[workspaces/update] Update failed");
         throw new AppError("Failed to update workspace.", 500);
       }
 
@@ -201,7 +216,11 @@ router.delete(
         .eq("id", req.workspaceId);
 
       if (error) {
-        console.error("[workspaces/delete] Error:", error.message);
+        logger.error({
+          requestId: getRequestId(req),
+          error: error.message,
+          workspaceId: req.workspaceId,
+        }, "[workspaces/delete] Delete failed");
         throw new AppError("Failed to delete workspace.", 500);
       }
 
@@ -235,7 +254,11 @@ router.get(
         .order("joined_at", { ascending: true });
 
       if (error) {
-        console.error("[workspaces/members] Error:", error.message);
+        logger.error({
+          requestId: getRequestId(req),
+          error: error.message,
+          workspaceId: req.workspaceId,
+        }, "[workspaces/members] Query failed");
         throw new AppError("Failed to retrieve members.", 500);
       }
 
@@ -301,7 +324,12 @@ router.post(
         .single();
 
       if (insertError) {
-        console.error("[workspaces/invite] Error:", insertError.message);
+        logger.error({
+          requestId: getRequestId(req),
+          error: insertError.message,
+          workspaceId: req.workspaceId,
+          invitedUserId: users.id,
+        }, "[workspaces/invite] Invite failed");
         throw new AppError("Failed to invite member.", 500);
       }
 

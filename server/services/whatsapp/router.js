@@ -10,6 +10,7 @@
 
 import { supabase } from "../../supabaseClient.js";
 import { AppError } from "../../middleware/errorHandler.js";
+import { logger } from "../../lib/logger.js";
 
 /**
  * routeWebhookToWorkspace — Maps a Meta phone_number_id to workspace context
@@ -39,9 +40,7 @@ export async function routeWebhookToWorkspace(phoneNumberId) {
 
     if (error || !integration) {
       // Log but don't expose which phone number failed (security)
-      console.warn(
-        `[whatsapp/router] Integration not found for phone_number_id: ${phoneNumberId}`
-      );
+      logger.warn({ phoneNumberId }, `[whatsapp/router] Integration not found or disconnected`);
       throw new AppError(
         "WhatsApp integration not found or disconnected.",
         404,
@@ -76,7 +75,7 @@ export async function routeWebhookToWorkspace(phoneNumberId) {
     if (err instanceof AppError) {
       throw err;
     }
-    console.error("[whatsapp/router] Unexpected error:", err.message);
+    logger.error({ error: err.message, phoneNumberId }, "[whatsapp/router] Unexpected error in routing");
     throw new AppError(
       "Failed to route WhatsApp webhook.",
       500,
@@ -132,7 +131,7 @@ export function extractWebhookMetadata(webhookPayload) {
 
     // Only handle text messages for now
     if (!message.text?.body) {
-      console.log("[whatsapp/router] Received non-text message, ignoring");
+      logger.info({ phoneNumberId: value.metadata.phone_number_id }, "[whatsapp/router] Received non-text message, ignoring");
       return null;
     }
 
@@ -144,7 +143,7 @@ export function extractWebhookMetadata(webhookPayload) {
       timestamp: parseInt(message.timestamp || Date.now() / 1000),
     };
   } catch (err) {
-    console.error("[whatsapp/router] Failed to extract webhook metadata:", err.message);
+    logger.error({ error: err.message }, "[whatsapp/router] Failed to extract webhook metadata");
     throw new AppError(
       "Failed to parse WhatsApp webhook payload.",
       400,
@@ -242,7 +241,7 @@ export async function findOrCreateConversation(senderId, workspaceId, botId) {
       is_new: true,
     };
   } catch (err) {
-    console.error("[whatsapp/router] Error in findOrCreateConversation:", err.message);
+    logger.error({ error: err.message, senderId }, "[whatsapp/router] Error in findOrCreateConversation");
     throw new AppError("Failed to manage conversation context.", 500);
   }
 }

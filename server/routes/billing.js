@@ -19,6 +19,7 @@ import { verifyJWT, requireWorkspace, requireRole } from "../middleware/auth.js"
 import { validateBody } from "../middleware/validate.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { z } from "zod";
+import { logger, getRequestId } from "../lib/logger.js";
 
 const router = Router();
 
@@ -142,7 +143,10 @@ router.post(
         .digest("hex");
 
       if (generatedSignature !== razorpay_signature) {
-        console.warn("[billing/verify] Invalid signature detected");
+        logger.warn({
+          requestId: getRequestId(req),
+          orderId: razorpay_order_id,
+        }, "[billing/verify] Invalid signature detected");
         throw new AppError("Payment verification failed — invalid signature.", 400, "INVALID_SIGNATURE");
       }
 
@@ -160,13 +164,20 @@ router.post(
         .single();
 
       if (error) {
-        console.error("[billing/verify] Workspace update error:", error.message);
+        logger.error({
+          requestId: getRequestId(req),
+          workspaceId: req.workspaceId,
+          error: error.message
+        }, "[billing/verify] Workspace update error");
         throw new AppError("Failed to update workspace plan.", 500);
       }
 
-      console.log(
-        `[billing] ✅ Workspace ${req.workspaceId} upgraded to ${plan} (payment: ${razorpay_payment_id})`
-      );
+      logger.info({
+        requestId: getRequestId(req),
+        workspaceId: req.workspaceId,
+        plan,
+        paymentId: razorpay_payment_id
+      }, `[billing] Workspace upgraded successfully`);
 
       return res.status(200).json({
         data: {
@@ -202,7 +213,10 @@ router.post("/webhook", async (req, res, next) => {
         .digest("hex");
 
       if (signature !== expectedSignature) {
-        console.warn("[webhook/razorpay] Invalid webhook signature");
+        logger.warn({
+          requestId: "razorpay_webhook",
+          signature
+        }, "[webhook/razorpay] Invalid webhook signature");
         return res.status(401).json({ error: "Invalid webhook signature." });
       }
     }
@@ -214,7 +228,10 @@ router.post("/webhook", async (req, res, next) => {
       return res.status(200).json({ received: true });
     }
 
-    console.log(`[webhook/razorpay] Event: ${event}`);
+    logger.info({
+      requestId: "razorpay_webhook",
+      event,
+    }, `[webhook/razorpay] Processing event: ${event}`);
 
     switch (event) {
       case "payment.captured": {
@@ -228,9 +245,11 @@ router.post("/webhook", async (req, res, next) => {
             })
             .eq("id", notes.workspace_id);
 
-          console.log(
-            `[webhook/razorpay] Workspace ${notes.workspace_id} plan updated to ${notes.plan}`
-          );
+          logger.info({
+            requestId: "razorpay_webhook",
+            workspaceId: notes.workspace_id,
+            plan: notes.plan
+          }, `[webhook/razorpay] Workspace plan updated via webhook`);
         }
         break;
       }
@@ -247,20 +266,28 @@ router.post("/webhook", async (req, res, next) => {
             })
             .eq("id", notes.workspace_id);
 
-          console.log(
-            `[webhook/razorpay] Workspace ${notes.workspace_id} downgraded to starter`
-          );
+          logger.info({
+            requestId: "razorpay_webhook",
+            workspaceId: notes.workspace_id
+          }, `[webhook/razorpay] Workspace downgraded to starter via webhook`);
         }
         break;
       }
 
       default:
-        console.log(`[webhook/razorpay] Unhandled event: ${event}`);
+        logger.info({
+          requestId: "razorpay_webhook",
+          event
+        }, `[webhook/razorpay] Unhandled event type`);
     }
 
     return res.status(200).json({ received: true });
   } catch (err) {
-    console.error("[webhook/razorpay] Error:", err.message);
+    logger.error({
+      requestId: "razorpay_webhook",
+      error: err.message,
+      stack: err.stack
+    }, "[webhook/razorpay] Error processing webhook");
     return res.status(200).json({ received: true }); // Always 200 to prevent retries
   }
 });

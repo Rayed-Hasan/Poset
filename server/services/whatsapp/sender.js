@@ -10,6 +10,7 @@
 
 import { supabase } from "../../supabaseClient.js";
 import { AppError } from "../../middleware/errorHandler.js";
+import { logger } from "../../lib/logger.js";
 
 const { WHATSAPP_API_VERSION = "v18.0" } = process.env;
 
@@ -71,11 +72,12 @@ export async function sendWhatsAppMessage(
     const responseBody = await response.json();
 
     if (!response.ok) {
-      console.error(
-        "[whatsapp/sender] Meta API error:",
-        response.status,
-        responseBody
-      );
+      logger.error({
+        phoneNumberId,
+        recipientPhone,
+        statusCode: response.status,
+        response: responseBody
+      }, "[whatsapp/sender] Meta API error");
 
       // Handle specific Meta error codes
       if (responseBody.error?.code === 131026) {
@@ -110,7 +112,11 @@ export async function sendWhatsAppMessage(
     if (err instanceof AppError) {
       throw err;
     }
-    console.error("[whatsapp/sender] Unexpected error:", err.message);
+    logger.error({ 
+      error: err.message, 
+      recipientPhone,
+      phoneNumberId
+    }, "[whatsapp/sender] Unexpected error sending message");
     throw new AppError(
       "Failed to send WhatsApp message.",
       500,
@@ -146,7 +152,10 @@ export async function storeOutgoingMessage(
     }
   } catch (err) {
     // Log but don't throw - message was already sent to user
-    console.error("[whatsapp/sender] Error storing message:", err.message);
+    logger.error({
+      conversationId,
+      error: err.message
+    }, "[whatsapp/sender] Error storing message");
   }
 }
 
@@ -182,10 +191,10 @@ export async function isWithin24HourWindow(conversationId) {
 
     return hoursDiff < 24;
   } catch (err) {
-    console.error(
-      "[whatsapp/sender] Error checking 24h window:",
-      err.message
-    );
+    logger.error({
+      conversationId,
+      error: err.message
+    }, "[whatsapp/sender] Error checking 24h window");
     // Be conservative: if we can't verify, don't send
     return false;
   }

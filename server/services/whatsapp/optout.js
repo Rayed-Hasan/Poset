@@ -8,6 +8,7 @@
 
 import { supabase } from "../../supabaseClient.js";
 import { AppError } from "../../middleware/errorHandler.js";
+import { logger } from "../../lib/logger.js";
 
 // Keywords that trigger opt-out (case-insensitive)
 const OPT_OUT_KEYWORDS = ["stop", "unsubscribe", "no thanks", "leave me alone"];
@@ -53,13 +54,17 @@ export async function handleOptOut(leadId, workspaceId, conversationId) {
     // Log the event for audit trail
     await logOptOutEvent(conversationId, workspaceId, "user_initiated");
 
-    console.log(
-      `[whatsapp/optout] Lead ${leadId} opted out (conversation: ${conversationId})`
-    );
-  } catch (err) {
-    console.error("[whatsapp/optout] Error handling opt-out:", err.message);
-    // Don't throw - opt-out is non-blocking (we already received the message)
-  }
+      logger.info({
+        leadId,
+        conversationId
+      }, "[whatsapp/optout] Lead opted out successfully");
+    } catch (err) {
+      logger.error({
+        leadId,
+        error: err.message
+      }, "[whatsapp/optout] Error handling opt-out");
+      // Don't throw - opt-out is non-blocking (we already received the message)
+    }
 }
 
 /**
@@ -73,12 +78,16 @@ export async function handleOptOut(leadId, workspaceId, conversationId) {
 async function logOptOutEvent(conversationId, workspaceId, reason) {
   try {
     // In future, this could be stored in an audit_log table
-    // For now, we just log to console
-    console.log(
-      `[audit] Opt-out event: conversation=${conversationId}, workspace=${workspaceId}, reason=${reason}`
-    );
+    logger.info({
+      conversationId,
+      workspaceId,
+      reason
+    }, "[audit] Opt-out event logged");
   } catch (err) {
-    console.error("[whatsapp/optout] Error logging event:", err.message);
+    logger.error({
+      conversationId,
+      error: err.message
+    }, "[whatsapp/optout] Error logging event");
   }
 }
 
@@ -101,10 +110,10 @@ export async function shouldIgnoreConversation(leadId, workspaceId) {
     // If lead has opted out or is archived, don't respond
     return lead?.status === "opted_out" || lead?.status === "archived";
   } catch (err) {
-    console.error(
-      "[whatsapp/optout] Error checking conversation ignore status:",
-      err.message
-    );
+    logger.error({
+      leadId,
+      error: err.message
+    }, "[whatsapp/optout] Error checking conversation ignore status");
     // Be conservative: if we can't verify, don't respond
     return true;
   }

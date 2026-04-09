@@ -9,6 +9,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import app from "./app.js";
+import { logger } from "./lib/logger.js";
 
 // =============================================================================
 // Validate environment
@@ -26,7 +27,7 @@ const {
 const critical = { OPENROUTER_API_KEY, SUPABASE_URL, SUPABASE_KEY };
 for (const [key, value] of Object.entries(critical)) {
   if (!value) {
-    console.error(`❌ FATAL: ${key} is not set. Exiting.`);
+    logger.fatal({ missingKey: key }, "FATAL: Required environment variable is not set. Exiting.");
     process.exit(1);
   }
 }
@@ -42,29 +43,32 @@ const optional = {
 
 for (const [key, value] of Object.entries(optional)) {
   if (!value) {
-    console.warn(`⚠️  ${key} is not set — related features will be disabled.`);
+    logger.warn({ missingKey: key }, "Optional environment variable is not set; related features will be disabled.");
   }
 }
 
 // Side-effect import to boot worker
 await import("./workers/knowledgeWorker.js");
-console.log("[BullMQ] Knowledge worker booted");
+logger.info("[BullMQ] Knowledge worker booted");
 await import("./workers/actionWorker.js");
-console.log("[BullMQ] Action worker booted");
+logger.info("[BullMQ] Action worker booted");
 
 // =============================================================================
 // Start Server
 // =============================================================================
 
 const server = app.listen(PORT, () => {
-  console.log(`\n🚀 Velora API`);
-  console.log(`   Environment : ${NODE_ENV}`);
-  console.log(`   Port        : ${PORT}`);
-  console.log(`   Supabase    : ${SUPABASE_URL}`);
-  console.log(`   WhatsApp    : ${optional.WHATSAPP_WEBHOOK_VERIFY_TOKEN ? "✅" : "❌ disabled"}`);
-  console.log(`   Razorpay    : ${optional.RAZORPAY_KEY_ID ? "✅" : "❌ disabled"}`);
-  console.log(`   Admin Client: ${optional.SUPABASE_SERVICE_KEY ? "✅" : "⚠️ using anon key"}`);
-  console.log(`   Ready.\n`);
+  logger.info(
+    {
+      environment: NODE_ENV,
+      port: Number(PORT),
+      supabaseUrl: SUPABASE_URL,
+      whatsappEnabled: Boolean(optional.WHATSAPP_WEBHOOK_VERIFY_TOKEN),
+      razorpayEnabled: Boolean(optional.RAZORPAY_KEY_ID),
+      adminClientEnabled: Boolean(optional.SUPABASE_SERVICE_KEY),
+    },
+    "Velora API started"
+  );
 });
 
 // =============================================================================
@@ -72,15 +76,15 @@ const server = app.listen(PORT, () => {
 // =============================================================================
 
 function shutdown(signal) {
-  console.log(`\n[${signal}] Shutting down gracefully...`);
+  logger.info({ signal }, "Shutting down gracefully");
   server.close(() => {
-    console.log("[server] All connections closed.");
+    logger.info("[server] All connections closed.");
     process.exit(0);
   });
 
   // Force shutdown after 10 seconds
   setTimeout(() => {
-    console.error("[server] Forced shutdown after timeout.");
+    logger.error("[server] Forced shutdown after timeout.");
     process.exit(1);
   }, 10000);
 }
@@ -90,10 +94,10 @@ process.on("SIGINT", () => shutdown("SIGINT"));
 
 // Safety net for unhandled rejections
 process.on("unhandledRejection", (reason) => {
-  console.error("[unhandledRejection]", reason);
+  logger.error({ reason }, "[unhandledRejection]");
 });
 
 process.on("uncaughtException", (err) => {
-  console.error("[uncaughtException]", err);
+  logger.error({ error: err.message, stack: err.stack }, "[uncaughtException]");
   shutdown("uncaughtException");
 });

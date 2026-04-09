@@ -1,6 +1,8 @@
 // =============================================================================
 // Error Handler Middleware + AppError Class
 // =============================================================================
+import { logger } from "../lib/logger.js";
+
 
 /**
  * Custom application error with HTTP status code and error code.
@@ -34,19 +36,26 @@ export function notFoundHandler(req, res, _next) {
  */
 // eslint-disable-next-line no-unused-vars
 export function globalErrorHandler(err, req, res, _next) {
-  // Log full details server-side
-  if (process.env.NODE_ENV === "development") {
-    console.error(`[Error] ${req.method} ${req.path}:`, err);
-  } else {
-    console.error(`[Error] ${req.method} ${req.path}: ${err.message}`);
-  }
+  const statusCode = err.statusCode || 500;
+  const requestId = req.id || "N/A";
+
+  // Log full details with Pino
+  logger.error({
+    requestId,
+    method: req.method,
+    path: req.path,
+    statusCode,
+    errorCode: err.code,
+    message: err.message,
+    stack: process.env.NODE_ENV === "development" ? err.stack : undefined,
+  }, `[api-error] ${err.message}`);
 
   // Known operational error
   if (err.isOperational) {
     const body = { error: err.message };
     if (err.code) body.code = err.code;
     if (err.field) body.field = err.field;
-    return res.status(err.statusCode).json(body);
+    return res.status(statusCode).json(body);
   }
 
   // Zod validation error (if thrown directly without wrapper)

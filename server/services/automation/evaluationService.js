@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "../../supabaseClient.js";
 import { AppError } from "../../middleware/errorHandler.js";
+import { logger } from "../../lib/logger.js";
 
 const SUPPORTED_OPERATORS = new Set([
   "eq",
@@ -75,7 +76,7 @@ export async function evaluateAndCollectActions(params) {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("[automation/evaluate] Failed fetching rules:", error.message);
+    logger.error({ error: error.message, workspaceId, botId, triggerType }, "[automation/evaluate] Failed fetching rules");
     throw new AppError("Failed to evaluate automation rules.", 500);
   }
 

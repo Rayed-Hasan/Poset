@@ -9,6 +9,7 @@
 import { supabase } from "../../supabaseClient.js";
 import { embedText } from "../embedding/embedder.js";
 import { callLLM } from "./openrouter.js";
+import { logger } from "../../lib/logger.js";
 
 const TOP_K = 5;            // Number of similar chunks to retrieve
 const MAX_HISTORY = 20;     // Max conversation history messages (10 exchanges)
@@ -40,7 +41,11 @@ export async function ragQuery(params) {
   try {
     queryEmbedding = await embedText(message);
   } catch (err) {
-    console.error("[RAG] Embedding failed, falling back to no-context:", err.message);
+    logger.error({
+      botId,
+      error: err.message,
+      stack: err.stack
+    }, "[RAG] Embedding failed, falling back to no-context");
     queryEmbedding = null;
   }
 
@@ -90,7 +95,10 @@ async function searchSimilarChunks(botId, queryEmbedding, topK = 5) {
   });
 
   if (error) {
-    console.error("[RAG] pgvector search error:", error.message);
+    logger.error({
+      botId,
+      error: error.message
+    }, "[RAG] pgvector search error");
     // Don't fail — just return empty context (bot will use fallback)
     return [];
   }

@@ -7,6 +7,7 @@
 // =============================================================================
 
 import { callLLM } from "./openrouter.js";
+import { logger } from "../../lib/logger.js";
 
 /**
  * Valid intent categories from the SDD.
@@ -79,7 +80,11 @@ export async function classifyIntent(message) {
 
     return result;
   } catch (err) {
-    console.error("[IntentClassifier] Error:", err.message);
+    logger.error({
+      message_preview: message.substring(0, 50),
+      error: err.message,
+      stack: err.stack
+    }, "[IntentClassifier] Classification failed, using fallback");
     // Fallback: return a safe default rather than crashing
     return {
       intent: "support",

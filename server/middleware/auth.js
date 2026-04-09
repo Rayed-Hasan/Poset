@@ -4,6 +4,7 @@
 
 import { supabase, supabaseAdmin } from "../supabaseClient.js";
 import { AppError } from "./errorHandler.js";
+import { logger, getRequestId } from "../lib/logger.js";
 
 /**
  * verifyJWT — Extracts and validates the Supabase auth token.
@@ -32,7 +33,10 @@ export async function verifyJWT(req, res, next) {
     req.token = token;
     next();
   } catch (err) {
-    console.error("[auth/verifyJWT] Unexpected error:", err.message);
+    logger.error({
+      requestId: getRequestId(req),
+      error: err.message,
+    }, "[auth/verifyJWT] Unexpected error");
     return next(new AppError("Authentication failed.", 401, "AUTH_FAILED"));
   }
 }
@@ -75,7 +79,12 @@ export async function requireWorkspace(req, res, next) {
     req.userRole = membership.role;
     next();
   } catch (err) {
-    console.error("[auth/requireWorkspace] Unexpected error:", err.message);
+    logger.error({
+      requestId: getRequestId(req),
+      error: err.message,
+      workspaceId,
+      userId: req.user?.id,
+    }, "[auth/requireWorkspace] Unexpected error");
     return next(new AppError("Failed to verify workspace membership.", 500));
   }
 }
@@ -140,7 +149,11 @@ export async function verifyBotApiKey(req, res, next) {
     req.workspaceId = bot.workspace_id;
     next();
   } catch (err) {
-    console.error("[auth/verifyBotApiKey] Unexpected error:", err.message);
+    logger.error({
+      requestId: getRequestId(req),
+      error: err.message,
+      hasApiKey: Boolean(apiKey),
+    }, "[auth/verifyBotApiKey] Unexpected error");
     return next(new AppError("Failed to verify API key.", 500));
   }
 }

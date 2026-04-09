@@ -11,6 +11,7 @@ import express, { Router } from "express";
 import crypto from "crypto";
 import { supabase } from "../supabaseClient.js";
 import { AppError } from "../middleware/errorHandler.js";
+import { logger, getRequestId } from "../lib/logger.js";
 
 // WhatsApp services
 import { routeWebhookToWorkspace, extractWebhookMetadata, findOrCreateConversation } from "../services/whatsapp/router.js";
@@ -24,7 +25,7 @@ import { actionQueue } from "../workers/queue.js";
 
 const router = Router();
 
-const { WHATSAPP_WEBHOOK_VERIFY_TOKEN = "" } = process.env;
+// Env variables should be read dynamically for test compatibility
 
 // =============================================================================
 // GET /api/webhooks/whatsapp — Webhook verification
@@ -36,13 +37,18 @@ router.get("/whatsapp", (req, res) => {
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
   const challenge = req.query["hub.challenge"];
+  const verifyToken = process.env.WHATSAPP_VERIFY_TOKEN || process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN;
 
-  if (mode !== "subscribe" || token !== WHATSAPP_WEBHOOK_VERIFY_TOKEN) {
-    console.warn("[webhook/whatsapp] Webhook verification failed: invalid token");
+  if (mode !== "subscribe" || token !== verifyToken) {
+    logger.warn({
+      mode,
+      token: "REDACTED",
+      verifyTokenProvided: !!token
+    }, "[webhook/whatsapp] Webhook verification failed: invalid token");
     return res.status(403).json({ error: "Webhook verification failed" });
   }
 
-  console.log("[webhook/whatsapp] Webhook verified successfully");
+  logger.info("[webhook/whatsapp] Webhook verified successfully");
   res.status(200).send(challenge);
 });
 
@@ -52,21 +58,15 @@ router.get("/whatsapp", (req, res) => {
 // Every incoming WhatsApp message triggers this endpoint.
 // Critical: Must verify the X-Hub-Signature-256 header to ensure it's from Meta.
 
-router.post("/whatsapp", express.json(), async (req, res, next) => {
+router.post("/whatsapp", async (req, res, next) => {
   try {
     // 1. Verify webhook signature (security boundary)
-    // Note: body may be raw Buffer or parsed JSON depending on middleware
+    // Note: app.js captures raw body in req.rawBody via verify hook
     verifyWebhookSignature(req);
 
-    // Ensure body is parsed JSON
-    const body = Buffer.isBuffer(req.body)
-      ? JSON.parse(req.body.toString())
-      : typeof req.body === "string"
-      ? JSON.parse(req.body)
-      : req.body;
-
-    // 2. Extract and validate payload
-    const metadata = extractWebhookMetadata(body);
+    // 2. Metadata extraction
+    // req.body is already parsed by express.json in app.js
+    const metadata = extractWebhookMetadata(req.body);
 
     // If no message data, it's a status update - just acknowledge
     if (!metadata) {
@@ -90,9 +90,11 @@ router.post("/whatsapp", express.json(), async (req, res, next) => {
     );
 
     if (isIgnored) {
-      console.log(
-        `[webhook/whatsapp] Ignoring message from opted-out lead: ${conversation.lead_id}`
-      );
+      logger.info({
+        requestId: req.id,
+        leadId: conversation.lead_id,
+        workspaceId: context.workspace_id
+      }, `[webhook/whatsapp] Ignoring message from opted-out lead`);
       return res.status(200).json({ success: true, message: "Message ignored (opted out)" });
     }
 
@@ -107,9 +109,10 @@ router.post("/whatsapp", express.json(), async (req, res, next) => {
     const within24h = await isWithin24HourWindow(conversation.conversation_id);
 
     if (!within24h) {
-      console.warn(
-        `[webhook/whatsapp] Message outside 24h window: ${conversation.conversation_id}`
-      );
+      logger.warn({
+        requestId: req.id,
+        conversationId: conversation.conversation_id
+      }, `[webhook/whatsapp] Message received outside 24h window`);
       // Don't respond; just acknowledge receipt
       return res.status(200).json({ success: true, message: "Outside 24h window" });
     }
@@ -158,9 +161,10 @@ router.post("/whatsapp", express.json(), async (req, res, next) => {
     const stillWithin24h = await isWithin24HourWindow(conversation.conversation_id);
 
     if (!stillWithin24h) {
-      console.warn(
-        "[webhook/whatsapp] 24h window expired between pipeline and send"
-      );
+      logger.warn({
+        requestId: req.id,
+        conversationId: conversation.conversation_id
+      }, "[webhook/whatsapp] 24h window expired between pipeline and send");
       return res.status(200).json({ success: true, message: "Window expired" });
     }
 
@@ -263,7 +267,7 @@ function verifyWebhookSignature(req) {
   const secret = process.env.WHATSAPP_WEBHOOK_SECRET;
 
   if (!secret) {
-    console.error("[webhook] WHATSAPP_WEBHOOK_SECRET not configured!");
+    logger.error("[webhook] WHATSAPP_WEBHOOK_SECRET not configured!");
     throw new AppError(
       "Webhook configuration error.",
       500,
@@ -279,8 +283,8 @@ function verifyWebhookSignature(req) {
     );
   }
 
-  // Convert body to string if it's a Buffer (from raw middleware)
-  const bodyString = Buffer.isBuffer(req.body) ? req.body.toString() : JSON.stringify(req.body);
+  // Use captured rawBody
+  const bodyString = req.rawBody ? req.rawBody.toString() : JSON.stringify(req.body);
 
   // Recreate the signature
   const expectedSignature = `sha256=${crypto
@@ -290,7 +294,10 @@ function verifyWebhookSignature(req) {
 
   // Constant-time comparison to prevent timing attacks
   if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))) {
-    console.warn("[webhook] Invalid webhook signature received");
+    logger.warn({
+      requestId: req.id,
+      signatureReceived: signature.substring(0, 15) + "..."
+    }, "[webhook] Invalid webhook signature received");
     throw new AppError("Invalid webhook signature.", 401, "INVALID_SIGNATURE");
   }
 }
@@ -303,12 +310,18 @@ function verifyWebhookSignature(req) {
  */
 async function triggerHandoffAlert(workspaceId, leadId, conversationId, score) {
   try {
-    console.log(
-      `[handoff] High-value lead ready for handoff: score=${score}, lead_id=${leadId}`
-    );
+    logger.info({
+      workspaceId,
+      leadId,
+      conversationId,
+      score
+    }, `[handoff] High-value lead ready for handoff`);
     // TODO: Implement notification service
   } catch (err) {
-    console.error("[handoff] Error triggering alert:", err.message);
+    logger.error({
+      workspaceId,
+      error: err.message
+    }, "[handoff] Error triggering alert");
   }
 }
 

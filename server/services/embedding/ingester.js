@@ -8,6 +8,7 @@
 import { supabase, supabaseAdmin } from "../../supabaseClient.js";
 import { chunkText } from "./chunker.js";
 import { embedBatch } from "./embedder.js";
+import { logger } from "../../lib/logger.js";
 
 /**
  * Processes a knowledge base document end-to-end:
@@ -46,7 +47,7 @@ export async function ingestDocument(params) {
       return { chunkCount: 0 };
     }
 
-    console.log(`[Ingester] Document ${documentId}: ${chunks.length} chunks created`);
+    logger.info({ documentId, chunkCount: chunks.length }, "[Ingester] Chunks created");
 
     // 3. Generate embeddings in batches (OpenAI supports up to 2048 inputs)
     const BATCH_SIZE = 50;
@@ -83,7 +84,7 @@ export async function ingestDocument(params) {
         .insert(batch);
 
       if (error) {
-        console.error(`[Ingester] Embedding insert error (batch ${i}):`, error.message);
+        logger.error({ documentId, batchStart: i, error: error.message }, "[Ingester] Embedding insert failed");
         throw error;
       }
     }
@@ -98,11 +99,11 @@ export async function ingestDocument(params) {
       })
       .eq("id", documentId);
 
-    console.log(`[Ingester] Document ${documentId}: ✅ ready (${chunks.length} chunks embedded)`);
+    logger.info({ documentId, chunkCount: chunks.length }, "[Ingester] Document ready");
 
     return { chunkCount: chunks.length };
   } catch (err) {
-    console.error(`[Ingester] Document ${documentId} failed:`, err.message);
+    logger.error({ documentId, error: err.message }, "[Ingester] Document ingestion failed");
     await updateDocStatus(documentId, "failed", err.message);
     throw err;
   }
