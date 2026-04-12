@@ -29,6 +29,8 @@ router.get(
         hotLeadResult,
         recentConvosResult,
         recentLeadsResult,
+        automationRunsResult,
+        automationSuccessResult,
       ] = await Promise.all([
         // Total conversations this month
         supabaseAdmin
@@ -77,6 +79,21 @@ router.get(
           .eq("workspace_id", wsId)
           .order("created_at", { ascending: false })
           .limit(5),
+
+        // Automation runs this month
+        supabaseAdmin
+          .from("automation_logs")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", wsId)
+          .gte("created_at", getMonthStart()),
+
+        // Automation success this month
+        supabaseAdmin
+          .from("automation_logs")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", wsId)
+          .eq("status", "success")
+          .gte("created_at", getMonthStart()),
       ]);
 
       const totalConvos = convoResult.count ?? 0;
@@ -132,6 +149,9 @@ router.get(
         pct: `${Math.round((count / totalIntents) * 100)}%`
       })).sort((a, b) => parseInt(b.pct) - parseInt(a.pct)).slice(0, 4);
 
+      const totalAutomationRuns = automationRunsResult.count ?? 0;
+      const automationSuccessRuns = automationSuccessResult.count ?? 0;
+
       return res.status(200).json({
         data: {
           kpis: {
@@ -140,12 +160,179 @@ router.get(
             resolution_rate: resolutionRate,
             hot_leads: hotLeadResult.count ?? 0,
             avg_response_time: avgResponseText,
+            automation_runs: totalAutomationRuns,
+            automation_success_rate: totalAutomationRuns > 0
+              ? Math.round((automationSuccessRuns / totalAutomationRuns) * 100)
+              : 0,
           },
           intent_breakdown: intentBreakdown,
           recent_conversations: recentConvosResult.data ?? [],
           recent_leads: recentLeadsResult.data ?? [],
         },
       });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/dashboard/funnel — Sales funnel conversion breakdown
+// =============================================================================
+router.get(
+  "/funnel",
+  verifyJWT,
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const wsId = req.workspaceId;
+
+      // Count leads per status stage
+      const stages = ["new", "contacted", "qualified", "proposal", "converted", "lost"];
+
+      const stageCounts = await Promise.all(
+        stages.map(async (stage) => {
+          const { count } = await supabaseAdmin
+            .from("leads")
+            .select("id", { count: "exact", head: true })
+            .eq("workspace_id", wsId)
+            .eq("status", stage);
+
+          return { stage, count: count ?? 0 };
+        })
+      );
+
+      // Total for conversion rate calculation
+      const total = stageCounts.reduce((sum, s) => sum + s.count, 0);
+      const funnel = stageCounts.map((s) => ({
+        ...s,
+        percentage: total > 0 ? Math.round((s.count / total) * 100) : 0,
+      }));
+
+      // Calculate stage-to-stage conversion rates
+      const conversions = [];
+      const funnelStages = ["new", "contacted", "qualified", "proposal", "converted"];
+      for (let i = 0; i < funnelStages.length - 1; i++) {
+        const fromStage = stageCounts.find((s) => s.stage === funnelStages[i]);
+        const toStage = stageCounts.find((s) => s.stage === funnelStages[i + 1]);
+
+        conversions.push({
+          from: funnelStages[i],
+          to: funnelStages[i + 1],
+          rate: fromStage?.count > 0
+            ? Math.round(((toStage?.count ?? 0) / fromStage.count) * 100)
+            : 0,
+        });
+      }
+
+      return res.status(200).json({
+        data: {
+          funnel,
+          conversions,
+          total_leads: total,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/dashboard/bot-performance — Per-bot metrics
+// =============================================================================
+router.get(
+  "/bot-performance",
+  verifyJWT,
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const wsId = req.workspaceId;
+
+      // Get all bots for this workspace
+      const { data: bots, error: botsErr } = await supabaseAdmin
+        .from("bots")
+        .select("id, name, is_active")
+        .eq("workspace_id", wsId)
+        .order("created_at", { ascending: true });
+
+      if (botsErr) {
+        throw new AppError("Failed to fetch bots.", 500);
+      }
+
+      const botMetrics = await Promise.all(
+        (bots ?? []).map(async (bot) => {
+          const [totalConvos, resolvedConvos, webConvos, waConvos, totalLeads, msgCount] =
+            await Promise.all([
+              // Total conversations
+              supabaseAdmin
+                .from("conversations")
+                .select("id", { count: "exact", head: true })
+                .eq("workspace_id", wsId)
+                .eq("bot_id", bot.id),
+
+              // Resolved conversations
+              supabaseAdmin
+                .from("conversations")
+                .select("id", { count: "exact", head: true })
+                .eq("workspace_id", wsId)
+                .eq("bot_id", bot.id)
+                .eq("status", "resolved"),
+
+              // Web widget conversations
+              supabaseAdmin
+                .from("conversations")
+                .select("id", { count: "exact", head: true })
+                .eq("workspace_id", wsId)
+                .eq("bot_id", bot.id)
+                .eq("channel", "web_widget"),
+
+              // WhatsApp conversations
+              supabaseAdmin
+                .from("conversations")
+                .select("id", { count: "exact", head: true })
+                .eq("workspace_id", wsId)
+                .eq("bot_id", bot.id)
+                .eq("channel", "whatsapp"),
+
+              // Leads generated
+              supabaseAdmin
+                .from("leads")
+                .select("id", { count: "exact", head: true })
+                .eq("workspace_id", wsId)
+                .eq("bot_id", bot.id),
+
+              // Total messages
+              supabaseAdmin
+                .from("messages")
+                .select("id", { count: "exact", head: true })
+                .eq("workspace_id", wsId),
+            ]);
+
+          const totalConvoCount = totalConvos.count ?? 0;
+          const resolvedCount = resolvedConvos.count ?? 0;
+
+          return {
+            bot_id: bot.id,
+            bot_name: bot.name,
+            is_active: bot.is_active,
+            total_conversations: totalConvoCount,
+            resolution_rate: totalConvoCount > 0
+              ? Math.round((resolvedCount / totalConvoCount) * 100)
+              : 0,
+            channels: {
+              web_widget: webConvos.count ?? 0,
+              whatsapp: waConvos.count ?? 0,
+            },
+            leads_generated: totalLeads.count ?? 0,
+            avg_messages_per_convo: totalConvoCount > 0
+              ? Math.round((msgCount.count ?? 0) / totalConvoCount)
+              : 0,
+          };
+        })
+      );
+
+      return res.status(200).json({ data: botMetrics });
     } catch (err) {
       next(err);
     }

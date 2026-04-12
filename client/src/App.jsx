@@ -16,6 +16,12 @@ import Login from './pages/auth/Login';
 import Signup from './pages/auth/Signup';
 import CreateWorkspace from './pages/auth/CreateWorkspace';
 
+// Public Landing & Legal
+import Landing from './pages/Landing';
+import PrivacyPolicy from './pages/legal/PrivacyPolicy';
+import TermsOfService from './pages/legal/TermsOfService';
+
+
 // =============================================================================
 // Auth Guard — redirects to /login if not authenticated
 // =============================================================================
@@ -101,7 +107,11 @@ function App() {
           <Route path="/onboarding" element={<ProtectedRoute><CreateWorkspace /></ProtectedRoute>} />
 
           {/* Redirect root to dashboard */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          {/* Public Routes */}
+          <Route path="/" element={<Landing />} />
+          <Route path="/legal/privacy" element={<PrivacyPolicy />} />
+          <Route path="/legal/terms" element={<TermsOfService />} />
+
           
           {/* Dashboard Routes — protected */}
           <Route path="/dashboard" element={

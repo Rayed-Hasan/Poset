@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../../lib/utils';
 import { useRealtimeInbox } from '../../hooks/useRealtimeInbox';
 import { useAuthStore } from '../../store/authStore';
-import { useConversations, useConversationMessages, useSendMessage } from '../../hooks/useApi';
+import { useConversations, useConversationMessages, useSendMessage, useUpdateConversation } from '../../hooks/useApi';
 import { 
   Search, 
   AlertCircle, 
@@ -29,6 +29,7 @@ export default function Inbox() {
   const messagesEndRef = useRef(null);
   const workspace = useAuthStore((s) => s.workspace);
   const { mutate: sendMessage, isPending: isSendingMessage } = useSendMessage();
+  const { mutate: updateConversation, isPending: isUpdatingStatus } = useUpdateConversation();
 
   // Realtime inbox subscription
   useRealtimeInbox(workspace?.id);
@@ -237,15 +238,21 @@ export default function Inbox() {
                   </div>
                   <div className="flex items-center gap-2">
                      <button 
-                       onClick={() => setIsManualTakeover(!isManualTakeover)}
+                       onClick={() => {
+                         const nextStatus = isManualTakeover ? 'active' : 'handed_off';
+                         updateConversation({ id: selectedConvo.id, status: nextStatus }, {
+                           onSuccess: () => setIsManualTakeover(!isManualTakeover)
+                         });
+                       }}
+                       disabled={isUpdatingStatus}
                        className={cn(
-                         "px-4 py-1.5 border-[0.5px] rounded-[8px] text-[11.5px] font-bold flex items-center gap-2 transition-all active:scale-[0.97] shadow-sm",
+                         "px-4 py-1.5 border-[0.5px] rounded-[8px] text-[11.5px] font-bold flex items-center gap-2 transition-all active:scale-[0.97] shadow-sm disabled:opacity-50",
                          isManualTakeover
                            ? "bg-white text-text-primary border-border hover:bg-main"
                            : "bg-accent-red-bg text-accent-red-text border-accent-red-text/20 hover:bg-accent-red-text hover:text-white"
                        )}
                      >
-                       {isManualTakeover ? <UserCheck size={14} /> : <ShieldAlert size={14} />}
+                       {isUpdatingStatus ? <Loader2 size={14} className="animate-spin" /> : isManualTakeover ? <UserCheck size={14} /> : <ShieldAlert size={14} />}
                        {isManualTakeover ? 'Return to AI' : 'Manual Takeover'}
                      </button>
                      <button className="p-2 text-text-light hover:text-text-primary hover:bg-main rounded-md transition-all">

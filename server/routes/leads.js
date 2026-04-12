@@ -97,6 +97,136 @@ router.get(
 );
 
 // =============================================================================
+// GET /api/leads/export — Export leads as CSV
+// =============================================================================
+router.get(
+  "/export",
+  verifyJWT,
+  requireWorkspace,
+  validateQuery(LeadListQuery),
+  async (req, res, next) => {
+    try {
+      const { status, sort, order, channel, search } = req.query;
+
+      let query = supabaseAdmin
+        .from("leads")
+        .select(
+          "id, name, email, phone, channel, query_summary, status, score, tags, created_at, updated_at"
+        )
+        .eq("workspace_id", req.workspaceId)
+        .order(sort, { ascending: order === "asc" });
+
+      if (status) query = query.eq("status", status);
+      if (channel) query = query.eq("channel", channel);
+      if (search) {
+        query = query.or(
+          `name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`
+        );
+      }
+
+      const { data: leads, error } = await query;
+
+      if (error) {
+        throw new AppError("Failed to export leads.", 500);
+      }
+
+      // Build CSV
+      const headers = [
+        "ID", "Name", "Email", "Phone", "Channel", "Status",
+        "Score", "Query Summary", "Tags", "Created At", "Updated At",
+      ];
+
+      const escapeCSV = (val) => {
+        if (val === null || val === undefined) return "";
+        const str = String(val);
+        if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+
+      const rows = (leads ?? []).map((lead) => [
+        lead.id,
+        escapeCSV(lead.name),
+        escapeCSV(lead.email),
+        escapeCSV(lead.phone),
+        lead.channel,
+        lead.status,
+        lead.score,
+        escapeCSV(lead.query_summary),
+        escapeCSV((lead.tags || []).join("; ")),
+        lead.created_at,
+        lead.updated_at,
+      ]);
+
+      const csv = [
+        headers.join(","),
+        ...rows.map((row) => row.join(",")),
+      ].join("\n");
+
+      const timestamp = new Date().toISOString().split("T")[0];
+
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="velora_leads_${timestamp}.csv"`);
+      return res.status(200).send(csv);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/leads/pipeline — Kanban-style lead count by status
+// =============================================================================
+router.get(
+  "/pipeline",
+  verifyJWT,
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const wsId = req.workspaceId;
+      const stages = ["new", "contacted", "qualified", "proposal", "converted", "lost"];
+
+      const pipeline = await Promise.all(
+        stages.map(async (stage) => {
+          const { count } = await supabaseAdmin
+            .from("leads")
+            .select("id", { count: "exact", head: true })
+            .eq("workspace_id", wsId)
+            .eq("status", stage);
+
+          // Get top 3 leads in each stage for preview
+          const { data: topLeads } = await supabaseAdmin
+            .from("leads")
+            .select("id, name, email, score, created_at")
+            .eq("workspace_id", wsId)
+            .eq("status", stage)
+            .order("score", { ascending: false })
+            .limit(3);
+
+          return {
+            stage,
+            count: count ?? 0,
+            top_leads: topLeads ?? [],
+          };
+        })
+      );
+
+      const totalValue = pipeline.reduce((sum, s) => sum + s.count, 0);
+
+      return res.status(200).json({
+        data: {
+          pipeline,
+          total: totalValue,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
 // GET /api/leads/:id — Get single lead with conversation history
 // =============================================================================
 router.get(

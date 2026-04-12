@@ -50,6 +50,9 @@ describe("dashboard route handlers", () => {
           data: [{ id: "lead-1", name: "Asha", score: 85 }],
         })
       )
+      // Automation runs and successes
+      .mockReturnValueOnce(queryChain({ count: 5 }))
+      .mockReturnValueOnce(queryChain({ count: 4 }))
       // Avg response time messages
       .mockReturnValueOnce(
         queryChain({

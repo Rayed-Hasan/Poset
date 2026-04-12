@@ -135,5 +135,49 @@ router.get(
     }
   }
 );
+// =============================================================================
+// PATCH /api/conversations/:id — Update conversation status (takeover/resolve)
+// =============================================================================
+router.patch(
+  "/:id",
+  verifyJWT,
+  requireWorkspace,
+  validateParams(UUIDParamSchema),
+  async (req, res, next) => {
+    try {
+      const { status } = req.body;
+      const allowed = ["active", "handed_off", "resolved"];
+
+      if (!status || !allowed.includes(status)) {
+        throw new AppError(
+          `Invalid status. Must be one of: ${allowed.join(", ")}`,
+          400,
+          "INVALID_STATUS"
+        );
+      }
+
+      const updates = { status };
+      if (status === "resolved") {
+        updates.resolved_at = new Date().toISOString();
+      }
+
+      const { data: convo, error } = await supabaseAdmin
+        .from("conversations")
+        .update(updates)
+        .eq("id", req.params.id)
+        .eq("workspace_id", req.workspaceId)
+        .select()
+        .single();
+
+      if (error || !convo) {
+        throw new AppError("Failed to update conversation.", 500);
+      }
+
+      return res.status(200).json({ data: convo });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 export default router;

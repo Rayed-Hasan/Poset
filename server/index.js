@@ -17,6 +17,7 @@ import { logger } from "./lib/logger.js";
 
 const {
   OPENROUTER_API_KEY,
+  OPENAI_API_KEY,
   SUPABASE_URL,
   SUPABASE_KEY,
   PORT = 5000,
@@ -24,7 +25,7 @@ const {
 } = process.env;
 
 // Critical — app cannot function without these
-const critical = { OPENROUTER_API_KEY, SUPABASE_URL, SUPABASE_KEY };
+const critical = { SUPABASE_URL, SUPABASE_KEY };
 for (const [key, value] of Object.entries(critical)) {
   if (!value) {
     logger.fatal({ missingKey: key }, "FATAL: Required environment variable is not set. Exiting.");
@@ -32,13 +33,24 @@ for (const [key, value] of Object.entries(critical)) {
   }
 }
 
+if (!OPENROUTER_API_KEY && !OPENAI_API_KEY) {
+  logger.fatal(
+    { missingKey: "OPENROUTER_API_KEY|OPENAI_API_KEY" },
+    "FATAL: At least one AI API key is required. Exiting."
+  );
+  process.exit(1);
+}
+
+const llmProvider = OPENAI_API_KEY ? "openai" : "openrouter";
+
 // Optional — warn but don't crash
 const optional = {
   WHATSAPP_WEBHOOK_VERIFY_TOKEN: process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN,
   WHATSAPP_WEBHOOK_SECRET: process.env.WHATSAPP_WEBHOOK_SECRET,
   RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID,
   RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET,
-  SUPABASE_SERVICE_KEY: process.env.SUPABASE_SERVICE_KEY,
+  SUPABASE_SERVICE_KEY:
+    process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY,
 };
 
 for (const [key, value] of Object.entries(optional)) {
@@ -66,6 +78,7 @@ const server = app.listen(PORT, () => {
       whatsappEnabled: Boolean(optional.WHATSAPP_WEBHOOK_VERIFY_TOKEN),
       razorpayEnabled: Boolean(optional.RAZORPAY_KEY_ID),
       adminClientEnabled: Boolean(optional.SUPABASE_SERVICE_KEY),
+      llmProvider,
     },
     "Velora API started"
   );

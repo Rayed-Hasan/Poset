@@ -13,12 +13,19 @@ import {
   MessageSquare,
   Phone,
   Clock,
-  Activity
+  Activity,
+  Zap,
+  Target,
+  Hash,
+  Building,
+  Bot,
+  Loader2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
-import { useLeads, useUpdateLead } from '../../hooks/useApi';
+import { useLeads, useUpdateLead, useExportLeads, useConversationMessages } from '../../hooks/useApi';
 import { cn } from '../../lib/utils';
+import toast from 'react-hot-toast';
 
 const defaultPipeline = [
   { label: 'New', count: 0, dot: 'bg-accent-purp-text' },
@@ -40,7 +47,9 @@ export default function CRMPage() {
     limit: 50,
   });
   const leads = leadsResponse?.data || [];
-  const { mutate: updateLead } = useUpdateLead();
+  
+  const { mutate: updateLead, isPending: updating } = useUpdateLead();
+  const { mutate: exportLeads, isPending: isExporting } = useExportLeads();
 
   const pipeline = defaultPipeline.map(stage => ({
     ...stage,
@@ -53,28 +62,28 @@ export default function CRMPage() {
   };
 
   return (
-    <div className="animate-fade-in-up">
-      <div className="flex items-center justify-between mb-6">
+    <div className="animate-fade-in-up flex flex-col h-[calc(100vh-140px)]">
+      <div className="flex items-center justify-between mb-6 shrink-0">
         <div>
-          <h1 className="text-[22px] font-semibold text-text-primary tracking-[-.5px] mb-1">CRM — Leads</h1>
-          <p className="text-[13px] text-text-muted">
-            Track and manage customers captured by your AI agent.
+          <h1 className="text-[22px] font-semibold text-text-primary tracking-[-.5px] mb-1 font-inter">Sales CRM</h1>
+          <p className="text-[13px] text-text-muted font-medium">
+            Manage and monitor your AI-qualified prospects.
           </p>
         </div>
         <div className="flex gap-2.5">
-           <button className="px-3.5 py-1.5 bg-white border-[0.5px] border-border rounded-[8px] text-[12px] font-semibold text-text-secondary flex items-center gap-2 hover:bg-main hover:border-text-muted transition-all active:scale-95 shadow-sm">
-             <Download size={14} className="text-text-muted" />
-             Export
-           </button>
-           <button className="px-3.5 py-1.5 bg-text-primary border-[0.5px] border-text-primary rounded-[8px] text-[12px] font-semibold text-shell flex items-center gap-2 hover:bg-[#2a2a2a] transition-all active:scale-95 shadow-sm">
-             <Plus size={14} />
-             Add Lead
+           <button 
+             onClick={() => exportLeads()}
+             disabled={isExporting || leads.length === 0}
+             className="px-3.5 py-1.5 bg-white border-[0.5px] border-border rounded-[8px] text-[12px] font-bold text-text-primary flex items-center gap-2 hover:bg-main hover:border-text-muted transition-all active:scale-95 shadow-sm disabled:opacity-50"
+           >
+             {isExporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} className="text-text-muted" />}
+             Export CSV
            </button>
         </div>
       </div>
 
       {/* Pipeline View */}
-      <div className="grid grid-cols-6 gap-2.5 mb-5">
+      <div className="grid grid-cols-6 gap-2.5 mb-5 shrink-0">
         {pipeline.map((item) => (
           <motion.div 
             key={item.label} 
@@ -92,302 +101,289 @@ export default function CRMPage() {
         ))}
       </div>
 
-      {/* Table Section */}
-      <div className="bg-white rounded-[12px] border-[0.5px] border-border shadow-sm overflow-hidden flex flex-col">
+      <div className="flex-1 min-h-0 bg-white border-[0.5px] border-border rounded-[14px] shadow-sm flex overflow-hidden">
         
-        {/* Table Toolbar */}
-        <div className="p-3.5 border-b-[0.5px] border-sb flex gap-3 items-center justify-between bg-main/20">
-          <div className="relative flex-1 max-w-[360px] group">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-light group-focus-within:text-text-primary transition-colors" />
-            <input 
-              type="text" 
-              placeholder="Search leads by name, email or status..." 
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 pr-3 py-1.5 w-full bg-main border-[0.5px] border-border rounded-[8px] text-[12.5px] focus:outline-none focus:border-text-primary focus:bg-white transition-all text-text-primary placeholder-text-light"
-            />
-          </div>
-          
-          <div className="flex gap-2">
-            <button className="h-8 w-8 border-[0.5px] border-border rounded-[8px] text-text-secondary hover:bg-main hover:border-text-muted transition-all bg-white cursor-pointer flex items-center justify-center active:scale-95">
-              <Filter size={14} />
-            </button>
-            <div className="relative">
-              <select
-                value={channel}
-                onChange={(e) => setChannel(e.target.value)}
-                className="bg-white border-[0.5px] border-border rounded-[8px] px-3 py-1.5 text-[12px] font-semibold text-text-secondary outline-none hover:bg-main hover:border-text-muted transition-all cursor-pointer appearance-none pr-8 relative active:scale-95"
-              >
-                <option value="">All Channels</option>
-                <option value="whatsapp">WhatsApp</option>
-                <option value="web_widget">Web Widget</option>
-              </select>
-              <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-text-light">
-                <ArrowUpDown size={10} />
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Left Side: Lead List */}
+        <div className={cn(
+          "flex flex-col border-r-[0.5px] border-border transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] h-full",
+          selectedLead ? "w-[400px]" : "w-full"
+        )}>
+           {/* Table Toolbar */}
+           <div className="p-3.5 border-b-[0.5px] border-sb flex gap-3 items-center justify-between bg-main/20 shrink-0">
+             <div className="relative flex-1 group">
+               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-light group-focus-within:text-text-primary transition-colors" />
+               <input 
+                 type="text" 
+                 placeholder="Search leads by name, email or status..." 
+                 value={search}
+                 onChange={(e) => setSearch(e.target.value)}
+                 className="pl-9 pr-3 py-1.5 w-full bg-main border-[0.5px] border-border rounded-[8px] text-[12.5px] font-medium focus:outline-none focus:border-text-primary focus:bg-white transition-all text-text-primary placeholder:text-text-light"
+               />
+             </div>
+             
+             <div className="flex gap-2">
+               <div className="relative">
+                 <select
+                   value={channel}
+                   onChange={(e) => setChannel(e.target.value)}
+                   className="bg-white border-[0.5px] border-border rounded-[8px] px-3 py-1.5 text-[12px] font-bold text-text-primary outline-none hover:bg-main hover:border-text-muted transition-all cursor-pointer appearance-none pr-8 relative active:scale-95 shadow-sm"
+                 >
+                   <option value="">All Channels</option>
+                   <option value="whatsapp">WhatsApp</option>
+                   <option value="web_widget">Web Widget</option>
+                 </select>
+                 <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-text-light">
+                   <ArrowUpDown size={10} />
+                 </div>
+               </div>
+             </div>
+           </div>
 
-        {/* Table Data */}
-        <div className="overflow-x-auto min-h-[360px]">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b-[0.5px] border-sb bg-main/40">
-                <th className="px-5 py-3 text-[9px] font-bold text-text-muted uppercase tracking-[.08em] whitespace-nowrap">Lead Name</th>
-                <th className="px-5 py-3 text-[9px] font-bold text-text-muted uppercase tracking-[.08em] whitespace-nowrap">Contact Info</th>
-                <th className="px-5 py-3 text-[9px] font-bold text-text-muted uppercase tracking-[.08em] text-center whitespace-nowrap">Channel</th>
-                <th className="px-5 py-3 text-[9px] font-bold text-text-muted uppercase tracking-[.08em] whitespace-nowrap">Current Status</th>
-                <th className="px-5 py-3 text-[9px] font-bold text-text-muted uppercase tracking-[.08em] text-center whitespace-nowrap">Lead Score</th>
-                <th className="px-5 py-3 text-[9px] font-bold text-text-muted uppercase tracking-[.08em] whitespace-nowrap">Created</th>
-                <th className="px-4 py-3 text-right"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y-[0.5px] divide-shell">
+           {/* Table Header */}
+           <div className="flex items-center px-5 py-3 border-b-[0.5px] border-sb bg-main/30 text-[9px] font-bold text-text-muted uppercase tracking-[.08em] shrink-0">
+              <div className="flex-1 min-w-0">Lead Name</div>
+              {!selectedLead && (
+                 <>
+                  <div className="w-[180px]">Contact Info</div>
+                  <div className="w-[100px] text-center">Channel</div>
+                  <div className="w-[120px]">Status</div>
+                 </>
+              )}
+              <div className="w-[80px] text-center">Score</div>
+              {!selectedLead && <div className="w-[100px] text-right">Created</div>}
+           </div>
+
+           {/* List */}
+           <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
               {isLoading && (
                  [...Array(6)].map((_, i) => (
-                    <tr key={i}>
-                      <td className="px-5 py-4"><div className="h-5 bg-main rounded-md animate-pulse w-36"></div></td>
-                      <td className="px-5 py-4"><div className="h-5 bg-main rounded-md animate-pulse w-28"></div></td>
-                      <td className="px-5 py-4"><div className="h-5 bg-main rounded-md animate-pulse w-14 mx-auto"></div></td>
-                      <td className="px-5 py-4"><div className="h-5 bg-main rounded-md animate-pulse w-20"></div></td>
-                      <td className="px-5 py-4"><div className="h-5 bg-main rounded-md animate-pulse w-12 mx-auto"></div></td>
-                      <td className="px-5 py-4"><div className="h-5 bg-main rounded-md animate-pulse w-16"></div></td>
-                      <td className="px-4 py-4"></td>
-                    </tr>
+                    <div key={i} className="flex items-center px-5 py-4 border-b-[0.5px] border-shell">
+                      <div className="h-5 bg-main rounded-md animate-pulse w-36"></div>
+                    </div>
                  ))
               )}
 
               {!isLoading && (isError || leads.length === 0) && (
-                <tr>
-                  <td colSpan={7} className="px-5 py-20 text-center">
-                    <div className="flex flex-col items-center justify-center text-text-muted max-w-xs mx-auto">
-                        <div className="w-12 h-12 rounded-full bg-sb flex items-center justify-center mb-4">
-                          <AlertCircle size={20} className="text-text-light" />
-                        </div>
-                        <p className="text-[14px] font-semibold text-text-primary mb-1">
-                          {isError ? 'Lead sync failed' : 'Zero leads found'}
-                        </p>
-                        <p className="text-[12px] leading-relaxed">
-                          {isError ? 'We couldn\'t connect to the backend API. Please check your server status.' : 'Start capturing leads via your WhatsApp or Web bot to see them here.'}
-                        </p>
-                    </div>
-                  </td>
-                </tr>
+                <div className="px-5 py-20 text-center">
+                  <div className="flex flex-col items-center justify-center text-text-muted max-w-xs mx-auto">
+                      <div className="w-12 h-12 rounded-full bg-sb flex items-center justify-center mb-4">
+                        <AlertCircle size={20} className="text-text-light" />
+                      </div>
+                      <p className="text-[14px] font-bold text-text-primary mb-1">
+                        {isError ? 'Lead sync failed' : 'Zero leads found'}
+                      </p>
+                      <p className="text-[12px] font-medium leading-relaxed">
+                        {isError ? "We couldn't connect to the backend API." : 'Start capturing leads via your WhatsApp or Web bot to see them here.'}
+                      </p>
+                  </div>
+                </div>
               )}
 
               {!isLoading && !isError && leads.map((lead) => (
-                <tr 
-                  key={lead.id} 
-                  onClick={() => setSelectedLead(lead)}
-                  className={cn(
-                    "group transition-all cursor-pointer",
-                    selectedLead?.id === lead.id ? "bg-main/80 shadow-inner" : "hover:bg-main/60"
-                  )}
-                >
-                  <td className="px-5 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className={cn(
-                        "w-8 h-8 rounded-[8px] border-[0.5px] border-border flex items-center justify-center text-[10px] font-bold uppercase transition-all duration-300",
-                        selectedLead?.id === lead.id ? "bg-text-primary text-shell" : "bg-sb text-text-secondary group-hover:bg-text-primary group-hover:text-shell"
-                      )}>
-                        {getInitials(lead.name)}
+                 <div 
+                   key={lead.id}
+                   onClick={() => setSelectedLead(lead)}
+                   className={cn(
+                     "flex items-center px-5 py-4 border-b-[0.5px] border-shell cursor-pointer transition-colors group",
+                     selectedLead?.id === lead.id ? "bg-main/80 shadow-inner" : "hover:bg-main/60"
+                   )}
+                 >
+                    <div className="flex-1 flex gap-3 items-center min-w-0">
+                       <div className={cn(
+                         "w-8 h-8 rounded-[8px] border-[0.5px] border-border flex items-center justify-center text-[10px] font-bold uppercase transition-all duration-300 shrink-0",
+                         selectedLead?.id === lead.id ? "bg-text-primary text-shell" : "bg-sb text-text-secondary group-hover:bg-text-primary group-hover:text-shell"
+                       )}>
+                          {getInitials(lead.name)}
+                       </div>
+                       <div className="min-w-0 pr-4">
+                          <p className="text-[12.5px] font-bold text-text-primary truncate transition-transform group-hover:translate-x-0.5">{lead.name || 'Anonymous'}</p>
+                          {selectedLead && lead.company && <p className="text-[11px] text-text-muted truncate mt-0.5">{lead.company}</p>}
+                       </div>
+                    </div>
+
+                    {!selectedLead && (
+                       <>
+                        <div className="w-[180px] pr-4">
+                           <p className="text-[12px] font-medium text-text-secondary truncate">{lead.email || lead.phone || '—'}</p>
+                        </div>
+                        <div className="w-[100px] flex justify-center">
+                           <span className={cn(
+                             "text-[9px] font-bold px-2 py-0.5 rounded-[5px] tracking-[.06em] shadow-sm uppercase",
+                             lead.channel === 'whatsapp' ? 'bg-accent-green-bg text-accent-green-text border-[0.5px] border-accent-green-text/20' : 'bg-accent-purp-bg text-accent-purp-text border-[0.5px] border-accent-purp-text/20'
+                           )}>
+                             {lead.channel === 'whatsapp' ? 'WA' : 'Web'}
+                           </span>
+                        </div>
+                        <div className="w-[120px]">
+                           <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full tracking-[.04em] bg-sb text-text-secondary border-[0.5px] border-border group-hover:border-text-muted transition-colors">
+                             {lead.status || 'New'}
+                           </span>
+                        </div>
+                       </>
+                    )}
+
+                    <div className="w-[80px] flex justify-center">
+                       <div className="flex flex-col items-center gap-1.5 focus:scale-110 transition-transform">
+                          <span className={cn(
+                            "text-[12px] font-fira font-bold leading-none tabular-nums",
+                            lead.score >= 80 ? 'text-text-primary' : 'text-text-secondary'
+                          )}>
+                            {lead.score || 0}
+                          </span>
+                          <div className="w-12 h-1 bg-shell rounded-full overflow-hidden">
+                            <div 
+                              style={{ width: `${lead.score || 0}%` }}
+                              className={cn(
+                                "h-full rounded-full transition-all duration-1000",
+                                lead.score >= 80 ? 'bg-text-primary' : 'bg-text-muted'
+                              )}
+                            />
+                          </div>
+                       </div>
+                    </div>
+                    
+                    {!selectedLead && (
+                      <div className="w-[100px] text-right">
+                        <span className="text-[11px] text-text-light font-mono italic pr-2">{lead.created_at ? new Date(lead.created_at).toLocaleDateString() : 'N/A'}</span>
                       </div>
-                      <span className="text-[12.5px] font-semibold text-text-primary group-hover:translate-x-0.5 transition-transform">{lead.name || 'Anonymous'}</span>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3 text-[12px] text-text-secondary font-medium">{lead.contact || lead.email || lead.phone || '—'}</td>
-                  <td className="px-5 py-3">
-                    <div className="flex justify-center">
-                      <span className={cn(
-                        "text-[9px] font-bold px-2 py-0.5 rounded-[5px] tracking-[.06em] shadow-sm",
-                        lead.channel === 'whatsapp' ? 'bg-accent-green-bg text-accent-green-text border-[0.5px] border-accent-green-text/20' : 'bg-accent-purp-bg text-accent-purp-text border-[0.5px] border-accent-purp-text/20'
-                      )}>
-                        {lead.channel === 'whatsapp' ? 'WA' : 'Web'}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3">
-                    <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full tracking-[.04em] bg-sb text-text-secondary border-[0.5px] border-border group-hover:border-text-muted transition-colors">
-                      {lead.status || 'New'}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3">
-                    <div className="flex flex-col items-center gap-1.5 focus:scale-110 transition-transform">
-                      <span className={cn(
-                        "text-[12px] font-fira font-bold leading-none tabular-nums",
-                        lead.score >= 80 ? 'text-text-primary' : 'text-text-secondary'
-                      )}>
-                        {lead.score || 0}
-                      </span>
-                      <div className="w-12 h-1 bg-shell rounded-full overflow-hidden">
-                        <motion.div 
-                          initial={{ width: 0 }}
-                          animate={{ width: `${lead.score || 0}%` }}
-                          transition={{ duration: 1, ease: "easeOut" }}
-                          className={cn(
-                            "h-full rounded-full",
-                            lead.score >= 80 ? 'bg-text-primary' : 'bg-text-muted'
-                          )}
-                        />
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3 text-[11px] text-text-light font-mono italic">{lead.created_at ? new Date(lead.created_at).toLocaleDateString() : 'N/A'}</td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button className="p-1.5 rounded-md hover:bg-white hover:shadow-sm border border-transparent hover:border-border text-text-light hover:text-text-primary transition-all" onClick={(e) => e.stopPropagation()}>
-                        <ExternalLink size={13} />
-                      </button>
-                      <button className="p-1.5 rounded-md hover:bg-white hover:shadow-sm border border-transparent hover:border-border text-text-light hover:text-text-primary transition-all" onClick={(e) => e.stopPropagation()}>
-                        <MoreHorizontal size={13} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                    )}
+                 </div>
               ))}
-            </tbody>
-          </table>
+           </div>
         </div>
-        
-        {/* Table Footer */}
-        <div className="p-3.5 border-t-[0.5px] border-sb bg-main/30 flex items-center justify-between">
-            <span className="text-[11px] text-text-muted font-medium">Found <span className="text-text-primary font-bold">{leads.length}</span> leads in pipeline</span>
-            <div className="flex gap-2">
-              <button disabled className="px-3 py-1 border-[0.5px] border-border rounded-[6px] text-[11px] font-bold text-text-light bg-white cursor-not-allowed shadow-sm">Previous</button>
-              <button disabled={leads.length === 0} className="px-3 py-1 border-[0.5px] border-border rounded-[6px] text-[11px] font-bold text-text-secondary bg-white hover:bg-sb hover:text-text-primary transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm">Next Page</button>
-            </div>
-        </div>
+
+        {/* Right Side: Lead Details Drawer */}
+        <AnimatePresence>
+          {selectedLead && (
+             <motion.div 
+               initial={{ width: 0, opacity: 0 }}
+               animate={{ width: "calc(100% - 400px)", opacity: 1 }}
+               exit={{ width: 0, opacity: 0 }}
+               className="h-full overflow-y-auto bg-shell/30 flex flex-col min-w-[320px] border-l border-border"
+             >
+                <div className="w-full flex-1 flex flex-col min-h-0">
+                   {/* Header */}
+                   <div className="p-6 bg-white border-b-[0.5px] border-sb shrink-0 sticky top-0 z-10 shadow-sm">
+                      <div className="flex justify-between items-start mb-6">
+                         <div className="flex gap-4">
+                           <div className="w-[50px] h-[50px] rounded-[14px] bg-text-primary text-shell flex items-center justify-center text-[18px] font-bold shadow-md">
+                             {getInitials(selectedLead.name)}
+                           </div>
+                           <div>
+                             <h2 className="text-[20px] font-bold text-text-primary tracking-tight leading-tight flex items-center gap-2 mb-1">
+                               {selectedLead.name || 'Anonymous User'}
+                             </h2>
+                             <div className="flex items-center gap-3 text-[12px] text-text-muted font-medium">
+                               {selectedLead.company && <span className="flex items-center gap-1.5"><Building size={14} /> {selectedLead.company}</span>}
+                               <span className="flex items-center gap-1.5 truncate max-w-[150px]"><Target size={14} /> ID: {selectedLead.id.split('-')[0]}</span>
+                             </div>
+                           </div>
+                         </div>
+                         <button onClick={() => setSelectedLead(null)} className="p-2 text-text-light hover:text-text-primary hover:bg-main rounded-[8px] transition-all">
+                            <ChevronRight size={18} />
+                         </button>
+                      </div>
+
+                      {/* Action Bar */}
+                      <div className="flex items-center justify-between">
+                        <select 
+                             value={selectedLead.status || 'new'}
+                             disabled={updating}
+                              onChange={(e) => {
+                                const newStatus = e.target.value.toLowerCase();
+                                setSelectedLead({ ...selectedLead, status: newStatus });
+                                updateLead({ id: selectedLead.id, status: newStatus });
+                              }}
+                             className="bg-text-primary border-none rounded-[8px] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-shell outline-none shadow-sm cursor-pointer appearance-none text-center"
+                          >
+                             {defaultPipeline.map(stage => (
+                                <option key={stage.label} value={stage.label.toLowerCase()}>{stage.label}</option>
+                             ))}
+                        </select>
+                      </div>
+                   </div>
+
+                   <div className="flex-1 overflow-y-auto scrollbar-thin p-6 space-y-6">
+                     
+                     {/* Intelligence Card */}
+                     <div className="bg-white border-[0.5px] border-border rounded-[14px] p-5 shadow-sm relative overflow-hidden group">
+                       <div className="absolute top-0 right-0 w-32 h-32 bg-accent-amb-bg/40 rounded-full blur-[40px] -mr-16 -mt-16 pointer-events-none group-hover:bg-accent-amb-bg/60 transition-colors" />
+                       
+                       <div className="flex items-center gap-2 mb-4 relative z-10">
+                         <Zap size={16} className="text-accent-amb-text" fill="currentColor" />
+                         <h3 className="text-[13px] font-bold text-text-primary">AI Evaluation</h3>
+                       </div>
+                       
+                       <div className="flex items-end justify-between relative z-10">
+                         <div>
+                           <div className="text-[40px] font-black text-text-primary tracking-tighter leading-none mb-1 font-mono">
+                             {selectedLead.score || 0}
+                           </div>
+                           <p className="text-[11px] font-bold text-text-muted uppercase tracking-widest">Intent Score</p>
+                         </div>
+                         
+                         <div className="w-[180px] space-y-3">
+                            <div className="flex items-center gap-3">
+                              <div className="text-[10px] font-bold text-text-secondary uppercase w-16">Conversion</div>
+                              <div className="flex-1 h-1.5 bg-shell rounded-full overflow-hidden">
+                                 <div className={cn("h-full rounded-full", (selectedLead.score||0) > 70 ? "bg-accent-amb-text" : "bg-text-primary")} style={{ width: `${selectedLead.score || 0}%` }} />
+                              </div>
+                            </div>
+                         </div>
+                       </div>
+                     </div>
+
+                     {/* Contact Info */}
+                     <div className="bg-white border-[0.5px] border-border rounded-[14px] shadow-sm divide-y-[0.5px] divide-sb">
+                        {[
+                          { icon: Mail, label: 'Email', value: selectedLead.email, link: `mailto:${selectedLead.email}` },
+                          { icon: Phone, label: 'Phone', value: selectedLead.phone, link: `tel:${selectedLead.phone}` },
+                          { icon: Hash, label: 'Source Channel', value: selectedLead.channel, link: null },
+                        ].map((item, i) => (
+                          <div key={i} className="flex items-center p-4">
+                            <div className="w-8 h-8 rounded-[8px] bg-main flex items-center justify-center mr-3 text-text-secondary">
+                              <item.icon size={14} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[10px] font-bold text-text-muted uppercase tracking-[0.1em] mb-0.5">{item.label}</p>
+                              {item.link && item.value ? (
+                                <a href={item.link} className="text-[13px] font-medium text-text-primary font-mono select-all hover:text-accent-purp-text transition-colors flex items-center gap-1.5 w-fit group truncate">
+                                  {item.value}
+                                  <ExternalLink size={10} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                                </a>
+                              ) : (
+                                <p className="text-[13px] font-medium text-text-primary font-mono truncate uppercase">{item.value || 'Not provided'}</p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                     </div>
+
+                     {/* Timeline */}
+                     <div>
+                       <h3 className="text-[13px] font-bold text-text-primary flex items-center gap-2 mb-5">
+                         <Activity size={16} className="text-text-muted" />
+                         Recent Activity
+                       </h3>
+                       <div className="space-y-5 ml-2 border-l-[1.5px] border-shell pl-5 relative">
+                          <div className="relative">
+                            <div className="absolute -left-[25.5px] top-1.5 w-2.5 h-2.5 rounded-full bg-accent-green-text ring-4 ring-shell/30" />
+                            <h4 className="text-[13px] font-bold text-text-primary">Lead Captured from {selectedLead.channel === 'whatsapp' ? 'WhatsApp' : 'Web Chat'}</h4>
+                            <p className="text-[11px] text-text-muted mt-1 font-medium flex items-center gap-1.5">
+                              <Clock size={11} />
+                              {selectedLead.created_at ? new Date(selectedLead.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Unknown'}
+                            </p>
+                          </div>
+                       </div>
+                     </div>
+
+                   </div>
+                </div>
+             </motion.div>
+          )}
+        </AnimatePresence>
+
       </div>
-
-      {/* Slide-in Lead Drawer */}
-      <AnimatePresence>
-        {selectedLead && (
-          <motion.div
-            key="drawer-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setSelectedLead(null)}
-            className="fixed inset-0 bg-shell/50 backdrop-blur-[1px] z-40"
-          />
-        )}
-        {selectedLead && (
-          <motion.div
-            key="drawer-panel"
-              initial={{ x: '100%', opacity: 0.5 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: '100%', opacity: 0.5 }}
-              transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="fixed top-0 right-0 h-full w-[400px] bg-white border-l border-border shadow-[base] z-50 flex flex-col"
-            >
-              <div className="p-5 flex items-start justify-between border-b border-shell">
-                 <div className="flex items-center gap-4">
-                    <div className="w-[50px] h-[50px] rounded-[16px] bg-text-primary flex items-center justify-center text-[18px] font-bold text-shell shadow-md">
-                      {getInitials(selectedLead.name)}
-                    </div>
-                    <div>
-                      <h2 className="text-[18px] font-bold text-text-primary leading-tight flex items-center gap-2">
-                         {selectedLead.name || 'Anonymous User'}
-                      </h2>
-                      <p className="text-[13px] text-text-muted font-medium mb-2">{selectedLead.contact || selectedLead.email || 'No contact info'}</p>
-                       <select 
-                         value={selectedLead.status || 'new'}
-                          onChange={(e) => {
-                            const newStatus = e.target.value.toLowerCase();
-                            setSelectedLead({ ...selectedLead, status: newStatus });
-                            updateLead({ id: selectedLead.id, status: newStatus });
-                          }}
-                         className="bg-main border border-border rounded-md px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-text-secondary outline-none cursor-pointer"
-                      >
-                         {defaultPipeline.map(stage => (
-                            <option key={stage.label} value={stage.label.toLowerCase()}>{stage.label}</option>
-                         ))}
-                       </select>
-                    </div>
-                 </div>
-                 <button onClick={() => setSelectedLead(null)} className="p-1.5 rounded-lg text-text-light hover:bg-main hover:text-text-primary transition-colors">
-                   <X size={18} />
-                 </button>
-              </div>
-              
-              <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-8">
-                 {/* Lead Score Breakdown */}
-                 <div className="bg-main/30 border border-border rounded-[14px] p-5">
-                   <div className="flex items-center justify-between mb-4">
-                     <span className="text-[12px] font-bold text-text-secondary uppercase tracking-wider">AI Lead Score</span>
-                     <span className={cn(
-                        "text-[24px] font-fira font-bold tabular-nums leading-none tracking-tight",
-                        selectedLead.score >= 80 ? 'text-text-primary' : 'text-text-secondary'
-                      )}>
-                        {selectedLead.score || 0}<span className="text-[14px] text-text-light">/100</span>
-                      </span>
-                   </div>
-                   <div className="space-y-3">
-                      <div className="flex items-center gap-3">
-                        <div className="text-[12px] font-medium text-text-secondary w-20">Intent Map</div>
-                        <div className="flex-1 h-1.5 bg-shell rounded-full overflow-hidden">
-                           <div className="h-full bg-accent-purp-text w-[85%] rounded-full" />
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <div className="text-[12px] font-medium text-text-secondary w-20">Engagement</div>
-                        <div className="flex-1 h-1.5 bg-shell rounded-full overflow-hidden">
-                           <div className="h-full bg-accent-amb-text w-[60%] rounded-full" />
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <div className="text-[12px] font-medium text-text-secondary w-20">Qualification</div>
-                        <div className="flex-1 h-1.5 bg-shell rounded-full overflow-hidden">
-                           <div className="h-full bg-text-primary w-[90%] rounded-full" />
-                        </div>
-                      </div>
-                   </div>
-                 </div>
-
-                 {/* Action Buttons */}
-                 <div className="grid grid-cols-2 gap-3">
-                    <button className="py-2.5 bg-text-primary text-shell rounded-[10px] text-[13px] font-bold flex justify-center items-center gap-2 hover:bg-[#2a2a2a] transition-colors shadow-sm">
-                      <MessageSquare size={16} />
-                      Message
-                    </button>
-                    <button className="py-2.5 bg-white border border-border text-text-primary rounded-[10px] text-[13px] font-bold flex justify-center items-center gap-2 hover:bg-main transition-colors shadow-sm">
-                      <Mail size={16} />
-                      Email
-                    </button>
-                 </div>
-
-                 {/* Activity Timeline */}
-                 <div>
-                   <h3 className="text-[13px] font-bold text-text-primary flex items-center gap-2 mb-5">
-                     <Activity size={16} className="text-text-muted" />
-                     Recent Activity
-                   </h3>
-                   <div className="space-y-5 ml-2 border-l border-shell pl-5 relative">
-                      <div className="relative">
-                        <div className="absolute -left-[25px] top-1 w-2.5 h-2.5 rounded-full bg-accent-green-text ring-4 ring-white" />
-                        <h4 className="text-[13px] font-bold text-text-primary">Captured from {selectedLead.channel || 'Web'}</h4>
-                        <p className="text-[11px] text-text-muted mt-0.5 flex items-center gap-1.5">
-                          <Clock size={10} />
-                          {selectedLead.created_at ? new Date(selectedLead.created_at).toLocaleDateString() : 'Just now'}
-                        </p>
-                      </div>
-                      <div className="relative">
-                        <div className="absolute -left-[25px] top-1 w-2.5 h-2.5 rounded-full bg-text-primary ring-4 ring-white" />
-                        <h4 className="text-[13px] font-bold text-text-primary">AI Strategy Routing</h4>
-                        <p className="text-[11px] text-text-muted mt-0.5">Categorized as "High Intent"</p>
-                      </div>
-                      <div className="relative">
-                        <div className="absolute -left-[25px] top-1 w-2.5 h-2.5 rounded-full bg-text-muted ring-4 ring-white" />
-                        <h4 className="text-[13px] font-bold text-text-primary">First Contact Attempt</h4>
-                        <p className="text-[11px] text-text-muted mt-0.5">Automated greeting sent</p>
-                      </div>
-                   </div>
-                 </div>
-              </div>
-            </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

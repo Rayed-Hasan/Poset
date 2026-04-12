@@ -1,9 +1,9 @@
 // =============================================================================
-// Integrations Routes — Connect/disconnect WhatsApp
+// Integrations Routes — Connect/disconnect WhatsApp & Slack
 // routes/integrations.js
 //
 // Managed by authenticated users (dashboard)
-// Handles WhatsApp setup: connect, disconnect, list
+// Handles WhatsApp & Slack setup: connect, disconnect, list, test
 // =============================================================================
 
 import { Router } from "express";
@@ -13,6 +13,7 @@ import { validateBody } from "../middleware/validate.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { z } from "zod";
 import { logger, getRequestId } from "../lib/logger.js";
+import { logAuditEvent } from "../services/automation/auditService.js";
 
 const router = Router();
 
@@ -28,6 +29,22 @@ const WhatsAppConnectSchema = z.object({
 });
 
 const WhatsAppDisconnectSchema = z.object({
+  integration_id: z.string().uuid("Invalid integration_id format"),
+});
+
+const SlackConnectSchema = z.object({
+  webhook_url: z
+    .string()
+    .url("Must be a valid URL")
+    .refine(
+      (url) => url.startsWith("https://hooks.slack.com/"),
+      "Must be a valid Slack Incoming Webhook URL"
+    ),
+  channel_name: z.string().max(100).optional(),
+  label: z.string().max(255).trim().optional(),
+});
+
+const SlackDisconnectSchema = z.object({
   integration_id: z.string().uuid("Invalid integration_id format"),
 });
 
@@ -130,6 +147,16 @@ router.post(
         integration = data;
       }
 
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "integration.connected",
+        resourceType: "integration",
+        resourceId: integration.id,
+        metadata: { channel: "whatsapp", phone_number_id: meta_phone_number_id },
+        ipAddress: req.ip,
+      });
+
       logger.info({
         requestId: getRequestId(req),
         integrationId: integration.id,
@@ -192,6 +219,16 @@ router.post(
         throw new Error(`Failed to disconnect: ${updateError.message}`);
       }
 
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "integration.disconnected",
+        resourceType: "integration",
+        resourceId: integration_id,
+        metadata: { channel: "whatsapp" },
+        ipAddress: req.ip,
+      });
+
       logger.info({
         requestId: getRequestId(req),
         integrationId: integration_id,
@@ -202,6 +239,222 @@ router.post(
         id: integration_id,
         status: "disconnected",
         message: "WhatsApp integration disconnected",
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/integrations/slack/connect — Store Slack webhook URL
+// =============================================================================
+
+router.post(
+  "/slack/connect",
+  verifyJWT,
+  requireWorkspace,
+  requireRole("admin"),
+  validateBody(SlackConnectSchema),
+  async (req, res, next) => {
+    try {
+      const { webhook_url, channel_name, label } = req.body;
+
+      // Check if a Slack integration already exists
+      const { data: existing } = await supabase
+        .from("integrations")
+        .select("id, status")
+        .eq("workspace_id", req.workspaceId)
+        .eq("type", "slack")
+        .single();
+
+      const integrationData = {
+        workspace_id: req.workspaceId,
+        bot_id: null, // Slack is workspace-level, not bot-specific
+        type: "slack",
+        status: "connected",
+        config: {
+          webhook_url,
+          channel_name: channel_name || null,
+          label: label || "Slack Notifications",
+        },
+        connected_at: new Date().toISOString(),
+      };
+
+      let integration;
+
+      if (existing) {
+        const { data, error } = await supabase
+          .from("integrations")
+          .update(integrationData)
+          .eq("id", existing.id)
+          .eq("workspace_id", req.workspaceId)
+          .select()
+          .single();
+
+        if (error) throw new Error(`Failed to update Slack integration: ${error.message}`);
+        integration = data;
+      } else {
+        const { data, error } = await supabase
+          .from("integrations")
+          .insert(integrationData)
+          .select()
+          .single();
+
+        if (error) throw new Error(`Failed to create Slack integration: ${error.message}`);
+        integration = data;
+      }
+
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "integration.connected",
+        resourceType: "integration",
+        resourceId: integration.id,
+        metadata: { channel: "slack", channel_name },
+        ipAddress: req.ip,
+      });
+
+      logger.info({
+        requestId: getRequestId(req),
+        integrationId: integration.id,
+      }, "[integrations] Slack connected successfully");
+
+      return res.status(200).json({
+        id: integration.id,
+        status: "connected",
+        channel: "slack",
+        message: "Slack integration connected successfully",
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/integrations/slack/disconnect — Disconnect Slack
+// =============================================================================
+
+router.post(
+  "/slack/disconnect",
+  verifyJWT,
+  requireWorkspace,
+  requireRole("admin"),
+  validateBody(SlackDisconnectSchema),
+  async (req, res, next) => {
+    try {
+      const { integration_id } = req.body;
+
+      const { data: integration, error: intError } = await supabase
+        .from("integrations")
+        .select("id, type, status")
+        .eq("id", integration_id)
+        .eq("workspace_id", req.workspaceId)
+        .single();
+
+      if (intError || !integration) {
+        throw new AppError("Integration not found.", 404, "INTEGRATION_NOT_FOUND");
+      }
+
+      if (integration.type !== "slack") {
+        throw new AppError("This integration is not a Slack channel.", 400, "WRONG_CHANNEL");
+      }
+
+      const { error: updateError } = await supabase
+        .from("integrations")
+        .update({ status: "disconnected" })
+        .eq("id", integration_id)
+        .eq("workspace_id", req.workspaceId);
+
+      if (updateError) throw new Error(`Failed to disconnect: ${updateError.message}`);
+
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "integration.disconnected",
+        resourceType: "integration",
+        resourceId: integration_id,
+        metadata: { channel: "slack" },
+        ipAddress: req.ip,
+      });
+
+      return res.status(200).json({
+        id: integration_id,
+        status: "disconnected",
+        message: "Slack integration disconnected",
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/integrations/slack/test — Send a test message to Slack
+// =============================================================================
+
+router.post(
+  "/slack/test",
+  verifyJWT,
+  requireWorkspace,
+  requireRole("admin"),
+  async (req, res, next) => {
+    try {
+      // Look up the connected Slack integration
+      const { data: integration, error } = await supabase
+        .from("integrations")
+        .select("id, config")
+        .eq("workspace_id", req.workspaceId)
+        .eq("type", "slack")
+        .eq("status", "connected")
+        .single();
+
+      if (error || !integration) {
+        throw new AppError("No active Slack integration found.", 404, "NO_SLACK");
+      }
+
+      const webhookUrl = integration.config?.webhook_url;
+      if (!webhookUrl) {
+        throw new AppError("Slack webhook URL not configured.", 400, "NO_WEBHOOK_URL");
+      }
+
+      // Send test message
+      const response = await fetch(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: "✅ Velora test message — your Slack integration is working!",
+          blocks: [
+            {
+              type: "section",
+              text: {
+                type: "mrkdwn",
+                text: "✅ *Velora Slack Integration Test*\n\nIf you can see this message, your Slack integration is configured correctly.",
+              },
+            },
+            {
+              type: "context",
+              elements: [
+                { type: "mrkdwn", text: `Sent at ${new Date().toISOString()}` },
+              ],
+            },
+          ],
+        }),
+      });
+
+      if (!response.ok) {
+        const body = await response.text().catch(() => "(unreadable)");
+        throw new AppError(
+          `Slack webhook returned ${response.status}: ${body}`,
+          400,
+          "SLACK_WEBHOOK_FAILED"
+        );
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Test message sent to Slack successfully",
       });
     } catch (err) {
       next(err);
@@ -221,7 +474,7 @@ router.get(
     try {
       const { data: integrations, error } = await supabase
         .from("integrations")
-        .select("id, channel, status, meta_phone_number_id, bot_id, created_at")
+        .select("id, channel, type, status, meta_phone_number_id, bot_id, config, created_at, connected_at")
         .eq("workspace_id", req.workspaceId)
         .order("created_at", { ascending: false });
 

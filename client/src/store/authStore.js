@@ -6,11 +6,56 @@
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 
+const LOCAL_WORKSPACE_KEY_PREFIX = "velora.local.workspaces";
+
+function getWorkspaceStorageKey(userId) {
+  return `${LOCAL_WORKSPACE_KEY_PREFIX}.${userId || "anonymous"}`;
+}
+
+function readLocalWorkspaces(userId) {
+  try {
+    const raw = localStorage.getItem(getWorkspaceStorageKey(userId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalWorkspaces(userId, workspaces) {
+  localStorage.setItem(getWorkspaceStorageKey(userId), JSON.stringify(workspaces));
+}
+
+function createLocalWorkspace(name = "My Workspace") {
+  const normalizedName = name.trim() || "My Workspace";
+  const slugBase =
+    normalizedName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "") || "workspace";
+
+  const id =
+    globalThis.crypto?.randomUUID?.() ||
+    `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+  return {
+    id,
+    name: normalizedName,
+    slug: `${slugBase}-${Date.now().toString(36)}`,
+    plan: "starter",
+    user_role: "admin",
+    is_local_fallback: true,
+    created_at: new Date().toISOString(),
+  };
+}
+
 export const useAuthStore = create((set, get) => ({
   user: null,
   session: null,
   workspace: null,
   workspaces: [],
+  workspaceSyncFallback: false,
   loading: true,
   initialized: false,
 
@@ -25,6 +70,46 @@ export const useAuthStore = create((set, get) => ({
   },
   setLoading: (loading) => set({ loading }),
 
+  // --- Provision a local workspace when backend workspace APIs are unavailable ---
+  provisionLocalWorkspace: (name = "My Workspace", options = {}) => {
+    const { onlyIfMissing = false } = options;
+    const userId = get().user?.id || "anonymous";
+    const existing = readLocalWorkspaces(userId);
+
+    if (onlyIfMissing && existing.length > 0) {
+      const savedId = localStorage.getItem("workspaceId");
+      const selected = savedId
+        ? existing.find((ws) => ws.id === savedId) || existing[0]
+        : existing[0];
+
+      set({
+        workspaces: existing,
+        workspace: selected,
+        workspaceSyncFallback: true,
+      });
+
+      if (selected?.id) {
+        localStorage.setItem("workspaceId", selected.id);
+      }
+
+      return selected;
+    }
+
+    const workspace = createLocalWorkspace(name);
+    const next = [workspace, ...existing];
+
+    writeLocalWorkspaces(userId, next);
+    localStorage.setItem("workspaceId", workspace.id);
+
+    set({
+      workspaces: next,
+      workspace,
+      workspaceSyncFallback: true,
+    });
+
+    return workspace;
+  },
+
   // --- Initialize: listen to Supabase Auth state ---
   initialize: () => {
     const { initialized } = get();
@@ -33,21 +118,20 @@ export const useAuthStore = create((set, get) => ({
     set({ initialized: true });
 
     // Check existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
         set({
           session,
           user: session.user,
-          loading: false,
         });
         localStorage.setItem("token", session.access_token);
-        // Load workspaces
-        get().loadWorkspaces();
+        await get().loadWorkspaces();
       } else {
-        set({ loading: false });
         localStorage.removeItem("token");
         localStorage.removeItem("workspaceId");
       }
+
+      set({ loading: false });
     });
 
     // Subscribe to auth changes
@@ -55,12 +139,14 @@ export const useAuthStore = create((set, get) => ({
       if (session) {
         set({ session, user: session.user });
         localStorage.setItem("token", session.access_token);
+        get().loadWorkspaces();
       } else {
         set({
           session: null,
           user: null,
           workspace: null,
           workspaces: [],
+          workspaceSyncFallback: false,
         });
         localStorage.removeItem("token");
         localStorage.removeItem("workspaceId");
@@ -81,23 +167,31 @@ export const useAuthStore = create((set, get) => ({
         }
       );
 
-      if (!res.ok) return;
+      if (!res.ok) {
+        console.warn(`[authStore] Workspace sync failed with status ${res.status}. Falling back to local workspace.`);
+        get().provisionLocalWorkspace("My Workspace", { onlyIfMissing: true });
+        return;
+      }
 
       const { data } = await res.json();
-      set({ workspaces: data || [] });
+      set({
+        workspaces: data || [],
+        workspaceSyncFallback: false,
+      });
+
+      if (!data?.length) {
+        set({ workspace: null });
+        localStorage.removeItem("workspaceId");
+        return;
+      }
 
       // Auto-select workspace
       const savedId = localStorage.getItem("workspaceId");
-      const current = get().workspace;
-
-      if (!current && data?.length > 0) {
-        const target = savedId
-          ? data.find((ws) => ws.id === savedId) || data[0]
-          : data[0];
-        get().setWorkspace(target);
-      }
+      const target = savedId ? data.find((ws) => ws.id === savedId) || data[0] : data[0];
+      get().setWorkspace(target);
     } catch (err) {
       console.error("[authStore] Failed to load workspaces:", err);
+      get().provisionLocalWorkspace("My Workspace", { onlyIfMissing: true });
     }
   },
 
@@ -155,12 +249,18 @@ export const useAuthStore = create((set, get) => ({
 
   // --- Logout ---
   logout: async () => {
-    await supabase.auth.signOut();
+    try {
+      await supabase.auth.signOut();
+    } catch (err) {
+      console.warn("[authStore] Supabase signOut failed, clearing local session anyway:", err);
+    }
+
     set({
       user: null,
       session: null,
       workspace: null,
       workspaces: [],
+      workspaceSyncFallback: false,
       loading: false,
     });
     localStorage.removeItem("token");

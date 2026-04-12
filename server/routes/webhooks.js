@@ -20,8 +20,10 @@ import { isOptOutMessage, handleOptOut, shouldIgnoreConversation } from "../serv
 
 // AI Pipeline (reuse from message routes)
 import { runAIPipeline } from "./message.js";
-import { evaluateAndCollectActions } from "../services/automation/evaluationService.js";
-import { actionQueue } from "../workers/queue.js";
+
+// Automation services
+import { dispatchTriggers } from "../services/automation/triggerService.js";
+import { sendHandoffAlert } from "../services/automation/notificationService.js";
 
 const router = Router();
 
@@ -137,6 +139,33 @@ router.post("/whatsapp", async (req, res, next) => {
       throw new AppError("Bot not found.", 404, "BOT_NOT_FOUND");
     }
 
+    // 9b. Get previous lead score + stage for smart trigger filtering
+    let previousScore = 0;
+    let previousStage = "awareness";
+
+    if (conversation.lead_id) {
+      const { data: lead } = await supabase
+        .from("leads")
+        .select("score")
+        .eq("id", conversation.lead_id)
+        .eq("workspace_id", context.workspace_id)
+        .single();
+
+      if (lead) {
+        previousScore = lead.score || 0;
+      }
+    }
+
+    const { data: convoData } = await supabase
+      .from("conversations")
+      .select("sales_stage")
+      .eq("id", conversation.conversation_id)
+      .single();
+
+    if (convoData) {
+      previousStage = convoData.sales_stage || "awareness";
+    }
+
     // 10. Run AI pipeline (same as web widget)
     const aiResult = await runAIPipeline({
       message: metadata.messageText,
@@ -195,52 +224,36 @@ router.post("/whatsapp", async (req, res, next) => {
         .eq("workspace_id", context.workspace_id);
     }
 
-    // 16. Trigger handoff alert if score is high
-    if (aiResult.handoff) {
-      await triggerHandoffAlert(
-        context.workspace_id,
-        conversation.lead_id,
-        conversation.conversation_id,
-        aiResult.lead_score
-      );
-    }
-
-    // 17. Evaluate automation rules and enqueue actions
-    const automationContext = {
-      lead_score: aiResult.lead_score,
-      intent: aiResult.intent,
+    // 16. Dispatch automation triggers (fire-and-forget)
+    dispatchTriggers({
+      workspaceId: context.workspace_id,
+      botId: context.bot_id,
+      aiResult: {
+        lead_score: aiResult.lead_score,
+        intent: aiResult.intent,
+        confidence: aiResult.confidence,
+        sales_stage: aiResult.sales_stage,
+        handoff: aiResult.handoff,
+      },
+      conversationId: conversation.conversation_id,
+      leadId: conversation.lead_id,
       message: metadata.messageText,
-      sales_stage: aiResult.sales_stage,
-      conversation_id: conversation.conversation_id,
-      lead_id: conversation.lead_id,
-    };
+      previousScore,
+      previousStage,
+    }).catch((err) => {
+      logger.error({ error: err.message, workspaceId: context.workspace_id }, "[webhook] Automation trigger dispatch failed");
+    });
 
-    const triggersToEvaluate = [
-      "onLeadScoreIncreased",
-      "onSalesStageUpdated",
-      "onNewMessage",
-    ];
-
-    for (const triggerType of triggersToEvaluate) {
-      const matchedActions = await evaluateAndCollectActions({
-        workspaceId: context.workspace_id,
-        botId: context.bot_id,
-        triggerType,
-        context: automationContext,
+    // 17. Send handoff alert if score crossed threshold
+    if (aiResult.handoff) {
+      sendHandoffAlert(context.workspace_id, {
+        leadId: conversation.lead_id,
+        conversationId: conversation.conversation_id,
+        score: aiResult.lead_score,
+        intent: aiResult.intent,
+      }).catch((err) => {
+        logger.error({ error: err.message }, "[webhook] Handoff alert failed");
       });
-
-      await Promise.all(
-        matchedActions.map((action) =>
-          actionQueue.add("run-action", {
-            workspaceId: context.workspace_id,
-            ruleId: action.ruleId,
-            triggerType,
-            actionType: action.actionType,
-            actionConfig: action.actionConfig,
-            context: automationContext,
-          })
-        )
-      );
     }
 
     // Return success immediately (don't wait for optional background tasks)
@@ -302,27 +315,5 @@ function verifyWebhookSignature(req) {
   }
 }
 
-/**
- * triggerHandoffAlert — Notify humans when lead is sales-ready
- *
- * @private
- * In future: send Slack/email notification, create task in workflow engine
- */
-async function triggerHandoffAlert(workspaceId, leadId, conversationId, score) {
-  try {
-    logger.info({
-      workspaceId,
-      leadId,
-      conversationId,
-      score
-    }, `[handoff] High-value lead ready for handoff`);
-    // TODO: Implement notification service
-  } catch (err) {
-    logger.error({
-      workspaceId,
-      error: err.message
-    }, "[handoff] Error triggering alert");
-  }
-}
-
 export default router;
+

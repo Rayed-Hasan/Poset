@@ -10,12 +10,17 @@ import { validateBody } from "../middleware/validate.js";
 import { DashboardMessageSchema, WidgetMessageSchema } from "../schemas/index.js";
 import { messageLimiter } from "../middleware/rateLimit.js";
 import { AppError } from "../middleware/errorHandler.js";
+import { logger } from "../lib/logger.js";
 
 // AI Services
 import { ragQuery } from "../services/ai/rag.js";
 import { classifyIntent } from "../services/ai/intent.js";
 import { routeStrategy } from "../services/ai/strategy.js";
 import { calculateScore, shouldHandoff, detectContactInfo } from "../services/ai/scoring.js";
+
+// Automation
+import { dispatchTriggers } from "../services/automation/triggerService.js";
+import { sendHandoffAlert } from "../services/automation/notificationService.js";
 
 const router = Router();
 
@@ -101,6 +106,7 @@ router.post(
  * 4. Score lead
  * 5. Store messages
  * 6. Check handoff
+ * 7. Dispatch automation triggers
  *
  * @returns {{reply, intent, confidence, salesStage, leadScore, handoff}}
  */
@@ -118,8 +124,9 @@ async function runAIPipeline(params) {
   // 1. Classify intent (runs in parallel with step 2 prep)
   const intentResult = await classifyIntent(message);
 
-  // 2. Get or determine sales stage
+  // 2. Get or determine sales stage + previous state for trigger comparison
   let currentStage = "awareness";
+  let previousScore = 0;
   let conversation = null;
 
   if (conversationId) {
@@ -133,6 +140,20 @@ async function runAIPipeline(params) {
     if (data) {
       conversation = data;
       currentStage = data.sales_stage || "awareness";
+
+      // Get previous lead score for trigger comparison
+      if (data.lead_id) {
+        const { data: lead } = await supabase
+          .from("leads")
+          .select("score")
+          .eq("id", data.lead_id)
+          .eq("workspace_id", workspaceId)
+          .single();
+
+        if (lead) {
+          previousScore = lead.score || 0;
+        }
+      }
     }
   }
 
@@ -154,7 +175,7 @@ async function runAIPipeline(params) {
 
   // 6. Calculate lead score
   const scoreResult = calculateScore({
-    currentScore: 0, // Will be updated from lead record if exists
+    currentScore: previousScore,
     intent: intentResult.intent,
     signals: intentResult.signals,
     messageCount: conversationHistory.length + 1,
@@ -196,6 +217,41 @@ async function runAIPipeline(params) {
         content: reply,
       },
     ]);
+  }
+
+  // 10. Dispatch automation triggers (fire-and-forget, don't block response)
+  dispatchTriggers({
+    workspaceId,
+    botId: bot.id,
+    aiResult: {
+      lead_score: scoreResult.score,
+      intent: intentResult.intent,
+      confidence: intentResult.confidence,
+      sales_stage: newStage,
+      handoff,
+    },
+    conversationId,
+    leadId: conversation?.lead_id,
+    message,
+    previousScore,
+    previousStage: currentStage,
+  }).catch((err) => {
+    logger.error({ error: err.message, workspaceId }, "[message] Automation trigger dispatch failed");
+  });
+
+  // 11. Send handoff alert if threshold crossed
+  if (handoff) {
+    sendHandoffAlert(workspaceId, {
+      leadId: conversation?.lead_id,
+      conversationId,
+      score: scoreResult.score,
+      name: contactInfo.hasName ? message : undefined,
+      email: contactInfo.email,
+      phone: contactInfo.phone,
+      intent: intentResult.intent,
+    }).catch((err) => {
+      logger.error({ error: err.message, workspaceId }, "[message] Handoff alert failed");
+    });
   }
 
   return {

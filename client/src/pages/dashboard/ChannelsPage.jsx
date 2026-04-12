@@ -1,41 +1,94 @@
 import { useState } from 'react';
 import { 
-  MessageSquare, 
   MessageCircle, 
   Plus, 
   Zap, 
-  CheckCircle2, 
   ArrowRight,
   ShieldCheck,
-  Globe
+  Globe,
+  Hash,
+  Loader2,
+  X,
+  Send,
+  Unplug,
+  CheckCircle2
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import WidgetPreview from '../../components/dashboard/WidgetPreview';
+import { 
+  useIntegrations,
+  useConnectWhatsApp,
+  useDisconnectWhatsApp,
+  useConnectSlack,
+  useDisconnectSlack,
+  useTestSlack,
+  useBots,
+} from '../../hooks/useApi';
+
+// Slack icon inline SVG
+function SlackIcon({ size = 20, className }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} className={className} fill="currentColor">
+      <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/>
+    </svg>
+  );
+}
 
 export default function ChannelsPage() {
+  const { data: integrations = [], isLoading } = useIntegrations();
+  const { data: bots = [] } = useBots();
+  const { mutate: connectWA, isPending: isConnectingWA } = useConnectWhatsApp();
+  const { mutate: disconnectWA } = useDisconnectWhatsApp();
+  const { mutate: connectSlack, isPending: isConnectingSlack } = useConnectSlack();
+  const { mutate: disconnectSlack } = useDisconnectSlack();
+  const { mutate: testSlack, isPending: isTestingSlack } = useTestSlack();
+
+  const [showWAModal, setShowWAModal] = useState(false);
+  const [showSlackModal, setShowSlackModal] = useState(false);
+  const [waForm, setWAForm] = useState({ bot_id: '', meta_phone_number_id: '', meta_access_token: '' });
+  const [slackForm, setSlackForm] = useState({ webhook_url: '', channel_name: '' });
+
+  // Derive integration status from real data
+  const waIntegration = integrations.find(i => i.channel === 'whatsapp' && i.status === 'connected');
+  const slackIntegration = integrations.find(i => i.type === 'slack' && i.status === 'connected');
+
   const channels = [
     { 
       name: 'WhatsApp Business', 
-      icon: MessageCircle, 
-      status: 'connected', 
-      id: 'ws_4922', 
-      platform: 'Meta Business',
-      latency: '24ms',
+      icon: MessageCircle,
+      integration: waIntegration,
+      status: waIntegration ? 'connected' : 'disconnected', 
+      id: waIntegration?.meta_phone_number_id || '—', 
+      platform: 'Meta Cloud API',
       color: 'text-accent-green-text',
-      bg: 'bg-accent-green-bg/50'
+      bg: 'bg-accent-green-bg/50',
+      onConnect: () => setShowWAModal(true),
+      onDisconnect: () => waIntegration && disconnectWA(waIntegration.id),
     },
     { 
-      name: 'Instagram Direct', 
-      icon: MessageSquare, 
-      status: 'pending', 
-      id: 'ig_0291', 
-      platform: 'Messenger API',
-      latency: '--',
+      name: 'Slack Notifications', 
+      icon: SlackIcon,
+      integration: slackIntegration,
+      status: slackIntegration ? 'connected' : 'disconnected', 
+      id: slackIntegration?.config?.channel_name || '—', 
+      platform: 'Incoming Webhooks',
       color: 'text-accent-purp-text',
-      bg: 'bg-accent-purp-bg/50'
+      bg: 'bg-accent-purp-bg/50',
+      onConnect: () => setShowSlackModal(true),
+      onDisconnect: () => slackIntegration && disconnectSlack(slackIntegration.id),
     },
   ];
+
+  const handleWAConnect = () => {
+    if (!waForm.bot_id || !waForm.meta_phone_number_id || !waForm.meta_access_token) return;
+    connectWA(waForm, { onSuccess: () => { setShowWAModal(false); setWAForm({ bot_id: '', meta_phone_number_id: '', meta_access_token: '' }); }});
+  };
+
+  const handleSlackConnect = () => {
+    if (!slackForm.webhook_url) return;
+    connectSlack(slackForm, { onSuccess: () => { setShowSlackModal(false); setSlackForm({ webhook_url: '', channel_name: '' }); }});
+  };
 
   return (
     <div className="animate-fade-in-up pb-20">
@@ -44,19 +97,15 @@ export default function ChannelsPage() {
            <h1 className="text-[24px] font-bold text-text-primary tracking-[-0.6px] mb-1 font-inter">Omnichannel Nodes</h1>
            <p className="text-[13.5px] text-text-muted font-medium">Manage your active ingestion channels and connection infrastructure.</p>
         </div>
-        <motion.button 
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="px-5 py-2.5 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg"
-        >
-          <Plus size={16} strokeWidth={2.5} />
-          Append Channel
-        </motion.button>
       </div>
 
       {/* Connection Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-16">
-        {channels.map((ch, i) => (
+        {isLoading ? (
+          [...Array(2)].map((_, i) => (
+            <div key={i} className="bg-white border-[0.5px] border-border rounded-[18px] p-6 shadow-sm animate-pulse h-[200px]" />
+          ))
+        ) : channels.map((ch, i) => (
           <motion.div 
             key={i}
             initial={{ opacity: 0, y: 10 }}
@@ -64,8 +113,6 @@ export default function ChannelsPage() {
             transition={{ delay: i * 0.1 }}
             className="group bg-white border-[0.5px] border-border rounded-[18px] p-6 shadow-sm hover:shadow-md transition-all relative overflow-hidden"
           >
-             <ch.icon className="absolute -right-4 -bottom-4 w-24 h-24 text-main opacity-50 z-0 group-hover:scale-110 transition-transform" />
-             
              <div className="relative z-10">
                 <div className="flex justify-between items-start mb-6">
                    <div className={cn("w-12 h-12 rounded-[14px] flex items-center justify-center shadow-sm border-[0.5px] border-border bg-white", ch.color)}>
@@ -87,13 +134,40 @@ export default function ChannelsPage() {
                    <div className="flex items-center gap-3">
                       <div className="flex items-center gap-1.5 opacity-60">
                          <Zap size={10} className="text-text-light" />
-                         <span className="text-[10px] font-bold text-text-muted uppercase tracking-tighter">{ch.latency}</span>
+                         <span className="text-[10px] font-bold text-text-muted uppercase tracking-tighter">
+                           {ch.status === 'connected' ? 'Active' : 'Offline'}
+                         </span>
                       </div>
                    </div>
-                   <button className="text-[11px] font-bold text-text-secondary hover:text-text-primary flex items-center gap-1 transition-colors">
-                      Configure
-                      <ArrowRight size={12} />
-                   </button>
+                   {ch.status === 'connected' ? (
+                     <div className="flex items-center gap-2">
+                       {ch.name === 'Slack Notifications' && (
+                         <button 
+                           onClick={() => testSlack()}
+                           disabled={isTestingSlack}
+                           className="text-[11px] font-bold text-accent-purp-text hover:text-accent-purp-text/80 flex items-center gap-1 transition-colors"
+                         >
+                           {isTestingSlack ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
+                           Test
+                         </button>
+                       )}
+                       <button 
+                         onClick={ch.onDisconnect}
+                         className="text-[11px] font-bold text-accent-red-text hover:text-accent-red-text/80 flex items-center gap-1 transition-colors"
+                       >
+                         <Unplug size={12} />
+                         Disconnect
+                       </button>
+                     </div>
+                   ) : (
+                     <button 
+                       onClick={ch.onConnect}
+                       className="text-[11px] font-bold text-text-secondary hover:text-text-primary flex items-center gap-1 transition-colors"
+                     >
+                       Connect
+                       <ArrowRight size={12} />
+                     </button>
+                   )}
                 </div>
              </div>
           </motion.div>
@@ -103,8 +177,8 @@ export default function ChannelsPage() {
            <div className="w-12 h-12 rounded-full bg-white border-[0.5px] border-border flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-xs">
               <Plus size={20} className="text-text-light" />
            </div>
-           <p className="text-[13px] font-bold text-text-primary mb-1">New Integration</p>
-           <p className="text-[11px] text-text-muted font-medium">Connect Slack, Discord, or Email.</p>
+           <p className="text-[13px] font-bold text-text-primary mb-1">More Channels</p>
+           <p className="text-[11px] text-text-muted font-medium">Instagram, Email — coming soon.</p>
         </div>
       </div>
 
@@ -116,8 +190,6 @@ export default function ChannelsPage() {
          </div>
          <h2 className="text-[22px] font-bold text-text-primary tracking-tight mb-2">Deploy Web-Chat Widget</h2>
          <p className="text-[13.5px] text-text-muted font-medium mb-8">Embed your agent's front-line interface on any corporate domain to capture leads 24/7.</p>
-         
-         {/* Interactive Preview Component */}
          <WidgetPreview />
       </div>
 
@@ -134,10 +206,94 @@ export default function ChannelsPage() {
               Every channel connection utilizes isolated sandboxing. All customer data ingested through Velora is encrypted at rest using AES-256 and subject to strict RLS (Row Level Security) policies.
             </p>
          </div>
-         <button className="relative z-10 px-6 py-3 bg-white border-[0.5px] border-border text-text-primary text-[13.5px] font-bold rounded-xl hover:bg-main transition-all shrink-0">
-            View Trust Center
-         </button>
       </div>
+
+      {/* WhatsApp Connect Modal */}
+      <AnimatePresence>
+        {showWAModal && (
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowWAModal(false)}
+          >
+            <motion.div 
+              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white rounded-[20px] shadow-2xl w-full max-w-[480px] p-8 relative"
+              onClick={e => e.stopPropagation()}
+            >
+              <button onClick={() => setShowWAModal(false)} className="absolute top-4 right-4 p-1 text-text-light hover:text-text-primary"><X size={18} /></button>
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-[10px] bg-accent-green-bg text-accent-green-text flex items-center justify-center"><MessageCircle size={20} /></div>
+                <h2 className="text-[18px] font-bold text-text-primary">Connect WhatsApp</h2>
+              </div>
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Assign to Bot</label>
+                  <select value={waForm.bot_id} onChange={e => setWAForm({...waForm, bot_id: e.target.value})} className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all">
+                    <option value="">Select a bot...</option>
+                    {bots.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Meta Phone Number ID</label>
+                  <input type="text" value={waForm.meta_phone_number_id} onChange={e => setWAForm({...waForm, meta_phone_number_id: e.target.value})} placeholder="e.g. 102938475610293" className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Meta Access Token</label>
+                  <input type="password" value={waForm.meta_access_token} onChange={e => setWAForm({...waForm, meta_access_token: e.target.value})} placeholder="EAA..." className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+                </div>
+              </div>
+              <motion.button 
+                whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
+                onClick={handleWAConnect} disabled={isConnectingWA}
+                className="w-full mt-6 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+              >
+                {isConnectingWA ? <><Loader2 size={16} className="animate-spin" /> Connecting...</> : <><CheckCircle2 size={16} /> Connect WhatsApp</>}
+              </motion.button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Slack Connect Modal */}
+      <AnimatePresence>
+        {showSlackModal && (
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowSlackModal(false)}
+          >
+            <motion.div 
+              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white rounded-[20px] shadow-2xl w-full max-w-[480px] p-8 relative"
+              onClick={e => e.stopPropagation()}
+            >
+              <button onClick={() => setShowSlackModal(false)} className="absolute top-4 right-4 p-1 text-text-light hover:text-text-primary"><X size={18} /></button>
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-[10px] bg-accent-purp-bg text-accent-purp-text flex items-center justify-center"><SlackIcon size={20} /></div>
+                <h2 className="text-[18px] font-bold text-text-primary">Connect Slack</h2>
+              </div>
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Incoming Webhook URL</label>
+                  <input type="url" value={slackForm.webhook_url} onChange={e => setSlackForm({...slackForm, webhook_url: e.target.value})} placeholder="https://hooks.slack.com/services/T00.../B00.../xxx" className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Channel Name (optional)</label>
+                  <input type="text" value={slackForm.channel_name} onChange={e => setSlackForm({...slackForm, channel_name: e.target.value})} placeholder="#sales-alerts" className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+                </div>
+              </div>
+              <motion.button 
+                whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
+                onClick={handleSlackConnect} disabled={isConnectingSlack}
+                className="w-full mt-6 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+              >
+                {isConnectingSlack ? <><Loader2 size={16} className="animate-spin" /> Connecting...</> : <><CheckCircle2 size={16} /> Connect Slack</>}
+              </motion.button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -15,6 +15,7 @@ describe('callLLM (OpenRouter)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    delete process.env.OPENAI_API_KEY;
     process.env.OPENROUTER_API_KEY = 'test-key';
   });
 
@@ -36,6 +37,18 @@ describe('callLLM (OpenRouter)', () => {
     expect(url).toBe('https://openrouter.ai/api/v1/chat/completions');
     expect(options.headers['Authorization']).toBe('Bearer test-key');
     expect(options.method).toBe('POST');
+  });
+
+  it('should call OpenAI endpoint when OPENAI_API_KEY is set', async () => {
+    process.env.OPENAI_API_KEY = 'test-openai-key';
+    delete process.env.OPENROUTER_API_KEY;
+    fetch.mockResolvedValueOnce(mockLLMResponse('Test'));
+
+    await callLLM(messages);
+
+    const [url, options] = fetch.mock.calls[0];
+    expect(url).toBe('https://api.openai.com/v1/chat/completions');
+    expect(options.headers['Authorization']).toBe('Bearer test-openai-key');
   });
 
   it('should use provided model and temperature options', async () => {
@@ -87,10 +100,11 @@ describe('callLLM (OpenRouter)', () => {
 
   it('should throw AppError when API key is not configured', async () => {
     delete process.env.OPENROUTER_API_KEY;
+    delete process.env.OPENAI_API_KEY;
 
     await expect(callLLM(messages)).rejects.toMatchObject({
       statusCode: 500,
-      message: 'OpenRouter API key not configured.',
+      message: 'AI API key not configured. Set OPENAI_API_KEY or OPENROUTER_API_KEY.',
     });
   });
 

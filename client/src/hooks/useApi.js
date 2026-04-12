@@ -18,7 +18,31 @@ export function useDashboardStats() {
       const res = await api.get("/api/dashboard/stats");
       return res.data?.data || {};
     },
-    staleTime: 30_000, // 30s — dashboard doesn't need to be instant
+    staleTime: 30_000,
+    retry: 1,
+  });
+}
+
+export function useFunnelAnalytics() {
+  return useQuery({
+    queryKey: ["dashboard-funnel"],
+    queryFn: async () => {
+      const res = await api.get("/api/dashboard/funnel");
+      return res.data?.data || {};
+    },
+    staleTime: 60_000,
+    retry: 1,
+  });
+}
+
+export function useBotPerformance() {
+  return useQuery({
+    queryKey: ["dashboard-bot-performance"],
+    queryFn: async () => {
+      const res = await api.get("/api/dashboard/bot-performance");
+      return res.data?.data || [];
+    },
+    staleTime: 60_000,
     retry: 1,
   });
 }
@@ -62,6 +86,17 @@ export function useUpdateWorkspace() {
   });
 }
 
+export function useDeleteWorkspace() {
+  return useMutation({
+    mutationFn: async (workspaceId) => {
+      await api.delete(`/api/workspaces/${workspaceId}`);
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to delete workspace.");
+    },
+  });
+}
+
 export function useWorkspaceMembers() {
   const workspaceId = localStorage.getItem("workspaceId");
 
@@ -74,6 +109,28 @@ export function useWorkspaceMembers() {
     enabled: !!workspaceId,
     staleTime: 60_000,
     retry: 1,
+  });
+}
+
+export function useInviteMember() {
+  const queryClient = useQueryClient();
+  const workspaceId = localStorage.getItem("workspaceId");
+
+  return useMutation({
+    mutationFn: async ({ email, role }) => {
+      const res = await api.post(`/api/workspaces/${workspaceId}/members`, {
+        email,
+        role,
+      });
+      return res.data?.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+      toast.success("Team member invited!");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to invite member.");
+    },
   });
 }
 
@@ -129,7 +186,7 @@ export function useConversations(params = {}) {
       const res = await api.get("/api/conversations", { params: normalized });
       return res.data || { conversations: [], total: 0 };
     },
-    staleTime: 10_000, // 10s — conversations should feel fresh
+    staleTime: 10_000,
     retry: 1,
   });
 }
@@ -144,6 +201,33 @@ export function useConversationMessages(conversationId) {
     enabled: !!conversationId,
     staleTime: 5_000,
     retry: 1,
+  });
+}
+
+export function useUpdateConversation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, status }) => {
+      const res = await api.patch(`/api/conversations/${id}`, { status });
+      return res.data?.data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      queryClient.invalidateQueries({
+        queryKey: ["conversation-messages", variables.id],
+      });
+      const label =
+        variables.status === "handed_off"
+          ? "Takeover activated"
+          : variables.status === "active"
+          ? "AI resumed"
+          : "Conversation resolved";
+      toast.success(label);
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to update conversation.");
+    },
   });
 }
 
@@ -192,6 +276,45 @@ export function useUpdateLead() {
   });
 }
 
+export function useLeadPipeline() {
+  return useQuery({
+    queryKey: ["lead-pipeline"],
+    queryFn: async () => {
+      const res = await api.get("/api/leads/pipeline");
+      return res.data?.data || { pipeline: [], total: 0 };
+    },
+    staleTime: 30_000,
+    retry: 1,
+  });
+}
+
+export function useExportLeads() {
+  return useMutation({
+    mutationFn: async (params = {}) => {
+      const res = await api.get("/api/leads/export", {
+        params,
+        responseType: "blob",
+      });
+      // Trigger download
+      const blob = new Blob([res.data], { type: "text/csv" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `velora_leads_${new Date().toISOString().split("T")[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    },
+    onSuccess: () => {
+      toast.success("Leads exported successfully!");
+    },
+    onError: () => {
+      toast.error("Failed to export leads.");
+    },
+  });
+}
+
 // =============================================================================
 // Knowledge Base
 // =============================================================================
@@ -220,7 +343,7 @@ export function useUploadKnowledgeFile() {
 
       const res = await api.post("/api/knowledge/upload", formData, {
         headers: { "Content-Type": "multipart/form-data" },
-        timeout: 120_000, // 2 min for file upload
+        timeout: 120_000,
       });
       return res.data;
     },
@@ -296,6 +419,237 @@ export function useDeleteKnowledge() {
 }
 
 // =============================================================================
+// Integrations (WhatsApp + Slack)
+// =============================================================================
+
+export function useIntegrations() {
+  return useQuery({
+    queryKey: ["integrations"],
+    queryFn: async () => {
+      const res = await api.get("/api/integrations");
+      return res.data?.integrations || [];
+    },
+    staleTime: 30_000,
+    retry: 1,
+  });
+}
+
+export function useConnectWhatsApp() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data) => {
+      const res = await api.post("/api/integrations/whatsapp/connect", data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      toast.success("WhatsApp connected!");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "WhatsApp connection failed.");
+    },
+  });
+}
+
+export function useDisconnectWhatsApp() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (integrationId) => {
+      const res = await api.post("/api/integrations/whatsapp/disconnect", {
+        integration_id: integrationId,
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      toast.success("WhatsApp disconnected.");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Disconnect failed.");
+    },
+  });
+}
+
+export function useConnectSlack() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data) => {
+      const res = await api.post("/api/integrations/slack/connect", data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      toast.success("Slack connected!");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Slack connection failed.");
+    },
+  });
+}
+
+export function useDisconnectSlack() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (integrationId) => {
+      const res = await api.post("/api/integrations/slack/disconnect", {
+        integration_id: integrationId,
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      toast.success("Slack disconnected.");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Disconnect failed.");
+    },
+  });
+}
+
+export function useTestSlack() {
+  return useMutation({
+    mutationFn: async () => {
+      const res = await api.post("/api/integrations/slack/test");
+      return res.data;
+    },
+    onSuccess: () => {
+      toast.success("Test message sent to Slack!");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Slack test failed.");
+    },
+  });
+}
+
+// =============================================================================
+// Automation Rules
+// =============================================================================
+
+export function useAutomationRules(params = {}) {
+  return useQuery({
+    queryKey: ["automation-rules", params],
+    queryFn: async () => {
+      const res = await api.get("/api/automation/rules", { params });
+      return res.data || { data: [], total: 0 };
+    },
+    staleTime: 15_000,
+    retry: 1,
+  });
+}
+
+export function useAutomationRule(ruleId) {
+  return useQuery({
+    queryKey: ["automation-rule", ruleId],
+    queryFn: async () => {
+      const res = await api.get(`/api/automation/rules/${ruleId}`);
+      return res.data?.data || null;
+    },
+    enabled: !!ruleId,
+    staleTime: 15_000,
+    retry: 1,
+  });
+}
+
+export function useCreateRule() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (ruleData) => {
+      const res = await api.post("/api/automation/rules", ruleData);
+      return res.data?.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["automation-rules"] });
+      toast.success("Automation rule created!");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to create rule.");
+    },
+  });
+}
+
+export function useUpdateRule() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, ...updates }) => {
+      const res = await api.patch(`/api/automation/rules/${id}`, updates);
+      return res.data?.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["automation-rules"] });
+      toast.success("Rule updated.");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to update rule.");
+    },
+  });
+}
+
+export function useDeleteRule() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (ruleId) => {
+      await api.delete(`/api/automation/rules/${ruleId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["automation-rules"] });
+      toast.success("Rule deleted.");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to delete rule.");
+    },
+  });
+}
+
+export function useToggleRule() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (ruleId) => {
+      const res = await api.post(`/api/automation/rules/${ruleId}/toggle`);
+      return res.data?.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["automation-rules"] });
+      toast.success(data?.is_active ? "Rule activated" : "Rule paused");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to toggle rule.");
+    },
+  });
+}
+
+export function useAutomationLogs(params = {}) {
+  return useQuery({
+    queryKey: ["automation-logs", params],
+    queryFn: async () => {
+      const res = await api.get("/api/automation/logs", { params });
+      return res.data || { data: [], total: 0 };
+    },
+    staleTime: 15_000,
+    retry: 1,
+  });
+}
+
+export function useAutomationStats() {
+  return useQuery({
+    queryKey: ["automation-stats"],
+    queryFn: async () => {
+      const res = await api.get("/api/automation/stats");
+      return res.data?.data || {};
+    },
+    staleTime: 30_000,
+    retry: 1,
+  });
+}
+
+// =============================================================================
 // Billing (Razorpay)
 // =============================================================================
 
@@ -355,3 +709,4 @@ export function useSendMessage() {
     },
   });
 }
+

@@ -10,7 +10,35 @@ import { AppError } from "../../middleware/errorHandler.js";
 import { logger } from "../../lib/logger.js";
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
-const DEFAULT_MODEL = "openai/gpt-4o-mini";
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const DEFAULT_OPENROUTER_MODEL = "openai/gpt-4o-mini";
+const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
+
+function resolveProviderConfig() {
+  const openaiApiKey = process.env.OPENAI_API_KEY;
+  if (openaiApiKey) {
+    return {
+      name: "openai",
+      apiUrl: OPENAI_API_URL,
+      apiKey: openaiApiKey,
+      defaultModel: DEFAULT_OPENAI_MODEL,
+      normalizeModel: (model) => model.replace(/^openai\//, "") || DEFAULT_OPENAI_MODEL,
+    };
+  }
+
+  const openrouterApiKey = process.env.OPENROUTER_API_KEY;
+  if (openrouterApiKey) {
+    return {
+      name: "openrouter",
+      apiUrl: OPENROUTER_API_URL,
+      apiKey: openrouterApiKey,
+      defaultModel: DEFAULT_OPENROUTER_MODEL,
+      normalizeModel: (model) => model || DEFAULT_OPENROUTER_MODEL,
+    };
+  }
+
+  return null;
+}
 
 /**
  * Calls the OpenRouter API with the given messages array.
@@ -24,20 +52,20 @@ const DEFAULT_MODEL = "openai/gpt-4o-mini";
  * @returns {Promise<string>} The AI reply text
  */
 export async function callLLM(messages, options = {}) {
+  const provider = resolveProviderConfig();
+  if (!provider) {
+    throw new AppError("AI API key not configured. Set OPENAI_API_KEY or OPENROUTER_API_KEY.", 500);
+  }
+
   const {
-    model = DEFAULT_MODEL,
+    model = provider.defaultModel,
     temperature = 0.4,
     maxTokens = 1024,
     jsonMode = false,
   } = options;
 
-  const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-  if (!OPENROUTER_API_KEY) {
-    throw new AppError("OpenRouter API key not configured.", 500);
-  }
-
   const body = {
-    model,
+    model: provider.normalizeModel(model),
     messages,
     max_tokens: maxTokens,
     temperature,
@@ -49,22 +77,25 @@ export async function callLLM(messages, options = {}) {
 
   let response;
   try {
-    response = await fetch(OPENROUTER_API_URL, {
+    response = await fetch(provider.apiUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+        Authorization: `Bearer ${provider.apiKey}`,
       },
       body: JSON.stringify(body),
     });
   } catch (networkError) {
-    logger.error({ error: networkError.message }, "[OpenRouter] Network error");
+    logger.error({ provider: provider.name, error: networkError.message }, "[LLM] Network error");
     throw new AppError("Could not reach the AI service.", 502);
   }
 
   if (!response.ok) {
     const errorBody = await response.text().catch(() => "(unreadable)");
-    logger.error({ status: response.status, errorBody }, "[OpenRouter] Upstream API error");
+    logger.error(
+      { provider: provider.name, status: response.status, errorBody },
+      "[LLM] Upstream API error"
+    );
 
     if (response.status === 429) {
       throw new AppError("AI service is busy. Please try again.", 429);

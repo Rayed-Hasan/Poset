@@ -24,6 +24,10 @@ import dashboardRoutes from "./routes/dashboard.js";
 import conversationRoutes from "./routes/conversations.js";
 import leadRoutes from "./routes/leads.js";
 import billingRoutes from "./routes/billing.js";
+import automationRoutes from "./routes/automation.js";
+import widgetRoutes from "./routes/widget.js";
+import publicRoutes from "./routes/public.js";
+
 
 // =============================================================================
 // App Initialization
@@ -56,6 +60,13 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // [Webhook raw body parsing is now handled within the webhook router]
+
+// --- Static Files ---
+import path from "path";
+import { fileURLToPath } from "url";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+app.use(express.static(path.join(__dirname, "public")));
 
 // --- Body parsing ---
 // Capture rawBody globally for webhook signature verification
@@ -98,6 +109,12 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/conversations", conversationRoutes);
 app.use("/api/leads", leadRoutes);
 app.use("/api/billing", billingRoutes);
+app.use("/api/automation", automationRoutes);
+
+// Public API
+app.use("/api/widget", widgetRoutes);
+app.use("/api/v1", publicRoutes);
+
 
 // =============================================================================
 // Error Handling (must be AFTER all routes)

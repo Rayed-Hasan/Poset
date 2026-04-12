@@ -15,7 +15,8 @@ import { logger } from "./lib/logger.js";
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseAnonKey = process.env.SUPABASE_KEY;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY;
+const supabaseServiceKey =
+  process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {
   logger.error("❌ FATAL: SUPABASE_URL and SUPABASE_KEY are required.");
@@ -40,6 +41,6 @@ export const supabaseAdmin = createClient(
 
 if (!supabaseServiceKey) {
   logger.warn(
-    "SUPABASE_SERVICE_KEY not set — admin client using anon key (RLS will apply to server queries)"
+    "SUPABASE_SERVICE_KEY/SUPABASE_SERVICE_ROLE_KEY not set — admin client using anon key (RLS will apply to server queries)"
   );
 }

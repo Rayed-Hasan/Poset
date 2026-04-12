@@ -27,7 +27,7 @@ export default function CreateWorkspace() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
-  const { setWorkspace, loadWorkspaces } = useAuthStore();
+  const { setWorkspace, loadWorkspaces, provisionLocalWorkspace } = useAuthStore();
 
   const handleNext = async () => {
     if (step < 3) {
@@ -73,6 +73,17 @@ export default function CreateWorkspace() {
         navigate('/dashboard');
       } catch (err) {
         console.error('[Onboarding] Error:', err);
+
+        const status = err?.response?.status;
+        const shouldFallbackToLocal = !err?.response || [401, 403, 404, 500, 502, 503].includes(status);
+
+        if (shouldFallbackToLocal) {
+          const wsName = formData.name.trim() || 'My Workspace';
+          provisionLocalWorkspace(wsName, { onlyIfMissing: false });
+          navigate('/dashboard');
+          return;
+        }
+
         setError(err.response?.data?.error || 'Failed to create workspace.');
       } finally {
         setIsSubmitting(false);
