@@ -1,464 +1,248 @@
-/**
- * Velora App - Public Web Ingestion Node
- * Deploy this script on external websites to render the chat widget.
- *
- * Usage:
- * <script src="https://api.velora.app/widget.js" data-velora-id="YOUR_BOT_ID"></script>
- */
+/* eslint-disable no-var, no-undef */
+/* =============================================================================
+ * Velora Web Chat Widget
+ * Version 2.0.0
+ * Usage: <script src="https://your-domain.com/widget.js" data-bot-key="YOUR_KEY"></script>
+ * ============================================================================= */
+(function (window, document) {
+  "use strict";
 
-(function () {
-  // 1. Core Configuration & Setup
-  const scriptTag = document.currentScript || document.querySelector('script[src*="widget.js"]');
-  if (!scriptTag) {
-    console.error('[Velora] Script tag not found. Cannot initialize widget.');
+  // --- Config ---
+  var script = document.currentScript || (function () {
+    var scripts = document.getElementsByTagName("script");
+    return scripts[scripts.length - 1];
+  })();
+
+  var BOT_API_KEY = script.getAttribute("data-bot-key");
+  var API_BASE = script.getAttribute("data-api-url") || (script.src.replace("/widget.js", ""));
+  var WIDGET_COLOR = script.getAttribute("data-color") || "#0A0A0A";
+  var GREETING = script.getAttribute("data-greeting") || "Hello! How can I help you today?";
+
+  if (!BOT_API_KEY) {
+    if (window.console && window.console.warn) {
+      window.console.warn("[Velora Widget] Missing data-bot-key attribute. Widget will not load.");
+    }
     return;
   }
 
-  const botId = scriptTag.getAttribute('data-velora-id');
-  if (!botId) {
-    console.error('[Velora] data-velora-id attribute is missing. Cannot initialize widget.');
-    return;
+  // --- Visitor ID persistence ---
+  var VISITOR_KEY = "velora_visitor_" + BOT_API_KEY.slice(0, 8);
+  var visitorId = localStorage.getItem(VISITOR_KEY) || null;
+
+  function getOrCreateVisitorId() {
+    if (!visitorId) {
+      visitorId = "v_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem(VISITOR_KEY, visitorId);
+    }
+    return visitorId;
   }
 
-  // Use the host of the script tag to determine the API base URL
-  const scriptUrl = new URL(scriptTag.src);
-  const API_BASE = scriptUrl.origin;
-  
-  // State
-  let visitorId = localStorage.getItem('velora_vid');
-  if (!visitorId) {
-    visitorId = 'v_' + Math.random().toString(36).substring(2, 11) + Date.now();
-    localStorage.setItem('velora_vid', visitorId);
-  }
-  
-  let conversationId = localStorage.getItem(`velora_cid_${botId}`);
-  let botConfig = null;
-  let isOpen = false;
+  // --- Conversation history ---
+  var conversationHistory = [];
 
-  // 2. Inject CSS
-  const styles = `
-    #velora-widget-container {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      z-index: 999999;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    
-    #velora-launcher {
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      background: #111111;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s;
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-    
-    #velora-launcher:hover {
-      transform: scale(1.05);
-      box-shadow: 0 12px 28px rgba(0,0,0,0.2);
-    }
-
-    #velora-launcher svg {
-      width: 28px;
-      height: 28px;
-      transition: transform 0.3s;
-    }
-
-    #velora-window {
-      position: absolute;
-      bottom: 80px;
-      right: 0;
-      width: 380px;
-      height: 600px;
-      max-height: calc(100vh - 120px);
-      background: #FAFAFA;
-      border-radius: 20px;
-      box-shadow: 0 12px 48px rgba(0,0,0,0.12);
-      border: 1px solid rgba(0,0,0,0.08);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(20px) scale(0.95);
-      transform-origin: bottom right;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    #velora-window.v-open {
-      opacity: 1;
-      pointer-events: all;
-      transform: translateY(0) scale(1);
-    }
-
-    .v-header {
-      background: #ffffff;
-      padding: 16px 20px;
-      border-bottom: 1px solid rgba(0,0,0,0.06);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-shrink: 0;
-    }
-
-    .v-avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: #111111;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 18px;
-    }
-
-    .v-header-info {
-      flex: 1;
-    }
-
-    .v-bot-name {
-      font-size: 15px;
-      font-weight: 700;
-      color: #111111;
-      margin: 0 0 2px 0;
-    }
-
-    .v-bot-status {
-      font-size: 12px;
-      color: #737373;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin: 0;
-    }
-
-    .v-status-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #10B981;
-    }
-
-    .v-chat-area {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .v-message {
-      display: flex;
-      flex-direction: column;
-      max-width: 85%;
-      animation: v-msg-in 0.3s ease-out forwards;
-    }
-
-    @keyframes v-msg-in {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .v-message.v-bot {
-      align-self: flex-start;
-    }
-
-    .v-message.v-user {
-      align-self: flex-end;
-    }
-
-    .v-bubble {
-      padding: 12px 16px;
-      font-size: 14px;
-      line-height: 1.5;
-      font-weight: 500;
-    }
-
-    .v-bot .v-bubble {
-      background: #ffffff;
-      color: #111111;
-      border: 1px solid rgba(0,0,0,0.06);
-      border-radius: 16px 16px 16px 4px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
-    }
-
-    .v-user .v-bubble {
-      background: #111111;
-      color: #ffffff;
-      border-radius: 16px 16px 4px 16px;
-    }
-
-    .v-input-area {
-      padding: 16px;
-      background: #ffffff;
-      border-top: 1px solid rgba(0,0,0,0.06);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .v-input {
-      flex: 1;
-      border: none;
-      background: #F5F5F5;
-      padding: 12px 16px;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 500;
-      color: #111111;
-      outline: none;
-      transition: background 0.2s;
-    }
-
-    .v-input:focus {
-      background: #EAEAEA;
-    }
-
-    .v-send-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: #111111;
-      color: white;
-      border: none;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.2s;
-    }
-
-    .v-send-btn:hover {
-      transform: scale(1.05);
-    }
-      
-    .v-send-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .v-typing {
-      display: flex;
-      gap: 4px;
-      padding: 14px 16px;
-      align-items: center;
-    }
-
-    .v-typing-dot {
-      width: 6px;
-      height: 6px;
-      background: #A3A3A3;
-      border-radius: 50%;
-      animation: v-bounce 1.4s infinite ease-in-out both;
-    }
-
-    .v-typing-dot:nth-child(1) { animation-delay: -0.32s; }
-    .v-typing-dot:nth-child(2) { animation-delay: -0.16s; }
-
-    @keyframes v-bounce {
-      0%, 80%, 100% { transform: scale(0); }
-      40% { transform: scale(1); }
-    }
-      
-    @media (max-width: 480px) {
-      #velora-window {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        width: 100%;
-        height: 100%;
-        max-height: none;
-        border-radius: 0;
-      }
-    }
-  `;
-
-  const styleEl = document.createElement('style');
-  styleEl.innerHTML = styles;
-  document.head.appendChild(styleEl);
-
-  // 3. Render DOM
-  const container = document.createElement('div');
-  container.id = 'velora-widget-container';
-
-  const windowEl = document.createElement('div');
-  windowEl.id = 'velora-window';
-  windowEl.innerHTML = `
-    <div class="v-header">
-      <div class="v-avatar" id="v-bot-avatar">🤖</div>
-      <div class="v-header-info">
-        <h3 class="v-bot-name" id="v-bot-name-text">AI Agent</h3>
-        <p class="v-bot-status"><span class="v-status-dot"></span> Replies instantly</p>
-      </div>
-    </div>
-    <div class="v-chat-area" id="v-chat-area"></div>
-    <div class="v-input-area">
-      <input type="text" class="v-input" id="v-input" placeholder="Type your message..." />
-      <button class="v-send-btn" id="v-send-btn" disabled>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-      </button>
-    </div>
-  `;
-
-  const launcherEl = document.createElement('div');
-  launcherEl.id = 'velora-launcher';
-  launcherEl.innerHTML = `
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-    </svg>
-  `;
-
-  container.appendChild(windowEl);
-  container.appendChild(launcherEl);
-  document.body.appendChild(container);
-
-  // Elements
-  const chatArea = document.getElementById('v-chat-area');
-  const inputEl = document.getElementById('v-input');
-  const sendBtn = document.getElementById('v-send-btn');
-  const nameEl = document.getElementById('v-bot-name-text');
-  const avatarEl = document.getElementById('v-bot-avatar');
-
-  // 4. Logic & Handlers
-  function toggleWidget() {
-    isOpen = !isOpen;
-    if (isOpen) {
-      windowEl.classList.add('v-open');
-      launcherEl.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
-      inputEl.focus();
-    } else {
-      windowEl.classList.remove('v-open');
-      launcherEl.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`;
-    }
+  // --- API call ---
+  function sendMessage(message, onDone, onError) {
+    fetch(API_BASE + "/api/widget/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-bot-api-key": BOT_API_KEY,
+      },
+      body: JSON.stringify({
+        message: message,
+        visitor_id: getOrCreateVisitorId(),
+        conversation_history: conversationHistory.slice(-10),
+      }),
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error("API error " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        var reply = data.data && data.data.reply ? data.data.reply : "I'm sorry, I couldn't process that.";
+        onDone(reply);
+      })
+      .catch(function () {
+        onError("Something went wrong. Please try again.");
+      });
   }
 
-  function appendMessage(text, sender) {
-    const msgEl = document.createElement('div');
-    msgEl.className = \`v-message v-\${sender}\`;
-    msgEl.innerHTML = \`<div class="v-bubble">\${text}</div>\`;
-    chatArea.appendChild(msgEl);
-    chatArea.scrollTop = chatArea.scrollHeight;
+  // --- DOM / Shadow DOM ---
+  var host = document.createElement("div");
+  host.id = "velora-widget-host";
+  host.style.cssText = "position:fixed;bottom:24px;right:24px;z-index:2147483647;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;";
+  document.body.appendChild(host);
+
+  var shadow = host.attachShadow({ mode: "open" });
+
+  var style = document.createElement("style");
+  style.textContent = [
+    "*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }",
+    "#launcher { width: 56px; height: 56px; border-radius: 50%; background: " + WIDGET_COLOR + "; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0,0,0,0.2); transition: transform 0.2s, box-shadow 0.2s; }",
+    "#launcher:hover { transform: scale(1.05); box-shadow: 0 6px 28px rgba(0,0,0,0.3); }",
+    "#launcher::before { content: ''; position: absolute; width: 56px; height: 56px; border-radius: 50%; border: 2px solid " + WIDGET_COLOR + "; animation: pulse 2.5s ease-out infinite; }",
+    "@keyframes pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.8); opacity: 0; } }",
+    "#window { position: absolute; bottom: 68px; right: 0; width: 360px; background: #FFFFFF; border-radius: 20px; box-shadow: 0 8px 40px rgba(0,0,0,0.16), 0 2px 8px rgba(0,0,0,0.08); overflow: hidden; display: none; flex-direction: column; max-height: 520px; border: 1px solid rgba(0,0,0,0.08); }",
+    "#window.open { display: flex; animation: slideUp 0.25s ease-out; }",
+    "@keyframes slideUp { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }",
+    "#header { background: " + WIDGET_COLOR + "; padding: 16px 18px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }",
+    "#header .avatar { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 16px; }",
+    "#header .info .name { font-size: 14px; font-weight: 700; color: #fff; }",
+    "#header .info .status { font-size: 11px; color: rgba(255,255,255,0.7); display: flex; align-items: center; gap: 5px; margin-top: 2px; }",
+    "#header .info .status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #4ade80; }",
+    "#messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }",
+    "#messages::-webkit-scrollbar { width: 4px; }",
+    "#messages::-webkit-scrollbar-thumb { background: #E5E5E5; border-radius: 4px; }",
+    ".msg { max-width: 82%; padding: 10px 14px; border-radius: 16px; font-size: 13.5px; line-height: 1.55; word-break: break-word; }",
+    ".msg.bot { align-self: flex-start; background: #F5F5F5; color: #0A0A0A; border-bottom-left-radius: 4px; }",
+    ".msg.user { align-self: flex-end; background: " + WIDGET_COLOR + "; color: #FFFFFF; border-bottom-right-radius: 4px; }",
+    ".typing { align-self: flex-start; background: #F5F5F5; padding: 10px 16px; border-radius: 16px; border-bottom-left-radius: 4px; display: flex; gap: 5px; align-items: center; }",
+    ".typing span { width: 6px; height: 6px; border-radius: 50%; background: #9CA3AF; animation: bounce 1.2s ease-in-out infinite; }",
+    ".typing span:nth-child(2) { animation-delay: 0.15s; }",
+    ".typing span:nth-child(3) { animation-delay: 0.3s; }",
+    "@keyframes bounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }",
+    "#input-area { border-top: 1px solid #F0F0F0; padding: 12px; display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0; }",
+    "#input { flex: 1; border: 1px solid #E5E5E5; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; font-family: inherit; resize: none; max-height: 96px; outline: none; color: #0A0A0A; transition: border-color 0.15s; line-height: 1.4; }",
+    "#input:focus { border-color: " + WIDGET_COLOR + "; }",
+    "#send { width: 38px; height: 38px; border-radius: 10px; background: " + WIDGET_COLOR + "; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: opacity 0.2s; }",
+    "#send:disabled { opacity: 0.4; cursor: not-allowed; }",
+    "#send svg { fill: #fff; }",
+    "#branding { text-align: center; padding: 8px; font-size: 10.5px; color: #9CA3AF; }",
+    "#branding a { color: #9CA3AF; text-decoration: none; }",
+    "#branding a:hover { color: #0A0A0A; }",
+    "@media (max-width: 480px) { #velora-widget-host { right: 14px !important; bottom: 14px !important; } #window { width: min(92vw, 360px); max-height: min(78vh, 520px); } }"
+  ].join("\n");
+
+  shadow.appendChild(style);
+
+  var container = document.createElement("div");
+  container.innerHTML = [
+    '<div id="window">',
+    '  <div id="header">',
+    '    <div class="avatar">&#129302;</div>',
+    '    <div class="info">',
+    '      <div class="name">AI Assistant</div>',
+    '      <div class="status">Online now</div>',
+    "    </div>",
+    "  </div>",
+    '  <div id="messages"></div>',
+    '  <div id="input-area">',
+    '    <textarea id="input" rows="1" placeholder="Type a message..." maxlength="1000"></textarea>',
+    '    <button id="send" aria-label="Send">',
+    '      <svg width="16" height="16" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>',
+    "    </button>",
+    "  </div>",
+    '  <div id="branding"><a href="https://velora.ai" target="_blank" rel="noopener">Powered by Velora</a></div>',
+    "</div>",
+    '<button id="launcher" aria-label="Open chat">',
+    '  <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>',
+    "</button>",
+  ].join("");
+  shadow.appendChild(container);
+
+  var win = shadow.getElementById("window");
+  var launcher = shadow.getElementById("launcher");
+  var messages = shadow.getElementById("messages");
+  var input = shadow.getElementById("input");
+  var send = shadow.getElementById("send");
+  var isOpen = false;
+  var isSending = false;
+
+  function addMessage(text, role) {
+    var div = document.createElement("div");
+    div.className = "msg " + role;
+    div.textContent = text;
+    messages.appendChild(div);
+    scrollToBottom();
   }
 
   function showTyping() {
-    const typingEl = document.createElement('div');
-    typingEl.id = 'v-typing';
-    typingEl.className = 'v-message v-bot';
-    typingEl.innerHTML = \`
-      <div class="v-bubble v-typing">
-        <div class="v-typing-dot"></div>
-        <div class="v-typing-dot"></div>
-        <div class="v-typing-dot"></div>
-      </div>
-    \`;
-    chatArea.appendChild(typingEl);
-    chatArea.scrollTop = chatArea.scrollHeight;
+    var div = document.createElement("div");
+    div.className = "typing";
+    div.id = "typing-indicator";
+    div.innerHTML = "<span></span><span></span><span></span>";
+    messages.appendChild(div);
+    scrollToBottom();
   }
 
   function hideTyping() {
-    const typingEl = document.getElementById('v-typing');
-    if (typingEl) typingEl.remove();
+    var t = shadow.getElementById("typing-indicator");
+    if (t && t.parentNode) {
+      t.parentNode.removeChild(t);
+    }
   }
 
-  async function sendMessage() {
-    const text = inputEl.value.trim();
-    if (!text) return;
+  function scrollToBottom() {
+    messages.scrollTop = messages.scrollHeight;
+  }
 
-    // UI Updates
-    inputEl.value = '';
-    sendBtn.disabled = true;
-    appendMessage(text, 'user');
+  function autoResizeInput() {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 96) + "px";
+  }
+
+  function openChat() {
+    isOpen = true;
+    win.classList.add("open");
+    launcher.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
+    if (messages.children.length === 0) {
+      addMessage(GREETING, "bot");
+    }
+    setTimeout(function () { input.focus(); }, 100);
+  }
+
+  function closeChat() {
+    isOpen = false;
+    win.classList.remove("open");
+    launcher.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>';
+  }
+
+  function handleSend() {
+    var text = input.value.replace(/^\s+|\s+$/g, "");
+    if (!text || isSending) return;
+
+    isSending = true;
+    send.disabled = true;
+    input.value = "";
+    input.style.height = "auto";
+
+    addMessage(text, "user");
+    conversationHistory.push({ role: "user", content: text });
+
     showTyping();
 
-    try {
-      const res = await fetch(\`\${API_BASE}/api/widget/message\`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          bot_id: botId,
-          visitor_id: visitorId,
-          message: text,
-          conversation_id: conversationId
-        })
-      });
-
-      const data = await res.json();
-      hideTyping();
-
-      if (!res.ok) {
-        if (res.status === 429) {
-          appendMessage("You're sending messages too quickly. Please slow down.", 'bot');
-        } else {
-          appendMessage("Sorry, I'm having trouble connecting right now.", 'bot');
-        }
-        return;
+    sendMessage(
+      text,
+      function (reply) {
+        hideTyping();
+        addMessage(reply, "bot");
+        conversationHistory.push({ role: "assistant", content: reply });
+        isSending = false;
+        send.disabled = false;
+      },
+      function (errMsg) {
+        hideTyping();
+        addMessage(errMsg, "bot");
+        isSending = false;
+        send.disabled = false;
       }
-
-      // Save conversation ID
-      if (data.data?.conversation_id) {
-        conversationId = data.data.conversation_id;
-        localStorage.setItem(\`velora_cid_\${botId}\`, conversationId);
-      }
-
-      appendMessage(data.data?.reply || "Done.", 'bot');
-    } catch (err) {
-      console.error(err);
-      hideTyping();
-      appendMessage("Connection error. Please try again.", 'bot');
-    } finally {
-      sendBtn.disabled = false;
-      inputEl.focus();
-    }
+    );
   }
 
-  // Bind Events
-  launcherEl.addEventListener('click', toggleWidget);
-  
-  sendBtn.addEventListener('click', sendMessage);
-  
-  inputEl.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') sendMessage();
-  });
-  
-  inputEl.addEventListener('input', () => {
-    sendBtn.disabled = inputEl.value.trim().length === 0;
+  launcher.addEventListener("click", function () {
+    if (isOpen) closeChat();
+    else openChat();
   });
 
-  // 5. Initialize Config
-  async function initWidget() {
-    try {
-      const res = await fetch(\`\${API_BASE}/api/widget/config?bot_id=\${botId}\`);
-      if (res.ok) {
-        botConfig = await res.json();
-        if (botConfig.data) {
-          if (botConfig.data.name) nameEl.textContent = botConfig.data.name;
-          if (botConfig.data.name) {
-            avatarEl.textContent = botConfig.data.name.substring(0,2).toUpperCase();
-            avatarEl.style.background = '#111111'; // can be customized from config later
-          }
-          appendMessage(botConfig.data.greeting || "Hi! How can I help you today?", 'bot');
-        }
-      }
-    } catch (err) {
-      console.error('[Velora] Failed to load config:', err);
-      // Fallback
-      appendMessage("Hi! How can I help you today?", 'bot');
+  send.addEventListener("click", handleSend);
+
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
     }
-  }
+  });
 
-  initWidget();
+  input.addEventListener("input", autoResizeInput);
 
-})();
+})(window, document);

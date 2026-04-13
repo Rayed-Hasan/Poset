@@ -13,12 +13,16 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
-export default function WidgetPreview() {
+export default function WidgetPreview({ embedSnippet }) {
   const [isOpen, setIsOpen] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
 
+   const snippet =
+      embedSnippet ||
+      '<script src="http://localhost:5000/widget.js" data-bot-key="YOUR_BOT_KEY" data-color="#0A0A0A"></script>';
+
   const copyCode = () => {
-    navigator.clipboard.writeText('<script src="https://cdn.velora.app/widget.js" data-id="YOUR_BOT_ID"></script>');
+      navigator.clipboard.writeText(snippet);
     setHasCopied(true);
     setTimeout(() => setHasCopied(false), 2000);
   };
@@ -46,11 +50,7 @@ export default function WidgetPreview() {
 
            <div className="relative group">
               <pre className="bg-main/40 border-[0.5px] border-border rounded-xl p-5 text-[12px] font-fira text-text-secondary overflow-x-auto">
-                 <code>{`<script 
-  src="https://cdn.velora.app/widget.js" 
-  data-id="v-822-09x"
-  data-theme="precision-light"
-></script>`}</code>
+                 <code>{snippet}</code>
               </pre>
               <button 
                 onClick={copyCode}

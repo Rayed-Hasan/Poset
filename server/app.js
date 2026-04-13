@@ -27,6 +27,7 @@ import billingRoutes from "./routes/billing.js";
 import automationRoutes from "./routes/automation.js";
 import widgetRoutes from "./routes/widget.js";
 import publicRoutes from "./routes/public.js";
+import healthRoutes from "./routes/health.js";
 
 
 // =============================================================================
@@ -59,7 +60,10 @@ const corsOptions = {
 };
 app.use(cors(corsOptions));
 
-// [Webhook raw body parsing is now handled within the webhook router]
+// Raw body for Razorpay webhook verification (must come BEFORE JSON parser)
+app.use("/api/billing/webhook", (req, _res, next) => {
+  next();
+});
 
 // --- Static Files ---
 import path from "path";
@@ -69,14 +73,28 @@ const __dirname = path.dirname(__filename);
 app.use(express.static(path.join(__dirname, "public")));
 
 // --- Body parsing ---
-// Capture rawBody globally for webhook signature verification
-app.use(express.json({
+// Capture rawBody globally for webhook signature verification (except Razorpay route)
+const jsonParser = express.json({
   limit: "50kb",
   verify: (req, _res, buf) => {
     req.rawBody = buf;
-  }
-}));
-app.use(express.urlencoded({ extended: true, limit: "50kb" }));
+  },
+});
+
+const urlencodedParser = express.urlencoded({ extended: true, limit: "50kb" });
+
+app.use((req, res, next) => {
+  if (req.path === "/api/billing/webhook") return next();
+  return jsonParser(req, res, next);
+});
+
+app.use((req, res, next) => {
+  if (req.path === "/api/billing/webhook") return next();
+  return urlencodedParser(req, res, next);
+});
+
+// --- Health routes (unauthed + unthrottled) ---
+app.use("/health", healthRoutes);
 
 // --- Global rate limiter ---
 app.use(apiLimiter);

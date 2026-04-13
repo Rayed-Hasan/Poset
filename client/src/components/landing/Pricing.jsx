@@ -64,20 +64,29 @@ const Pricing = () => {
   ];
 
   return (
-    <section id="pricing" className="bg-shell py-28 px-6">
-      <div className="max-w-7xl mx-auto">
+    <section id="pricing" className="bg-black/80 py-28 px-6 relative overflow-hidden">
+      {/* Background effects */}
+      <div className="pointer-events-none absolute inset-0">
+        <motion.div
+          animate={{ y: [0, -30, 0] }}
+          transition={{ duration: 10, repeat: Infinity }}
+          className="absolute top-1/3 left-1/4 h-[25rem] w-[25rem] rounded-full bg-blue-600/15 blur-3xl opacity-30"
+        />
+      </div>
+
+      <div className="max-w-7xl mx-auto relative z-10">
         <div className="text-center mb-16">
           <motion.p
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
-            className="text-text-muted font-semibold tracking-[0.16em] text-[11px] uppercase mb-4"
+            className="text-gray-400 font-semibold tracking-[0.16em] text-[11px] uppercase mb-4"
           >
             Pricing
           </motion.p>
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            className="text-[2rem] md:text-[2.8rem] font-semibold text-text-primary mb-5 tracking-[-0.02em]"
+            className="text-[2rem] md:text-[2.8rem] font-semibold text-white mb-5 tracking-[-0.02em]"
           >
             Simple pricing. No surprises.
           </motion.h2>
@@ -85,25 +94,25 @@ const Pricing = () => {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-text-secondary text-[16px] max-w-2xl mx-auto mb-10 leading-[1.8]"
+            className="text-gray-300 text-[16px] max-w-2xl mx-auto mb-10 leading-[1.8]"
           >
             No free tier. You get a real 14-day full trial so you can evaluate the actual product.
           </motion.p>
 
           <div className="flex items-center justify-center gap-4 mb-16">
-            <span className={`text-sm font-semibold ${!isAnnual ? 'text-text-primary' : 'text-text-muted'}`}>Monthly</span>
-            <button 
+            <span className={`text-sm font-semibold ${!isAnnual ? 'text-white' : 'text-gray-400'}`}>Monthly</span>
+            <button
               onClick={() => setIsAnnual(!isAnnual)}
-              className="w-14 h-7 rounded-full border border-border bg-white/80 p-1 relative transition-colors backdrop-blur-xl"
+              className="w-14 h-7 rounded-full border border-white/20 bg-white/10 p-1 relative transition-all backdrop-blur-xl hover:bg-white/15"
             >
-              <motion.div 
-                className="w-5 h-5 rounded-full bg-text-primary"
+              <motion.div
+                className="w-5 h-5 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500"
                 animate={{ x: isAnnual ? 28 : 0 }}
                 transition={{ type: 'spring', stiffness: 380, damping: 28 }}
               />
             </button>
-            <span className={`text-sm font-semibold ${isAnnual ? 'text-text-primary' : 'text-text-muted'}`}>
-              Annual <span className="text-text-secondary">(2 months free)</span>
+            <span className={`text-sm font-semibold ${isAnnual ? 'text-white' : 'text-gray-400'}`}>
+              Annual <span className="text-gray-400">(2 months free)</span>
             </span>
           </div>
         </div>
@@ -116,22 +125,22 @@ const Pricing = () => {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ delay: idx * 0.1 }}
               viewport={{ once: true }}
-              whileHover={{ y: -4 }}
+              whileHover={{ y: -8 }}
               className={`relative p-8 rounded-3xl border backdrop-blur-xl transition-all ${
-                plan.highlight 
-                  ? 'bg-white/85 border-text-primary shadow-[0_30px_70px_-44px_rgba(0,0,0,0.75)] md:scale-[1.03] z-10' 
-                  : 'bg-white/72 border-white/85 shadow-[0_20px_45px_-34px_rgba(10,10,10,0.45)]'
-              } flex flex-col`}
+                plan.highlight
+                  ? 'bg-gradient-to-br from-emerald-600/25 to-cyan-600/15 border-emerald-500/40 shadow-[0_30px_70px_-44px_rgba(16,185,129,0.3)] md:scale-[1.03] z-10'
+                  : 'bg-white/10 border-white/15 shadow-[0_20px_45px_-34px_rgba(0,0,0,0.8)]'
+              } flex flex-col group`}
             >
               {plan.highlight && (
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 py-1.5 rounded-full bg-text-primary text-main text-[10px] font-semibold uppercase tracking-[0.14em]">
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 py-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 text-black text-[10px] font-semibold uppercase tracking-[0.14em]">
                   Most Popular
                 </div>
               )}
 
               <div className="mb-8">
-                <h3 className="text-[1.8rem] font-semibold text-text-primary mb-2 tracking-[-0.02em]">{plan.name}</h3>
-                <p className="text-text-secondary text-[14px] leading-[1.75]">{plan.desc}</p>
+                <h3 className="text-[1.8rem] font-semibold text-white mb-2 tracking-[-0.02em]">{plan.name}</h3>
+                <p className="text-gray-400 text-[14px] leading-[1.75]">{plan.desc}</p>
               </div>
 
               <div className="mb-8">
@@ -143,22 +152,22 @@ const Pricing = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
                       transition={{ duration: 0.2 }}
-                      className="text-[2.35rem] font-semibold text-text-primary tracking-[-0.03em]"
+                      className="text-[2.35rem] font-semibold text-white tracking-[-0.03em]"
                     >
                       ₹{(isAnnual ? plan.annual : plan.monthly).toLocaleString('en-IN')}
                     </motion.span>
                   </AnimatePresence>
-                  <span className="text-text-muted text-sm font-medium mb-1.5">
+                  <span className="text-gray-400 text-sm font-medium mb-1.5">
                     {isAnnual ? '/year' : '/month'}
                   </span>
                 </div>
-                <p className="mt-2 text-[12px] text-text-muted">{plan.note}</p>
+                <p className="mt-2 text-[12px] text-gray-500">{plan.note}</p>
               </div>
 
               <button className={`w-full py-3.5 rounded-xl text-[14px] font-semibold transition-all mb-8 ${
-                plan.highlight 
-                  ? 'bg-text-primary text-main hover:opacity-90' 
-                  : 'bg-main text-text-primary border border-border hover:bg-white'
+                plan.highlight
+                  ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-black hover:shadow-[0_0_20px_rgba(16,185,129,0.4)]'
+                  : 'bg-white/12 text-white border border-white/20 hover:bg-white/20 hover:border-white/40'
               }`}>
                 {plan.cta}
               </button>
@@ -167,11 +176,11 @@ const Pricing = () => {
                 {plan.features.map((feature, fIdx) => (
                   <div key={fIdx} className="flex items-start gap-3">
                     {feature.included ? (
-                      <Check size={18} className="text-text-primary mt-0.5" />
+                      <Check size={18} className="text-emerald-400 mt-0.5 flex-shrink-0" />
                     ) : (
-                      <X size={18} className="text-text-muted mt-0.5" />
+                      <X size={18} className="text-gray-600 mt-0.5 flex-shrink-0" />
                     )}
-                    <span className={`text-sm ${feature.included ? 'text-text-secondary font-medium' : 'text-text-muted'}`}>
+                    <span className={`text-sm ${feature.included ? 'text-gray-300 font-medium' : 'text-gray-500'}`}>
                       {feature.name}
                     </span>
                   </div>
@@ -181,7 +190,7 @@ const Pricing = () => {
           ))}
         </div>
 
-        <p className="mt-12 text-center text-text-muted text-[13px] font-medium">
+        <p className="mt-12 text-center text-gray-500 text-[13px] font-medium">
           All plans include SSL, uptime SLA, and data isolation. Growth and Scale include overage billing instead of abrupt cutoffs.
         </p>
       </div>

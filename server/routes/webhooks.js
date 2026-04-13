@@ -7,10 +7,11 @@
 // - Message handling with full AI pipeline (POST)
 // =============================================================================
 
-import express, { Router } from "express";
+import { Router } from "express";
 import crypto from "crypto";
 import { supabase } from "../supabaseClient.js";
 import { AppError } from "../middleware/errorHandler.js";
+import { checkConversationLimit } from "../middleware/usageGuard.js";
 import { logger, getRequestId } from "../lib/logger.js";
 
 // WhatsApp services
@@ -77,6 +78,15 @@ router.post("/whatsapp", async (req, res, next) => {
 
     // 3. Route to workspace using phone_number_id
     const context = await routeWebhookToWorkspace(metadata.phoneNumberId);
+
+    // 3b. Enforce workspace usage limits before AI processing
+    req.workspaceId = context.workspace_id;
+    await new Promise((resolve, reject) => {
+      checkConversationLimit(req, res, (err) => {
+        if (err) return reject(err);
+        resolve();
+      });
+    });
 
     // 4. Find or create conversation + lead
     const conversation = await findOrCreateConversation(

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import Layout from './components/layout/Layout';
 import Overview from './pages/dashboard/Overview';
@@ -15,9 +15,13 @@ import Settings from './pages/dashboard/Settings';
 import Login from './pages/auth/Login';
 import Signup from './pages/auth/Signup';
 import CreateWorkspace from './pages/auth/CreateWorkspace';
+import ForgotPassword from './pages/auth/ForgotPassword';
+import ResetPassword from './pages/auth/ResetPassword';
+import AuthCallback from './pages/auth/AuthCallback';
 
 // Public Landing & Legal
 import Landing from './pages/Landing';
+import PricingPage from './pages/Pricing';
 import PrivacyPolicy from './pages/legal/PrivacyPolicy';
 import TermsOfService from './pages/legal/TermsOfService';
 
@@ -104,11 +108,15 @@ function App() {
           {/* Auth Routes — only accessible when logged out */}
           <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
           <Route path="/signup" element={<GuestRoute><Signup /></GuestRoute>} />
+          <Route path="/forgot-password" element={<GuestRoute><ForgotPassword /></GuestRoute>} />
+          <Route path="/auth/reset-password" element={<ResetPassword />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/onboarding" element={<ProtectedRoute><CreateWorkspace /></ProtectedRoute>} />
 
           {/* Redirect root to dashboard */}
           {/* Public Routes */}
           <Route path="/" element={<Landing />} />
+          <Route path="/pricing" element={<PricingPage />} />
           <Route path="/legal/privacy" element={<PrivacyPolicy />} />
           <Route path="/legal/terms" element={<TermsOfService />} />
 

@@ -15,10 +15,11 @@ import {
   Loader2
 } from 'lucide-react';
 import { KPICard, InboxRow, LeadRow } from '../../components/dashboard/DashboardWidgets';
+import OnboardingChecklist from '../../components/dashboard/OnboardingChecklist';
 
 export default function Overview() {
   const user = useAuthStore((s) => s.user);
-  const { data: stats, isLoading, isError } = useDashboardStats();
+  const { data: stats, isLoading } = useDashboardStats();
 
   const kpiData = stats?.kpis || {};
 
@@ -74,6 +75,8 @@ export default function Overview() {
           <span className="text-[11px] text-text-light font-medium ml-1">Live now</span>
         </div>
       </div>
+
+      <OnboardingChecklist />
 
       {/* KPI Row */}
       <div className="grid grid-cols-4 gap-2.5 mb-5">
@@ -203,35 +206,6 @@ export default function Overview() {
             )}
           </div>
 
-          {/* Onboarding Card */}
-          <div className="bg-white border-[0.5px] border-border rounded-[10px] overflow-hidden">
-            <div className="px-4 py-3.5 border-b-[0.5px] border-sb flex items-center justify-between">
-              <div className="text-[13px] font-semibold text-text-primary">Onboarding</div>
-              <span className="text-[11px] text-text-light font-mono">3 / 5</span>
-            </div>
-            
-            <div className="space-y-0.5">
-              {[
-                { label: 'Create your first bot', done: true, badge: '' },
-                { label: 'Upload knowledge base', done: true, badge: '' },
-                { label: 'Customize widget', done: true, badge: '' },
-                { label: 'Install on your website', done: false, badge: 'Next', badgeClass: 'text-text-primary font-semibold' },
-                { label: 'Connect WhatsApp', done: false, badge: 'Growth', badgeClass: 'text-text-light' }
-              ].map((task, idx) => (
-                <div key={idx} className="flex items-center gap-2.5 px-4 py-2.5 cursor-pointer hover:bg-main transition-colors group">
-                  <div className={`w-4 h-4 rounded-[5px] border-[1px] shrink-0 flex items-center justify-center transition-all ${task.done ? 'bg-text-primary border-text-primary shadow-sm' : 'border-border group-hover:border-text-muted'}`}>
-                    {task.done && (
-                      <svg viewBox="0 0 9 9" fill="none" className="w-[9px] h-[9px]">
-                        <path d="M1.5 4.5l2 2 4-4" stroke="#f0ede6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                    )}
-                  </div>
-                  <span className={`text-[12px] font-medium transition-all ${task.done ? 'text-text-light line-through' : 'text-text-secondary group-hover:text-text-primary'}`}>{task.label}</span>
-                  {task.badge && <span className={`ml-auto text-[10px] uppercase tracking-wider ${task.badgeClass}`}>{task.badge}</span>}
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
 

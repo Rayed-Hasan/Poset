@@ -10,20 +10,20 @@ const ProductDemo = () => {
   ];
 
   return (
-    <section className="bg-main py-28 px-6 overflow-hidden">
-      <div className="max-w-7xl mx-auto">
+    <section className="bg-[#f1eadf] py-28 px-6 overflow-hidden relative">
+      <div className="max-w-7xl mx-auto relative z-10">
         <div className="text-center mb-16">
           <motion.p
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
-            className="text-text-muted font-semibold tracking-[0.16em] text-[11px] uppercase mb-4"
+            className="text-[#756d5f] font-semibold tracking-[0.16em] text-[11px] uppercase mb-4"
           >
             The Product
           </motion.p>
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            className="text-[2rem] md:text-[2.8rem] font-semibold text-text-primary mb-5 tracking-[-0.02em]"
+            className="text-[2rem] md:text-[2.8rem] font-semibold text-[#161512] mb-5 tracking-[-0.02em]"
           >
             See it in action.
           </motion.h2>
@@ -31,9 +31,9 @@ const ProductDemo = () => {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-text-secondary text-[16px] sm:text-[17px] max-w-2xl mx-auto leading-[1.8]"
+            className="text-[#5f584d] text-[16px] sm:text-[17px] max-w-2xl mx-auto leading-[1.8]"
           >
-            Complete visibility over every conversation, AI decision, and revenue 
+            Complete visibility over every conversation, AI decision, and revenue
             outcome — in real time.
           </motion.p>
         </div>
@@ -44,21 +44,19 @@ const ProductDemo = () => {
           transition={{ duration: 0.8 }}
           className="relative max-w-6xl mx-auto"
         >
-          <div className="pointer-events-none absolute -inset-8 rounded-[36px] bg-white/80 blur-2xl" />
-
-          <div className="relative rounded-[30px] border border-white/85 bg-white/70 backdrop-blur-2xl p-3 shadow-[0_30px_80px_-42px_rgba(10,10,10,0.65)] overflow-hidden">
-            <div className="rounded-[22px] border border-border bg-main p-2">
+          <div className="relative rounded-[30px] border border-[#d4cab8] bg-[#f0e8dc] p-3 shadow-[0_30px_70px_-42px_rgba(22,21,18,0.45)] overflow-hidden">
+            <div className="rounded-[22px] border border-[#d8d0c2] bg-[#f7f2e9] p-2">
               <img
                 src="/dashboard-mockup.png"
                 alt="Velora dashboard demo"
-                className="w-full h-auto rounded-[14px]"
+                className="w-full h-auto rounded-[14px] border border-[#d8d0c2]"
                 loading="lazy"
                 width="1400"
                 height="850"
               />
             </div>
 
-            <div className="absolute left-0 right-0 top-0 h-14 bg-gradient-to-b from-white/70 to-transparent pointer-events-none" />
+            <div className="absolute left-0 right-0 top-0 h-14 bg-gradient-to-b from-black/10 to-transparent pointer-events-none" />
 
             <div className="hidden lg:block absolute inset-0">
               {callouts.map((callout, idx) => (
@@ -70,16 +68,17 @@ const ProductDemo = () => {
                   viewport={{ once: true }}
                   style={{ top: callout.top, left: callout.left }}
                   className="absolute"
+                  whileHover={{ y: -2 }}
                 >
-                  <div className="relative rounded-xl border border-white/85 bg-white/90 px-3 py-2 shadow-[0_14px_30px_-20px_rgba(0,0,0,0.5)] backdrop-blur-xl">
-                    <div className="text-[11px] font-semibold text-text-primary">{callout.label}</div>
-                    <div className="text-[10px] text-text-secondary mt-0.5">{callout.desc}</div>
+                  <div className="relative rounded-xl border border-[#d3c8b7] bg-[#fffdf8] px-3 py-2">
+                    <div className="text-[11px] font-semibold text-[#1c1914]">{callout.label}</div>
+                    <div className="text-[10px] text-[#665f53] mt-0.5">{callout.desc}</div>
                   </div>
                 </motion.div>
               ))}
             </div>
 
-            <div className="mt-5 text-center text-[12px] text-text-muted font-medium">
+            <div className="mt-5 text-center text-[12px] text-[#665f53] font-medium">
               This is what your support operations look like inside Velora.
             </div>
           </div>

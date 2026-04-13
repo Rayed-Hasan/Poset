@@ -105,7 +105,7 @@ async function checkDocumentLimit(workspaceId) {
     .eq("id", workspaceId)
     .single();
 
-  const limits = { starter: 50, growth: 200, pro: Infinity };
+  const limits = { starter: 50, growth: 200, scale: Infinity, pro: Infinity };
   const limit = limits[workspace?.plan] ?? 50;
 
   if (count >= limit) {

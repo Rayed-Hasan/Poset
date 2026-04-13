@@ -22,6 +22,7 @@ const router = Router();
 const PLAN_BOT_LIMITS = {
   starter: 1,
   growth: 3,
+  scale: Infinity,
   pro: Infinity,
 };
 

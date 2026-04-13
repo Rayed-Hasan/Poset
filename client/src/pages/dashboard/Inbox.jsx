@@ -264,7 +264,6 @@ export default function Inbox() {
                 {/* Messages Area */}
                 <MessagesArea 
                   conversationId={selectedConvo?.id}
-                  isManualTakeover={isManualTakeover}
                   isAITyping={isAITyping}
                   messagesEndRef={messagesEndRef}
                 />
@@ -337,14 +336,14 @@ export default function Inbox() {
 // =============================================================================
 // MessagesArea — Fetches and renders real messages for a conversation
 // =============================================================================
-function MessagesArea({ conversationId, isManualTakeover, isAITyping, messagesEndRef }) {
+function MessagesArea({ conversationId, isAITyping, messagesEndRef }) {
   const { data, isLoading } = useConversationMessages(conversationId);
 
   const messages = data?.messages || [];
 
   useEffect(() => {
     messagesEndRef?.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length]);
+  }, [messages.length, messagesEndRef]);
 
   return (
     <div className="flex-1 overflow-y-auto p-6 space-y-4 scrollbar-thin">

@@ -224,6 +224,23 @@ export const useAuthStore = create((set, get) => ({
     return data;
   },
 
+  // --- Google OAuth Login ---
+  loginWithGoogle: async () => {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: {
+          access_type: "offline",
+          prompt: "consent",
+        },
+      },
+    });
+
+    if (error) throw error;
+    return data;
+  },
+
   // --- Signup ---
   signup: async (email, password, fullName) => {
     const { data, error } = await supabase.auth.signUp({

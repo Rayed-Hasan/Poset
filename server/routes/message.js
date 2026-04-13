@@ -6,6 +6,7 @@
 import { Router } from "express";
 import { supabase } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace, verifyBotApiKey } from "../middleware/auth.js";
+import { checkConversationLimit } from "../middleware/usageGuard.js";
 import { validateBody } from "../middleware/validate.js";
 import { DashboardMessageSchema, WidgetMessageSchema } from "../schemas/index.js";
 import { messageLimiter } from "../middleware/rateLimit.js";
@@ -31,6 +32,7 @@ router.post(
   "/",
   verifyJWT,
   requireWorkspace,
+  checkConversationLimit,
   messageLimiter,
   validateBody(DashboardMessageSchema),
   async (req, res, next) => {
@@ -72,6 +74,7 @@ router.post(
 router.post(
   "/widget",
   verifyBotApiKey,
+  checkConversationLimit,
   messageLimiter,
   validateBody(WidgetMessageSchema),
   async (req, res, next) => {

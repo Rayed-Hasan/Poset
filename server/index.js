@@ -17,15 +17,23 @@ import { logger } from "./lib/logger.js";
 
 const {
   OPENROUTER_API_KEY,
-  OPENAI_API_KEY,
   SUPABASE_URL,
+  SUPABASE_ANON_KEY,
   SUPABASE_KEY,
+  SUPABASE_SERVICE_ROLE_KEY,
+  SUPABASE_SERVICE_KEY,
   PORT = 5000,
   NODE_ENV = "development",
 } = process.env;
 
 // Critical — app cannot function without these
-const critical = { SUPABASE_URL, SUPABASE_KEY };
+const critical = {
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY: SUPABASE_ANON_KEY || SUPABASE_KEY,
+  SUPABASE_SERVICE_ROLE_KEY: SUPABASE_SERVICE_ROLE_KEY || SUPABASE_SERVICE_KEY,
+  OPENROUTER_API_KEY,
+};
+
 for (const [key, value] of Object.entries(critical)) {
   if (!value) {
     logger.fatal({ missingKey: key }, "FATAL: Required environment variable is not set. Exiting.");
@@ -33,24 +41,17 @@ for (const [key, value] of Object.entries(critical)) {
   }
 }
 
-if (!OPENROUTER_API_KEY && !OPENAI_API_KEY) {
-  logger.fatal(
-    { missingKey: "OPENROUTER_API_KEY|OPENAI_API_KEY" },
-    "FATAL: At least one AI API key is required. Exiting."
-  );
-  process.exit(1);
-}
-
-const llmProvider = OPENAI_API_KEY ? "openai" : "openrouter";
+const llmProvider = "openrouter";
 
 // Optional — warn but don't crash
 const optional = {
-  WHATSAPP_WEBHOOK_VERIFY_TOKEN: process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN,
+  WHATSAPP_VERIFY_TOKEN: process.env.WHATSAPP_VERIFY_TOKEN,
   WHATSAPP_WEBHOOK_SECRET: process.env.WHATSAPP_WEBHOOK_SECRET,
   RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID,
   RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET,
-  SUPABASE_SERVICE_KEY:
-    process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY,
+  RESEND_API_KEY: process.env.RESEND_API_KEY,
+  UPSTASH_REDIS_URL: process.env.UPSTASH_REDIS_URL,
+  SENTRY_DSN: process.env.SENTRY_DSN,
 };
 
 for (const [key, value] of Object.entries(optional)) {
@@ -64,6 +65,16 @@ await import("./workers/knowledgeWorker.js");
 logger.info("[BullMQ] Knowledge worker booted");
 await import("./workers/actionWorker.js");
 logger.info("[BullMQ] Action worker booted");
+await import("./workers/usageResetWorker.js");
+logger.info("[BullMQ] Usage reset worker booted");
+
+try {
+  const { scheduleMonthlyUsageReset } = await import("./workers/queue.js");
+  await scheduleMonthlyUsageReset();
+  logger.info("[BullMQ] Monthly usage reset cron scheduled");
+} catch (err) {
+  logger.error({ error: err.message }, "[BullMQ] Failed to schedule monthly usage reset cron");
+}
 
 // =============================================================================
 // Start Server
@@ -75,9 +86,9 @@ const server = app.listen(PORT, () => {
       environment: NODE_ENV,
       port: Number(PORT),
       supabaseUrl: SUPABASE_URL,
-      whatsappEnabled: Boolean(optional.WHATSAPP_WEBHOOK_VERIFY_TOKEN),
+      whatsappEnabled: Boolean(optional.WHATSAPP_VERIFY_TOKEN),
       razorpayEnabled: Boolean(optional.RAZORPAY_KEY_ID),
-      adminClientEnabled: Boolean(optional.SUPABASE_SERVICE_KEY),
+      adminClientEnabled: Boolean(critical.SUPABASE_SERVICE_ROLE_KEY),
       llmProvider,
     },
     "Velora API started"

@@ -36,7 +36,6 @@ describe("billing route handlers", () => {
     vi.clearAllMocks();
     process.env.RAZORPAY_KEY_ID = "rzp_test_key";
     process.env.RAZORPAY_KEY_SECRET = "rzp_test_secret";
-    process.env.RAZORPAY_WEBHOOK_SECRET = "rzp_webhook_secret";
   });
 
   it("POST /create-order validates plan", async () => {
@@ -45,7 +44,7 @@ describe("billing route handlers", () => {
     const req = createMockRequest({
       workspaceId: "ws-1",
       user: { id: "user-1" },
-      body: { plan: "starter" },
+      body: { plan: "invalid", billing: "monthly" },
     });
     const res = createMockResponse();
     const next = createMockNext();
@@ -62,7 +61,7 @@ describe("billing route handlers", () => {
     const req = createMockRequest({
       workspaceId: "ws-1",
       user: { id: "user-1" },
-      body: { plan: "growth" },
+      body: { plan: "growth", billing: "monthly" },
     });
     const res = createMockResponse();
     const next = createMockNext();
@@ -79,7 +78,7 @@ describe("billing route handlers", () => {
 
     const createOrder = vi.fn().mockResolvedValue({
       id: "order_123",
-      amount: 299900,
+      amount: 249900,
       currency: "INR",
     });
     vi.mocked(Razorpay).mockImplementation(function RazorpayCtor() {
@@ -89,16 +88,16 @@ describe("billing route handlers", () => {
     const req = createMockRequest({
       workspaceId: "ws-1",
       user: { id: "user-1" },
-      body: { plan: "growth" },
+      body: { plan: "growth", billing: "monthly" },
     });
     const res = createMockResponse();
     const next = createMockNext();
 
     await handler(req, res, next);
 
-    expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
+        success: true,
         data: expect.objectContaining({ order_id: "order_123", currency: "INR" }),
       })
     );
@@ -115,6 +114,7 @@ describe("billing route handlers", () => {
         razorpay_payment_id: "pay_abc",
         razorpay_signature: "bad-signature",
         plan: "growth",
+        billing: "monthly",
       },
     });
     const res = createMockResponse();
@@ -149,6 +149,7 @@ describe("billing route handlers", () => {
         razorpay_payment_id: paymentId,
         razorpay_signature: signature,
         plan: "growth",
+        billing: "monthly",
       },
     });
     const res = createMockResponse();
@@ -159,7 +160,8 @@ describe("billing route handlers", () => {
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ plan: "growth", payment_id: paymentId }),
+        success: true,
+        data: expect.objectContaining({ plan: "growth", payment_id: paymentId, billing: "monthly" }),
       })
     );
   });
@@ -175,6 +177,7 @@ describe("billing route handlers", () => {
         razorpay_payment_id: "pay_abc",
         razorpay_signature: "sig",
         plan: "growth",
+        billing: "monthly",
       },
     });
     const res = createMockResponse();
@@ -205,7 +208,8 @@ describe("billing route handlers", () => {
         razorpay_order_id: orderId,
         razorpay_payment_id: paymentId,
         razorpay_signature: signature,
-        plan: "pro",
+        plan: "scale",
+        billing: "monthly",
       },
     });
     const res = createMockResponse();
@@ -219,40 +223,49 @@ describe("billing route handlers", () => {
   it("POST /webhook returns 401 on invalid webhook signature", async () => {
     const handler = getRouteHandler(router, "post", "/webhook");
 
+    const event = { event: "payment.captured", payload: {} };
+
     const req = createMockRequest({
       headers: { "x-razorpay-signature": "bad-sign" },
-      body: { event: "payment.captured", payload: {} },
+      body: Buffer.from(JSON.stringify(event)),
     });
     const res = createMockResponse();
     const next = createMockNext();
 
     await handler(req, res, next);
 
-    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.status).toHaveBeenCalledWith(400);
     expect(next).not.toHaveBeenCalled();
   });
 
   it("POST /webhook updates workspace on payment.captured", async () => {
     const handler = getRouteHandler(router, "post", "/webhook");
-    delete process.env.RAZORPAY_WEBHOOK_SECRET;
 
-    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(queryChain({ error: null }));
-
-    const req = createMockRequest({
-      headers: {},
-      body: {
-        event: "payment.captured",
-        payload: {
-          payment: {
-            entity: {
-              notes: {
-                workspace_id: "ws-1",
-                plan: "pro",
-              },
+    const event = {
+      event: "payment.captured",
+      payload: {
+        payment: {
+          entity: {
+            notes: {
+              workspace_id: "ws-1",
+              plan: "scale",
+              billing: "monthly",
             },
           },
         },
       },
+    };
+    const rawBody = Buffer.from(JSON.stringify(event));
+    const signature = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(rawBody)
+      .digest("hex");
+
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(queryChain({ error: null }));
+
+    const req = createMockRequest({
+      headers: { "x-razorpay-signature": signature },
+      body: rawBody,
     });
     const res = createMockResponse();
     const next = createMockNext();
@@ -266,9 +279,15 @@ describe("billing route handlers", () => {
 
   it("POST /webhook returns received for empty payloads", async () => {
     const handler = getRouteHandler(router, "post", "/webhook");
-    delete process.env.RAZORPAY_WEBHOOK_SECRET;
 
-    const req = createMockRequest({ headers: {}, body: { event: null, payload: null } });
+    const event = { event: null, payload: null };
+    const rawBody = Buffer.from(JSON.stringify(event));
+    const signature = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(rawBody)
+      .digest("hex");
+
+    const req = createMockRequest({ headers: { "x-razorpay-signature": signature }, body: rawBody });
     const res = createMockResponse();
     const next = createMockNext();
 
@@ -281,22 +300,28 @@ describe("billing route handlers", () => {
 
   it("POST /webhook downgrades on payment.failed", async () => {
     const handler = getRouteHandler(router, "post", "/webhook");
-    delete process.env.RAZORPAY_WEBHOOK_SECRET;
+
+    const event = {
+      event: "payment.failed",
+      payload: {
+        payment: {
+          entity: {
+            notes: { workspace_id: "ws-1" },
+          },
+        },
+      },
+    };
+    const rawBody = Buffer.from(JSON.stringify(event));
+    const signature = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(rawBody)
+      .digest("hex");
 
     vi.mocked(supabaseAdmin.from).mockReturnValueOnce(queryChain({ error: null }));
 
     const req = createMockRequest({
-      headers: {},
-      body: {
-        event: "payment.failed",
-        payload: {
-          payment: {
-            entity: {
-              notes: { workspace_id: "ws-1" },
-            },
-          },
-        },
-      },
+      headers: { "x-razorpay-signature": signature },
+      body: rawBody,
     });
     const res = createMockResponse();
     const next = createMockNext();

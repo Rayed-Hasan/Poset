@@ -174,9 +174,19 @@ router.patch(
   validateBody(UpdateWorkspaceSchema),
   async (req, res, next) => {
     try {
-      const updates = { ...req.body, updated_at: new Date().toISOString() };
+      const allowedFields = [
+        "name",
+        "settings",
+        "onboarding_completed",
+        "onboarding_steps_completed",
+      ];
 
-      const { data: workspace, error } = await supabase
+      const updates = { updated_at: new Date().toISOString() };
+      for (const field of allowedFields) {
+        if (field in req.body) updates[field] = req.body[field];
+      }
+
+      const { data: workspace, error } = await supabaseAdmin
         .from("workspaces")
         .update(updates)
         .eq("id", req.workspaceId)

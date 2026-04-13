@@ -8,6 +8,7 @@
 
 import { supabaseAdmin } from "../../supabaseClient.js";
 import { logger } from "../../lib/logger.js";
+import { sendHandoffAlertEmail } from "../email/resend.js";
 
 /**
  * Send a Slack notification using a stored workspace webhook URL.
@@ -197,7 +198,7 @@ export async function sendHandoffAlert(workspaceId, leadData) {
   try {
     const { data: workspace } = await supabaseAdmin
       .from("workspaces")
-      .select("owner_id")
+      .select("owner_id, name")
       .eq("id", workspaceId)
       .single();
 
@@ -209,22 +210,55 @@ export async function sendHandoffAlert(workspaceId, leadData) {
         .single();
 
       if (owner?.email) {
-        await sendEmailNotification({
-          to: owner.email,
-          subject: `${scoreEmoji} High-Value Lead Alert — ${leadLabel} (Score: ${score})`,
-          text: [
-            `A lead has crossed the handoff threshold on Velora.`,
-            ``,
-            `Lead: ${leadLabel}`,
-            `Score: ${score}/100`,
-            `Intent: ${intent || "N/A"}`,
-            email ? `Email: ${email}` : null,
-            phone ? `Phone: ${phone}` : null,
-            ``,
-            `Conversation ID: ${conversationId}`,
-            `Time: ${new Date().toISOString()}`,
-          ].filter(Boolean).join("\n"),
-        });
+        let leadForEmail = {
+          name,
+          email,
+          phone,
+          score,
+          status: "new",
+        };
+
+        let conversationForEmail = {
+          id: conversationId,
+          channel: "web_widget",
+        };
+
+        if (leadId) {
+          const { data: leadRecord } = await supabaseAdmin
+            .from("leads")
+            .select("name, email, phone, status, score")
+            .eq("id", leadId)
+            .eq("workspace_id", workspaceId)
+            .single();
+
+          if (leadRecord) {
+            leadForEmail = {
+              ...leadForEmail,
+              ...leadRecord,
+              score: leadRecord.score ?? score,
+            };
+          }
+        }
+
+        if (conversationId) {
+          const { data: conversationRecord } = await supabaseAdmin
+            .from("conversations")
+            .select("id, channel")
+            .eq("id", conversationId)
+            .eq("workspace_id", workspaceId)
+            .single();
+
+          if (conversationRecord) {
+            conversationForEmail = conversationRecord;
+          }
+        }
+
+        sendHandoffAlertEmail({
+          adminEmail: owner.email,
+          lead: leadForEmail,
+          conversation: conversationForEmail,
+          workspaceName: workspace.name || "Workspace",
+        }).catch(() => {});
       }
     }
   } catch (err) {

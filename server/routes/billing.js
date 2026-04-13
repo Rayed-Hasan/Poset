@@ -1,20 +1,11 @@
 // =============================================================================
-// Billing Routes — Razorpay Integration
+// Billing Routes - Razorpay Integration
 // routes/billing.js
-//
-// Flow:
-//  1. Frontend calls POST /api/billing/create-order → gets order_id
-//  2. Frontend opens Razorpay Checkout modal with that order_id
-//  3. On success, frontend calls POST /api/billing/verify with payment details
-//  4. Server verifies HMAC signature and upgrades workspace plan
-//
-// Additionally:
-//  POST /api/webhooks/razorpay handles async payment events
 // =============================================================================
 
-import { Router } from "express";
+import express, { Router } from "express";
 import crypto from "crypto";
-import { supabase, supabaseAdmin } from "../supabaseClient.js";
+import { supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace, requireRole } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import { AppError } from "../middleware/errorHandler.js";
@@ -24,11 +15,58 @@ import { logger, getRequestId } from "../lib/logger.js";
 const router = Router();
 
 // =============================================================================
-// Plan pricing (amounts in paise — INR smallest unit)
+// Plan pricing (amounts in paise - INR smallest unit)
 // =============================================================================
 const PLAN_PRICES = {
-  growth: { amount: 299900, currency: "INR", name: "Velora Growth" },      // ₹2,999
-  pro:    { amount: 999900, currency: "INR", name: "Velora Pro" },         // ₹9,999
+  starter: { amount: 99900, currency: "INR", name: "Velora Starter", monthlyINR: 999 },
+  growth: { amount: 249900, currency: "INR", name: "Velora Growth", monthlyINR: 2499 },
+  scale: { amount: 599900, currency: "INR", name: "Velora Scale", monthlyINR: 5999 },
+};
+
+// Annual prices (10 months = 2 months free)
+const ANNUAL_PLAN_PRICES = {
+  starter: { amount: 999000, currency: "INR", name: "Velora Starter Annual", annualINR: 9990 },
+  growth: { amount: 2499000, currency: "INR", name: "Velora Growth Annual", annualINR: 24990 },
+  scale: { amount: 5999000, currency: "INR", name: "Velora Scale Annual", annualINR: 59990 },
+};
+
+// Exported for usage enforcement middleware
+export const PLAN_LIMITS = {
+  starter: {
+    conversations_per_month: 1000,
+    bots: 1,
+    kb_documents: 25,
+    team_members: 2,
+    whatsapp_numbers: 1,
+    workflows: 0,
+    api_access: false,
+    white_label: false,
+    overage_allowed: false,
+  },
+  growth: {
+    conversations_per_month: 5000,
+    bots: 3,
+    kb_documents: null,
+    team_members: 5,
+    whatsapp_numbers: 3,
+    workflows: 5,
+    api_access: false,
+    white_label: false,
+    overage_allowed: true,
+    overage_rate_per_100: 3,
+  },
+  scale: {
+    conversations_per_month: 20000,
+    bots: null,
+    kb_documents: null,
+    team_members: 15,
+    whatsapp_numbers: null,
+    workflows: null,
+    api_access: true,
+    white_label: true,
+    overage_allowed: true,
+    overage_rate_per_100: 2,
+  },
 };
 
 // =============================================================================
@@ -36,22 +74,29 @@ const PLAN_PRICES = {
 // =============================================================================
 
 const CreateOrderSchema = z.object({
-  plan: z.enum(["growth", "pro"]),
+  plan: z.enum(["starter", "growth", "scale"]),
+  billing: z.enum(["monthly", "annual"]).default("monthly"),
 });
 
 const VerifyPaymentSchema = z.object({
   razorpay_order_id: z.string().min(1),
   razorpay_payment_id: z.string().min(1),
   razorpay_signature: z.string().min(1),
-  plan: z.enum(["growth", "pro"]),
+  plan: z.enum(["starter", "growth", "scale"]),
+  billing: z.enum(["monthly", "annual"]).default("monthly"),
 });
 
 // =============================================================================
 // Razorpay client initialization
 // =============================================================================
+
 let razorpayInstance = null;
 
-// Lazy init to avoid crash on startup if keys aren't set
+/**
+ * Initialize and memoize Razorpay client.
+ *
+ * @returns {Promise<any>}
+ */
 async function initRazorpay() {
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -72,9 +117,22 @@ async function initRazorpay() {
   return razorpayInstance;
 }
 
+/**
+ * Calculate plan expiry date from billing cycle.
+ *
+ * @param {"monthly"|"annual"} billing
+ * @returns {Date}
+ */
+function getPlanExpiryDate(billing) {
+  return billing === "annual"
+    ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+}
+
 // =============================================================================
-// POST /api/billing/create-order — Create Razorpay Order
+// POST /api/billing/create-order
 // =============================================================================
+
 router.post(
   "/create-order",
   verifyJWT,
@@ -83,44 +141,61 @@ router.post(
   validateBody(CreateOrderSchema),
   async (req, res, next) => {
     try {
-      const { plan } = req.body;
-      const planConfig = PLAN_PRICES[plan];
+      const { plan, billing } = req.body;
+      const priceMap = billing === "annual" ? ANNUAL_PLAN_PRICES : PLAN_PRICES;
+      const planConfig = priceMap[plan];
 
       if (!planConfig) {
-        throw new AppError("Invalid plan selected.", 400, "INVALID_PLAN");
+        throw new AppError(`Invalid plan: ${plan}`, 400, "INVALID_PLAN");
       }
 
-      const razorpay = await initRazorpay();
+      const rzp = await initRazorpay();
 
-      const order = await razorpay.orders.create({
+      const order = await rzp.orders.create({
         amount: planConfig.amount,
         currency: planConfig.currency,
-        receipt: `ws_${req.workspaceId}_${Date.now()}`,
+        receipt: `velora_${req.workspaceId.slice(0, 8)}_${Date.now()}`,
         notes: {
           workspace_id: req.workspaceId,
           plan,
-          user_id: req.user.id,
+          billing,
         },
       });
 
-      return res.status(200).json({
+      logger.info(
+        {
+          requestId: getRequestId(req),
+          workspaceId: req.workspaceId,
+          plan,
+          billing,
+          orderId: order.id,
+          amount: planConfig.amount,
+        },
+        "[billing] Razorpay order created"
+      );
+
+      res.json({
+        success: true,
         data: {
           order_id: order.id,
-          amount: order.amount,
-          currency: order.currency,
+          amount: planConfig.amount,
+          currency: planConfig.currency,
           key_id: process.env.RAZORPAY_KEY_ID,
           plan_name: planConfig.name,
         },
       });
     } catch (err) {
-      next(err);
+      if (err instanceof AppError) return next(err);
+      logger.error({ error: err.message }, "[billing] create-order failed");
+      next(new AppError("Failed to create payment order", 500));
     }
   }
 );
 
 // =============================================================================
-// POST /api/billing/verify — Verify Razorpay Payment Signature
+// POST /api/billing/verify
 // =============================================================================
+
 router.post(
   "/verify",
   verifyJWT,
@@ -129,32 +204,47 @@ router.post(
   validateBody(VerifyPaymentSchema),
   async (req, res, next) => {
     try {
-      const { razorpay_order_id, razorpay_payment_id, razorpay_signature, plan } = req.body;
+      const {
+        razorpay_order_id,
+        razorpay_payment_id,
+        razorpay_signature,
+        plan,
+        billing,
+      } = req.body;
 
       const keySecret = process.env.RAZORPAY_KEY_SECRET;
       if (!keySecret) {
         throw new AppError("Billing not configured.", 503, "BILLING_NOT_CONFIGURED");
       }
 
-      // Verify HMAC signature
       const generatedSignature = crypto
         .createHmac("sha256", keySecret)
         .update(`${razorpay_order_id}|${razorpay_payment_id}`)
         .digest("hex");
 
       if (generatedSignature !== razorpay_signature) {
-        logger.warn({
-          requestId: getRequestId(req),
-          orderId: razorpay_order_id,
-        }, "[billing/verify] Invalid signature detected");
-        throw new AppError("Payment verification failed — invalid signature.", 400, "INVALID_SIGNATURE");
+        logger.warn(
+          {
+            requestId: getRequestId(req),
+            orderId: razorpay_order_id,
+          },
+          "[billing/verify] Invalid signature detected"
+        );
+        throw new AppError(
+          "Payment verification failed - invalid signature.",
+          400,
+          "INVALID_SIGNATURE"
+        );
       }
 
-      // Signature is valid — upgrade workspace plan
+      const expiresAt = getPlanExpiryDate(billing);
+
       const { data: workspace, error } = await supabaseAdmin
         .from("workspaces")
         .update({
           plan,
+          plan_expires_at: expiresAt.toISOString(),
+          is_usage_locked: false,
           razorpay_customer_id: razorpay_payment_id,
           razorpay_subscription_id: razorpay_order_id,
           updated_at: new Date().toISOString(),
@@ -164,24 +254,33 @@ router.post(
         .single();
 
       if (error) {
-        logger.error({
-          requestId: getRequestId(req),
-          workspaceId: req.workspaceId,
-          error: error.message
-        }, "[billing/verify] Workspace update error");
+        logger.error(
+          {
+            requestId: getRequestId(req),
+            workspaceId: req.workspaceId,
+            error: error.message,
+          },
+          "[billing/verify] Workspace update error"
+        );
         throw new AppError("Failed to update workspace plan.", 500);
       }
 
-      logger.info({
-        requestId: getRequestId(req),
-        workspaceId: req.workspaceId,
-        plan,
-        paymentId: razorpay_payment_id
-      }, `[billing] Workspace upgraded successfully`);
+      logger.info(
+        {
+          requestId: getRequestId(req),
+          workspaceId: req.workspaceId,
+          plan,
+          billing,
+          paymentId: razorpay_payment_id,
+        },
+        "[billing] Workspace upgraded successfully"
+      );
 
       return res.status(200).json({
+        success: true,
         data: {
           plan: workspace.plan,
+          billing,
           payment_id: razorpay_payment_id,
           message: `Successfully upgraded to ${plan} plan.`,
         },
@@ -193,103 +292,107 @@ router.post(
 );
 
 // =============================================================================
-// POST /api/webhooks/razorpay — Razorpay Webhook Handler
+// POST /api/billing/webhook — Razorpay async event handler
 // =============================================================================
-router.post("/webhook", async (req, res, next) => {
-  try {
-    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
 
-    if (webhookSecret) {
-      // Verify webhook signature
+router.post(
+  "/webhook",
+  express.raw({ type: "application/json" }),
+  async (req, res) => {
+    try {
       const signature = req.headers["x-razorpay-signature"];
-      const bodyString =
-        typeof req.body === "string"
-          ? req.body
-          : JSON.stringify(req.body);
+      const secret = process.env.RAZORPAY_KEY_SECRET;
 
-      const expectedSignature = crypto
-        .createHmac("sha256", webhookSecret)
-        .update(bodyString)
+      if (!signature || !secret || typeof signature !== "string") {
+        logger.warn("[billing/webhook] Missing signature or secret");
+        return res.status(400).json({ error: "Missing signature" });
+      }
+
+      const expectedSig = crypto
+        .createHmac("sha256", secret)
+        .update(req.body)
         .digest("hex");
 
-      if (signature !== expectedSignature) {
-        logger.warn({
-          requestId: "razorpay_webhook",
-          signature
-        }, "[webhook/razorpay] Invalid webhook signature");
-        return res.status(401).json({ error: "Invalid webhook signature." });
+      const sigBuffer = Buffer.from(signature);
+      const expectedBuffer = Buffer.from(expectedSig);
+
+      if (
+        sigBuffer.length !== expectedBuffer.length ||
+        !crypto.timingSafeEqual(sigBuffer, expectedBuffer)
+      ) {
+        logger.warn("[billing/webhook] Invalid Razorpay signature");
+        return res.status(400).json({ error: "Invalid signature" });
       }
-    }
 
-    const event = req.body?.event;
-    const payload = req.body?.payload;
+      const event = JSON.parse(req.body.toString());
+      logger.info(
+        {
+          event: event.event,
+          entity: event.payload?.payment?.entity?.id,
+        },
+        "[billing/webhook] Event received"
+      );
 
-    if (!event || !payload) {
-      return res.status(200).json({ received: true });
-    }
+      switch (event.event) {
+        case "payment.captured": {
+          const payment = event.payload.payment.entity;
+          const { workspace_id, plan, billing } = payment.notes || {};
 
-    logger.info({
-      requestId: "razorpay_webhook",
-      event,
-    }, `[webhook/razorpay] Processing event: ${event}`);
+          if (workspace_id && plan) {
+            const expiresAt = getPlanExpiryDate(billing === "annual" ? "annual" : "monthly");
 
-    switch (event) {
-      case "payment.captured": {
-        const notes = payload.payment?.entity?.notes;
-        if (notes?.workspace_id && notes?.plan) {
-          await supabaseAdmin
-            .from("workspaces")
-            .update({
-              plan: notes.plan,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", notes.workspace_id);
+            const { error } = await supabaseAdmin
+              .from("workspaces")
+              .update({
+                plan,
+                plan_expires_at: expiresAt.toISOString(),
+                is_usage_locked: false,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", workspace_id);
 
-          logger.info({
-            requestId: "razorpay_webhook",
-            workspaceId: notes.workspace_id,
-            plan: notes.plan
-          }, `[webhook/razorpay] Workspace plan updated via webhook`);
+            if (error) {
+              logger.error(
+                {
+                  error: error.message,
+                  workspace_id,
+                  plan,
+                },
+                "[billing/webhook] Failed to update workspace plan"
+              );
+            } else {
+              logger.info(
+                {
+                  workspace_id,
+                  plan,
+                  billing,
+                },
+                "[billing/webhook] Plan upgraded successfully"
+              );
+            }
+          }
+          break;
         }
-        break;
-      }
 
-      case "subscription.cancelled":
-      case "payment.failed": {
-        const notes = payload.payment?.entity?.notes || payload.subscription?.entity?.notes;
-        if (notes?.workspace_id) {
-          await supabaseAdmin
-            .from("workspaces")
-            .update({
-              plan: "starter",
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", notes.workspace_id);
-
-          logger.info({
-            requestId: "razorpay_webhook",
-            workspaceId: notes.workspace_id
-          }, `[webhook/razorpay] Workspace downgraded to starter via webhook`);
+        case "payment.failed": {
+          const payment = event.payload.payment.entity;
+          const { workspace_id } = payment.notes || {};
+          if (workspace_id) {
+            logger.warn({ workspace_id }, "[billing/webhook] Payment failed for workspace");
+          }
+          break;
         }
-        break;
+
+        default:
+          logger.info({ event: event.event }, "[billing/webhook] Unhandled event type - ignoring");
       }
 
-      default:
-        logger.info({
-          requestId: "razorpay_webhook",
-          event
-        }, `[webhook/razorpay] Unhandled event type`);
+      res.status(200).json({ received: true });
+    } catch (err) {
+      logger.error({ error: err.message }, "[billing/webhook] Webhook processing error");
+      res.status(200).json({ received: true });
     }
-
-    return res.status(200).json({ received: true });
-  } catch (err) {
-    logger.error({
-      requestId: "razorpay_webhook",
-      error: err.message,
-      stack: err.stack
-    }, "[webhook/razorpay] Error processing webhook");
-    return res.status(200).json({ received: true }); // Always 200 to prevent retries
   }
-});
+);
 
 export default router;

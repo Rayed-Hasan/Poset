@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '../../store/authStore';
+import toast from 'react-hot-toast';
 import { 
   Mail, 
   Lock, 
@@ -19,7 +20,7 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const login = useAuthStore((s) => s.login);
-  const workspaces = useAuthStore((s) => s.workspaces);
+  const loginWithGoogle = useAuthStore((s) => s.loginWithGoogle);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -151,7 +152,7 @@ export default function Login() {
               <div className="space-y-1.5">
                 <div className="flex justify-between items-end mb-0.5">
                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Password</label>
-                   <Link to="#" className="text-[11px] font-bold text-text-muted hover:text-text-primary transition-colors">Forgot password?</Link>
+                   <Link to="/forgot-password" className="text-[11px] font-bold text-text-muted hover:text-text-primary transition-colors">Forgot password?</Link>
                 </div>
                 <div className="relative group">
                   <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-light group-focus-within:text-text-primary transition-colors" />
@@ -200,6 +201,15 @@ export default function Login() {
            <motion.button 
              whileHover={{ scale: 1.01, backgroundColor: '#f9fafb' }}
              whileTap={{ scale: 0.99 }}
+             type="button"
+             onClick={async () => {
+               try {
+                 await loginWithGoogle();
+               } catch {
+                 toast.error('Google sign-in failed. Please try again.');
+               }
+             }}
+             disabled={isLoading}
              className="w-full py-3 bg-white border-[0.5px] border-border text-text-primary text-[14px] font-bold rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm"
            >
               <Globe size={18} className="text-text-primary" />

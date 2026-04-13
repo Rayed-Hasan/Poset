@@ -2,10 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { VeloraLogo } from '../VeloraLogo';
 
 const Nav = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const navLinks = [
+    { label: 'Features', href: '#features' },
+    { label: 'How It Works', href: '#how-it-works' },
+    { label: 'Use Cases', href: '#use-cases' },
+    { label: 'Pricing', href: '/pricing', external: true },
+  ];
 
   useEffect(() => {
     const handleScroll = () => {
@@ -15,69 +23,52 @@ const Nav = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navLinks = [
-    { name: 'Features', href: '#features' },
-    { name: 'How It Works', href: '#how-it-works' },
-    { name: 'Pricing', href: '#pricing' },
-    { name: 'About', href: '#about' },
-    { name: 'FAQ', href: '#faq' },
-  ];
-
   return (
     <nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled
-          ? 'py-3 bg-main/85 backdrop-blur-xl border-b border-border shadow-[0_10px_40px_-30px_rgba(10,10,10,0.45)]'
+          ? 'py-3 bg-[#f6f1e8]/95 backdrop-blur-xl border-b border-[#d9d0c2]'
           : 'py-5 bg-transparent'
       }`}
     >
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 group">
-          <div className="w-[22px] h-[22px] rounded-[7px] bg-text-primary flex items-center justify-center">
-            <span className="text-[11px] font-bold text-main">V</span>
-          </div>
-          <span className="text-[17px] font-semibold text-text-primary tracking-tight">Velora</span>
+        <Link to="/" className="flex items-center gap-2 group hover:opacity-90 transition">
+          <VeloraLogo
+            showText={true}
+            className="text-[#161512]"
+            textClassName="text-[#161512]"
+          />
         </Link>
 
-        {/* Desktop Links */}
         <div className="hidden md:flex items-center gap-8">
-          {navLinks.map((link) => (
+          {navLinks.map((item) => (
             <a
-              key={link.name}
-              href={link.href}
-              className="text-[13px] font-semibold text-text-secondary hover:text-text-primary transition-colors"
+              key={item.label}
+              href={item.href}
+              className="text-[13px] font-semibold tracking-[0.02em] text-[#5d564b] hover:text-[#161512] transition-colors"
             >
-              {link.name}
+              {item.label}
             </a>
           ))}
         </div>
 
-        {/* Desktop Actions */}
         <div className="hidden md:flex items-center gap-4">
           <Link
             to="/login"
-            className="text-[13px] font-semibold text-text-secondary hover:text-text-primary transition-colors px-4 py-2"
+            className="text-[13px] font-semibold text-[#5d564b] hover:text-[#161512] transition-colors px-4 py-2"
           >
             Sign In
           </Link>
           <Link
             to="/signup"
-            className="text-[13px] font-semibold bg-text-primary hover:opacity-90 text-main px-5 py-2.5 rounded-full transition-all flex items-center gap-2 group shadow-[0_10px_30px_-18px_rgba(0,0,0,0.7)]"
+            className="text-[13px] font-semibold rounded-full border border-[#161512] bg-[#161512] text-[#f6f1e8] px-5 py-2.5 transition-all hover:bg-[#2a261f]"
           >
             Get Started
-            <motion.span
-              animate={{ x: [0, 4, 0] }}
-              transition={{ repeat: Infinity, duration: 1.5 }}
-            >
-              →
-            </motion.span>
           </Link>
         </div>
 
-        {/* Mobile Toggle */}
         <button
-          className="md:hidden text-text-secondary hover:text-text-primary"
+          className="md:hidden text-[#5d564b] hover:text-[#161512]"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
         >
           {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -91,27 +82,27 @@ const Nav = () => {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-main/95 backdrop-blur-xl border-b border-border overflow-hidden"
+            className="md:hidden bg-[#f6f1e8]/95 backdrop-blur-xl border-b border-[#d9d0c2] overflow-hidden"
           >
             <div className="px-6 py-8 flex flex-col gap-6">
-              {navLinks.map((link) => (
+              {navLinks.map((item) => (
                 <a
-                  key={link.name}
-                  href={link.href}
-                  className="text-base font-semibold text-text-secondary"
+                  key={item.label}
+                  href={item.href}
+                  className="text-base font-semibold text-[#5d564b] hover:text-[#161512] transition"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
-                  {link.name}
+                  {item.label}
                 </a>
               ))}
-              <hr className="border-border" />
-              <Link to="/login" className="text-base font-semibold text-text-secondary" onClick={() => setIsMobileMenuOpen(false)}>
+              <hr className="border-[#d9d0c2]" />
+              <Link to="/login" className="text-base font-semibold text-[#5d564b] hover:text-[#161512] transition" onClick={() => setIsMobileMenuOpen(false)}>
                 Sign In
               </Link>
               <Link
                 to="/signup"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="bg-text-primary text-main px-6 py-3 rounded-full text-center font-semibold"
+                className="rounded-full border border-[#161512] bg-[#161512] text-[#f6f1e8] px-6 py-3 text-center font-semibold"
               >
                 Get Started
               </Link>

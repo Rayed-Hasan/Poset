@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '../../store/authStore';
+import toast from 'react-hot-toast';
 import { 
   Mail, 
   Lock, 
@@ -13,7 +14,6 @@ import {
   Loader2,
   AlertCircle
 } from 'lucide-react';
-import { cn } from '../../lib/utils';
 
 export default function Signup() {
   const [name, setName] = useState('');
@@ -24,6 +24,7 @@ export default function Signup() {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const signup = useAuthStore((s) => s.signup);
+  const loginWithGoogle = useAuthStore((s) => s.loginWithGoogle);
 
   const handleSignup = async (e) => {
     e.preventDefault();
@@ -211,6 +212,15 @@ export default function Signup() {
            <motion.button 
              whileHover={{ scale: 1.01, backgroundColor: '#f9fafb' }}
              whileTap={{ scale: 0.99 }}
+             type="button"
+             onClick={async () => {
+               try {
+                 await loginWithGoogle();
+               } catch {
+                 toast.error('Google sign-in failed. Please try again.');
+               }
+             }}
+             disabled={isLoading}
              className="w-full py-3 bg-white border-[0.5px] border-border text-text-primary text-[14px] font-bold rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm"
            >
               <Globe size={18} className="text-text-primary" />

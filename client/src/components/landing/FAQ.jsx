@@ -6,17 +6,17 @@ const FAQItem = ({ question, answer }) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="border-b border-border last:border-0 overflow-hidden">
+    <div className="border-b border-[#d8cfbf] last:border-0 overflow-hidden">
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="w-full py-6 flex items-center justify-between text-left group"
       >
-        <span className="text-[17px] font-semibold text-text-primary group-hover:text-text-secondary transition-colors">
+        <span className="text-[17px] font-semibold text-[#161512] group-hover:text-[#000000] transition-colors">
           {question}
         </span>
         <motion.div
           animate={{ rotate: isOpen ? 180 : 0 }}
-          className="text-text-muted group-hover:text-text-primary transition-colors"
+          className="text-[#756d5f] group-hover:text-[#161512] transition-colors"
         >
           <ChevronDown size={20} />
         </motion.div>
@@ -30,7 +30,7 @@ const FAQItem = ({ question, answer }) => {
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3, ease: 'easeInOut' }}
           >
-            <div className="pb-6 text-text-secondary leading-[1.75] text-[15px]">
+            <div className="pb-6 text-[#5f584d] leading-[1.75] text-[15px]">
               {answer}
             </div>
           </motion.div>
@@ -69,26 +69,26 @@ const FAQ = () => {
   ];
 
   return (
-    <section id="faq" className="bg-main py-28 px-6">
-      <div className="max-w-3xl mx-auto">
+    <section id="faq" className="bg-[#f1eadf] py-28 px-6 relative">
+      <div className="max-w-3xl mx-auto relative z-10">
         <div className="text-center mb-16">
           <motion.p
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
-            className="text-text-muted font-semibold tracking-[0.16em] text-[11px] uppercase mb-4"
+            className="text-[#756d5f] font-semibold tracking-[0.16em] text-[11px] uppercase mb-4"
           >
             FAQ
           </motion.p>
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            className="text-[2rem] md:text-[2.8rem] font-semibold text-text-primary mb-6 tracking-[-0.02em]"
+            className="text-[2rem] md:text-[2.8rem] font-semibold text-[#161512] mb-6 tracking-[-0.02em]"
           >
             Questions? We've got answers.
           </motion.h2>
         </div>
 
-        <div className="bg-white/72 border border-white/85 backdrop-blur-xl rounded-3xl p-8 shadow-[0_18px_40px_-32px_rgba(10,10,10,0.45)]">
+        <div className="bg-[#fffdf8] border border-[#d8cfbf] rounded-3xl p-8">
           {faqs.map((faq, idx) => (
             <FAQItem key={idx} {...faq} />
           ))}

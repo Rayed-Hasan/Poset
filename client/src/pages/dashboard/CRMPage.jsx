@@ -16,6 +16,7 @@ import {
   Activity,
   Zap,
   Target,
+  ChevronRight,
   Hash,
   Building,
   Bot,
@@ -23,9 +24,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
-import { useLeads, useUpdateLead, useExportLeads, useConversationMessages } from '../../hooks/useApi';
+import { useLeads, useUpdateLead, useExportLeads } from '../../hooks/useApi';
 import { cn } from '../../lib/utils';
-import toast from 'react-hot-toast';
 
 const defaultPipeline = [
   { label: 'New', count: 0, dot: 'bg-accent-purp-text' },

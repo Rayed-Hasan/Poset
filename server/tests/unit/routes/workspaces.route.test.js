@@ -32,6 +32,8 @@ function queryChain(result) {
 describe("workspaces route handlers", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(supabase.from).mockReset();
+    vi.mocked(supabaseAdmin.from).mockReset();
   });
 
   it("POST / creates workspace and membership", async () => {
@@ -156,7 +158,7 @@ describe("workspaces route handlers", () => {
   it("PATCH /:id updates workspace", async () => {
     const handler = getRouteHandler(router, "patch", "/:id");
 
-    vi.mocked(supabase.from).mockReturnValueOnce(
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
       queryChain({ data: { id: "ws-1", name: "Renamed" }, error: null })
     );
 

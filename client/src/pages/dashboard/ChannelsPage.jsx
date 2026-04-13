@@ -6,7 +6,6 @@ import {
   ArrowRight,
   ShieldCheck,
   Globe,
-  Hash,
   Loader2,
   X,
   Send,
@@ -48,6 +47,12 @@ export default function ChannelsPage() {
   const [showSlackModal, setShowSlackModal] = useState(false);
   const [waForm, setWAForm] = useState({ bot_id: '', meta_phone_number_id: '', meta_access_token: '' });
   const [slackForm, setSlackForm] = useState({ webhook_url: '', channel_name: '' });
+
+  const API_BASE = import.meta.env.VITE_API_URL || window.location.origin;
+  const snippetBot = bots[0];
+  const embedSnippet = snippetBot
+    ? `<script src="${API_BASE}/widget.js" data-bot-key="${snippetBot.api_key}" data-color="#0A0A0A"></script>`
+    : `<script src="${API_BASE}/widget.js" data-bot-key="YOUR_BOT_KEY" data-color="#0A0A0A"></script>`;
 
   // Derive integration status from real data
   const waIntegration = integrations.find(i => i.channel === 'whatsapp' && i.status === 'connected');
@@ -190,7 +195,7 @@ export default function ChannelsPage() {
          </div>
          <h2 className="text-[22px] font-bold text-text-primary tracking-tight mb-2">Deploy Web-Chat Widget</h2>
          <p className="text-[13.5px] text-text-muted font-medium mb-8">Embed your agent's front-line interface on any corporate domain to capture leads 24/7.</p>
-         <WidgetPreview />
+        <WidgetPreview embedSnippet={embedSnippet} />
       </div>
 
       {/* Security Footer */}

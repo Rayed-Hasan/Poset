@@ -6,6 +6,8 @@
 import { Router } from "express";
 import cors from "cors";
 import { supabaseAdmin } from "../supabaseClient.js";
+import { verifyBotApiKey } from "../middleware/auth.js";
+import { checkConversationLimit } from "../middleware/usageGuard.js";
 import { messageLimiter } from "../middleware/rateLimit.js";
 import { WidgetMessageSchema } from "../schemas/index.js";
 import { validateBody } from "../middleware/validate.js";
@@ -47,6 +49,47 @@ router.get("/config", async (req, res, next) => {
     next(err);
   }
 });
+
+// =============================================================================
+// POST /api/widget/chat - Public bot-key based widget chat
+// =============================================================================
+router.post(
+  "/chat",
+  verifyBotApiKey,
+  checkConversationLimit,
+  messageLimiter,
+  validateBody(WidgetMessageSchema),
+  async (req, res, next) => {
+    try {
+      const { message, visitor_id, conversation_history } = req.body;
+
+      const result = await runAIPipeline({
+        message,
+        bot: req.bot,
+        workspaceId: req.workspaceId,
+        visitorId: visitor_id,
+        conversationHistory: conversation_history,
+        channel: "web_widget",
+      });
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          reply: result.reply,
+          intent: result.intent,
+          confidence: result.confidence,
+          sales_stage: result.sales_stage,
+          lead_score: result.lead_score,
+          handoff: result.handoff,
+        },
+      });
+    } catch (err) {
+      if (err instanceof AppError) return next(err);
+      logger.error({ reqId: getRequestId(req), error: err.message }, "Widget Chat Error");
+      next(new AppError("Failed to process widget chat.", 500));
+    }
+  }
+);
 
 // =============================================================================
 // POST /api/widget/message — Send message from external widget

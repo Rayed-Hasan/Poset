@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, LayoutDashboard, MessageCircle, BookOpen, Workflow, Users, Hash, CreditCard, Settings, User } from 'lucide-react';
@@ -40,15 +40,20 @@ export default function CommandPalette() {
   }, []);
 
   // Filter items based on query
-  const filteredNav = navigationItems.filter(item => 
-    item.name.toLowerCase().includes(query.toLowerCase())
+  const filteredNav = useMemo(
+    () => navigationItems.filter((item) => item.name.toLowerCase().includes(query.toLowerCase())),
+    [query]
   );
-  
-  const filteredLeads = query.length > 0 
-    ? mockLeads.filter(lead => lead.name.toLowerCase().includes(query.toLowerCase()))
-    : [];
 
-  const allItems = [...filteredNav, ...filteredLeads];
+  const filteredLeads = useMemo(
+    () =>
+      query.length > 0
+        ? mockLeads.filter((lead) => lead.name.toLowerCase().includes(query.toLowerCase()))
+        : [],
+    [query]
+  );
+
+  const allItems = useMemo(() => [...filteredNav, ...filteredLeads], [filteredNav, filteredLeads]);
 
   // Handle keyboard navigation
   useEffect(() => {

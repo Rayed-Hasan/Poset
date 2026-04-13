@@ -39,6 +39,14 @@ export const CreateWorkspaceSchema = z.object({
     ),
 });
 
+const OnboardingStepsSchema = z.object({
+  bot_created: z.boolean().optional(),
+  kb_uploaded: z.boolean().optional(),
+  widget_customized: z.boolean().optional(),
+  widget_installed: z.boolean().optional(),
+  whatsapp_connected: z.boolean().optional(),
+});
+
 export const UpdateWorkspaceSchema = z.object({
   name: z
     .string()
@@ -47,6 +55,8 @@ export const UpdateWorkspaceSchema = z.object({
     .trim()
     .optional(),
   settings: z.record(z.unknown()).optional(),
+  onboarding_completed: z.boolean().optional(),
+  onboarding_steps_completed: OnboardingStepsSchema.optional(),
 });
 
 export const InviteMemberSchema = z.object({

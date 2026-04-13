@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
 import { 
   Upload, 
@@ -26,7 +24,6 @@ import toast from 'react-hot-toast';
 import { useBots, useKnowledge, useUploadKnowledgeFile, useUploadKnowledgeURL, useUploadKnowledgeFAQ, useDeleteKnowledge, useCreateBot } from '../../hooks/useApi';
 
 export default function Training() {
-  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('files');
   const [urlInput, setUrlInput] = useState('');
   const [faqQuestion, setFaqQuestion] = useState('');

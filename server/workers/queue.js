@@ -7,17 +7,23 @@ import { Queue } from "bullmq";
 import Redis from "ioredis";
 import { logger } from "../lib/logger.js";
 
-// Re-use connection initialization for the queue
+// Re-use connection initialization for queues
 const redisOptions = {
   maxRetriesPerRequest: null,
 };
 
-// If using Upstash REDISS URL, TLS is required
-if (process.env.REDIS_URL && process.env.REDIS_URL.startsWith("rediss://")) {
+const redisUrl = process.env.REDIS_URL || process.env.UPSTASH_REDIS_URL || "redis://localhost:6379";
+
+if (process.env.UPSTASH_REDIS_TOKEN) {
+  redisOptions.password = process.env.UPSTASH_REDIS_TOKEN;
+}
+
+// If using REDISS URL, TLS is required
+if (redisUrl.startsWith("rediss://")) {
   redisOptions.tls = { rejectUnauthorized: false };
 }
 
-const connection = new Redis(process.env.REDIS_URL || "redis://localhost:6379", redisOptions);
+const connection = new Redis(redisUrl, redisOptions);
 
 connection.on("connect", () => {
   logger.info("[BullMQ] Redis connection established for Queue.");
@@ -29,4 +35,21 @@ connection.on("error", (err) => {
 
 export const knowledgeQueue = new Queue("knowledge-queue", { connection });
 export const actionQueue = new Queue("automation-actions-queue", { connection });
+export const usageResetQueue = new Queue("usage-reset", { connection });
+
+/**
+ * Schedule monthly usage reset at midnight UTC on the first day of each month.
+ * Job id is fixed for deduplication.
+ */
+export async function scheduleMonthlyUsageReset() {
+  await usageResetQueue.add(
+    "monthly-reset",
+    {},
+    {
+      repeat: { pattern: "0 0 1 * *" },
+      jobId: "monthly-usage-reset",
+    }
+  );
+}
+
 export { connection };

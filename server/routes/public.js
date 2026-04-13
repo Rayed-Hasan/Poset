@@ -2,6 +2,7 @@ import { Router } from "express";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { logger } from "../lib/logger.js";
 import { z } from "zod";
+import { sendWaitlistConfirmationEmail } from "../services/email/resend.js";
 
 const router = Router();
 
@@ -27,6 +28,9 @@ router.post("/waitlist", async (req, res, next) => {
       // Table might not exist yet, we'll just log and return 200 for now to keep landing page working
       logger.warn({ error: error.message }, "waitlist-db-insert-failed-likely-table-missing");
     }
+
+    // Fire-and-forget transactional confirmation email
+    sendWaitlistConfirmationEmail({ email }).catch(() => {});
 
     res.status(200).json({
       success: true,

@@ -13,17 +13,27 @@ export default function Billing() {
 
   const currentPlan = workspace?.plan || 'starter';
 
-  const planNames = { starter: 'Starter Alpha', growth: 'Growth Engine', pro: 'Pro Enterprise' };
-  const planPrices = { starter: '₹0', growth: '₹2,999', pro: '₹9,999' };
+  const planNames = { starter: 'Starter', growth: 'Growth', scale: 'Scale' };
+  const planPrices = { starter: '₹999', growth: '₹2,499', scale: '₹5,999' };
   const planDescriptions = {
-    starter: 'Fundamental features for early-stage agent development.',
-    growth: 'Advanced AI capabilities, higher limits, and team collaboration.',
-    pro: 'Enterprise-grade infrastructure with unlimited scale and priority support.',
+    starter: 'Essential automation for early-stage teams.',
+    growth: 'Higher volume, team workflows, and WhatsApp sales acceleration.',
+    scale: 'Advanced automation, API access, and priority support for larger teams.',
   };
 
+  const conversationLimit = currentPlan === 'starter' ? 1000 : currentPlan === 'growth' ? 5000 : 20000;
+  const knowledgeLimit = currentPlan === 'starter' ? 25 : '∞';
+
   const usageItems = [
-    { label: 'Conversations / Mo', val: workspace?.conversation_count_this_month ?? 0, max: currentPlan === 'starter' ? 100 : currentPlan === 'growth' ? 5000 : '∞', unit: 'msgs', pct: Math.min((workspace?.conversation_count_this_month ?? 0) / (currentPlan === 'starter' ? 100 : 5000) * 100, 100), color: 'bg-text-primary' },
-    { label: 'Knowledge docs', val: '—', max: currentPlan === 'starter' ? 50 : currentPlan === 'growth' ? 200 : '∞', unit: 'docs', pct: 15, color: 'bg-accent-purp-text' },
+    {
+      label: 'Conversations / Mo',
+      val: workspace?.conversation_count_this_month ?? 0,
+      max: conversationLimit,
+      unit: 'msgs',
+      pct: Math.min(((workspace?.conversation_count_this_month ?? 0) / conversationLimit) * 100, 100),
+      color: 'bg-text-primary',
+    },
+    { label: 'Knowledge docs', val: '—', max: knowledgeLimit, unit: 'docs', pct: 15, color: 'bg-accent-purp-text' },
   ];
 
   // Load Razorpay checkout
@@ -64,7 +74,7 @@ export default function Billing() {
               razorpay_signature: response.razorpay_signature,
               plan,
             });
-          } catch (err) {
+          } catch {
             toast.error('Payment verification failed. Contact support.');
           }
           setUpgradingPlan(null);
@@ -170,14 +180,14 @@ export default function Billing() {
                  <motion.button 
                    whileHover={{ scale: upgradingPlan ? 1 : 1.02 }}
                    whileTap={{ scale: upgradingPlan ? 1 : 0.98 }}
-                   onClick={() => handleUpgrade('pro')}
+                    onClick={() => handleUpgrade('scale')}
                    disabled={!!upgradingPlan}
                    className="px-6 py-3 bg-white border-[0.5px] border-border text-text-primary text-[13px] font-bold rounded-[12px] hover:bg-main/50 transition-all flex items-center justify-center gap-2 disabled:opacity-70"
                  >
-                   {upgradingPlan === 'pro' ? (
+                    {upgradingPlan === 'scale' ? (
                      <><Loader2 size={16} className="animate-spin" /> Processing...</>
                    ) : (
-                     <><CreditCard size={16} /> Upgrade to Pro</>
+                       <><CreditCard size={16} /> Upgrade to Scale</>
                    )}
                  </motion.button>
                )}
@@ -219,22 +229,23 @@ export default function Billing() {
            <div className="p-6 bg-main/20 border-[0.5px] border-border rounded-[18px] space-y-4">
               <h4 className="text-[12px] font-bold text-text-primary uppercase tracking-widest">Plan Breakdown</h4>
               <ul className="space-y-3">
-                 {(currentPlan === 'pro' ? [
-                    'Unlimited LLM Access',
-                    'Unlimited Knowledge Sources',
-                    'WhatsApp + Web + Email',
-                    'Advanced Intent Routing',
+                  {(currentPlan === 'scale' ? [
+                    '20,000 conversations / month',
+                    'Advanced API Access',
+                    'White-label Ready',
+                    'Unlimited Automations',
                     'Priority Support',
                     'Custom Integrations',
                  ] : currentPlan === 'growth' ? [
-                    'Advanced LLM Access',
-                    '200 Knowledge Sources',
+                    '5,000 conversations / month',
+                    '3 Bot Assistants',
                     'WhatsApp + Web Widget',
-                    'Smart Intent Routing',
-                    'Team Collaboration',
+                    'Workflow Automation',
+                    'Team Collaboration (5 seats)',
                  ] : [
-                    'Standard LLM Access',
-                    '50 Knowledge Sources',
+                    '1,000 conversations / month',
+                    'Single Bot Assistant',
+                    '25 Knowledge Sources',
                     'WhatsApp Integration',
                     'Basic Intent Routing',
                  ]).map((feat, i) => (
