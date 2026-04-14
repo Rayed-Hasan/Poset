@@ -3,7 +3,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import Layout from './components/layout/Layout';
 import PlanOverviewRouter from './pages/dashboard/PlanOverviewRouter';
+import Analytics from './pages/dashboard/Analytics';
 import ChannelsPage from './pages/dashboard/ChannelsPage';
+import ContactsPage from './pages/dashboard/ContactsPage';
 import CRMPage from './pages/dashboard/CRMPage';
 import Inbox from './pages/dashboard/Inbox';
 import Training from './pages/dashboard/Training';
@@ -85,7 +87,7 @@ function GuestRoute({ children }) {
   return children;
 }
 
-function GrowthRoute({ children }) {
+function GrowthRoute({ children, feature = 'growth_feature' }) {
   const { workspace, loading, initialized } = useAuthStore();
 
   if (loading || !initialized) {
@@ -98,7 +100,7 @@ function GrowthRoute({ children }) {
 
   const plan = workspace?.plan === 'pro' ? 'scale' : (workspace?.plan || 'starter');
   if (plan === 'starter') {
-    return <Navigate to="/dashboard/billing" replace />;
+    return <Navigate to={`/dashboard/billing?upgrade=growth&feature=${feature}`} replace />;
   }
 
   return children;
@@ -149,11 +151,13 @@ function App() {
           }>
             <Route index element={<PlanOverviewRouter />} />
             <Route path="inbox" element={<Inbox />} />
+            <Route path="contacts" element={<ContactsPage />} />
             <Route path="train" element={<Training />} />
-            <Route path="auto" element={<GrowthRoute><Automation /></GrowthRoute>} />
-            <Route path="crm" element={<GrowthRoute><CRMPage /></GrowthRoute>} />
+            <Route path="analytics" element={<Analytics />} />
+            <Route path="auto" element={<GrowthRoute feature="automation"><Automation /></GrowthRoute>} />
+            <Route path="crm" element={<GrowthRoute feature="crm"><CRMPage /></GrowthRoute>} />
             <Route path="channels" element={<ChannelsPage />} />
-            <Route path="reports" element={<Reports />} />
+            <Route path="reports" element={<GrowthRoute feature="reports"><Reports /></GrowthRoute>} />
             <Route path="billing" element={<Billing />} />
             <Route path="settings" element={<Settings />} />
           </Route>

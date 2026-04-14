@@ -20,45 +20,118 @@ router.get(
   async (req, res, next) => {
     try {
       const wsId = req.workspaceId;
+      const { startIso, rangeDays, windowLabel } = resolveMetricsWindow(req.query?.range_days);
+      const todayStartIso = getDayStart();
 
       // Run all queries in parallel for speed
       const [
         convoResult,
+        openConvoResult,
         resolvedResult,
         leadResult,
         hotLeadResult,
+        convertedLeadResult,
+        todayConvoResult,
+        todayOpenConvoResult,
+        todayResolvedConvoResult,
+        webConvoResult,
+        whatsappConvoResult,
+        instagramConvoResult,
         recentConvosResult,
         recentLeadsResult,
         automationRunsResult,
         automationSuccessResult,
       ] = await Promise.all([
-        // Total conversations this month
+        // Total conversations in selected window
         supabaseAdmin
           .from("conversations")
           .select("id", { count: "exact", head: true })
           .eq("workspace_id", wsId)
-          .gte("started_at", getMonthStart()),
+          .gte("started_at", startIso),
 
-        // Resolved conversations this month
+        // Open conversations in selected window
+        supabaseAdmin
+          .from("conversations")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", wsId)
+          .eq("status", "active")
+          .gte("started_at", startIso),
+
+        // Resolved conversations in selected window
         supabaseAdmin
           .from("conversations")
           .select("id", { count: "exact", head: true })
           .eq("workspace_id", wsId)
           .eq("status", "resolved")
-          .gte("started_at", getMonthStart()),
+          .gte("started_at", startIso),
 
-        // Total leads
-        supabaseAdmin
-          .from("leads")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId),
-
-        // Hot leads (score >= 70)
+        // Total leads in selected window
         supabaseAdmin
           .from("leads")
           .select("id", { count: "exact", head: true })
           .eq("workspace_id", wsId)
-          .gte("score", 70),
+          .gte("created_at", startIso),
+
+        // Hot leads (score >= 70) in selected window
+        supabaseAdmin
+          .from("leads")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", wsId)
+          .gte("score", 70)
+          .gte("created_at", startIso),
+
+        // Converted leads in selected window
+        supabaseAdmin
+          .from("leads")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", wsId)
+          .eq("status", "converted")
+          .gte("created_at", startIso),
+
+        // Today's total conversations
+        supabaseAdmin
+          .from("conversations")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", wsId)
+          .gte("started_at", todayStartIso),
+
+        // Today's open conversations
+        supabaseAdmin
+          .from("conversations")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", wsId)
+          .eq("status", "active")
+          .gte("started_at", todayStartIso),
+
+        // Today's resolved conversations
+        supabaseAdmin
+          .from("conversations")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", wsId)
+          .eq("status", "resolved")
+          .gte("started_at", todayStartIso),
+
+        // Channel split (window)
+        supabaseAdmin
+          .from("conversations")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", wsId)
+          .eq("channel", "web_widget")
+          .gte("started_at", startIso),
+
+        supabaseAdmin
+          .from("conversations")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", wsId)
+          .eq("channel", "whatsapp")
+          .gte("started_at", startIso),
+
+        supabaseAdmin
+          .from("conversations")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", wsId)
+          .eq("channel", "instagram")
+          .gte("started_at", startIso),
 
         // Recent active conversations (for Live Inbox widget)
         supabaseAdmin
@@ -80,27 +153,35 @@ router.get(
           .order("created_at", { ascending: false })
           .limit(5),
 
-        // Automation runs this month
+        // Automation runs in selected window
         supabaseAdmin
           .from("automation_logs")
           .select("id", { count: "exact", head: true })
           .eq("workspace_id", wsId)
-          .gte("created_at", getMonthStart()),
+          .gte("created_at", startIso),
 
-        // Automation success this month
+        // Automation success in selected window
         supabaseAdmin
           .from("automation_logs")
           .select("id", { count: "exact", head: true })
           .eq("workspace_id", wsId)
           .eq("status", "success")
-          .gte("created_at", getMonthStart()),
+          .gte("created_at", startIso),
       ]);
 
       const totalConvos = convoResult.count ?? 0;
+      const openConvos = openConvoResult.count ?? 0;
       const resolvedConvos = resolvedResult.count ?? 0;
       const resolutionRate =
         totalConvos > 0
           ? Math.round((resolvedConvos / totalConvos) * 100)
+          : 0;
+
+      const convertedLeads = convertedLeadResult.count ?? 0;
+      const totalLeads = leadResult.count ?? 0;
+      const leadConversionRate =
+        totalLeads > 0
+          ? Math.round((convertedLeads / totalLeads) * 100)
           : 0;
 
       // Calculate Avg Response Time (last 50 messages)
@@ -154,16 +235,35 @@ router.get(
 
       return res.status(200).json({
         data: {
+          window: {
+            label: windowLabel,
+            range_days: rangeDays,
+            start: startIso,
+          },
           kpis: {
             conversations: totalConvos,
-            leads: leadResult.count ?? 0,
+            open_conversations: openConvos,
+            resolved_conversations: resolvedConvos,
+            today_conversations: todayConvoResult.count ?? 0,
+            today_open: todayOpenConvoResult.count ?? 0,
+            today_resolved: todayResolvedConvoResult.count ?? 0,
+            leads: totalLeads,
             resolution_rate: resolutionRate,
+            deflection_rate: resolutionRate,
+            csat_score: null,
             hot_leads: hotLeadResult.count ?? 0,
+            converted_leads: convertedLeads,
+            lead_conversion_rate: leadConversionRate,
             avg_response_time: avgResponseText,
             automation_runs: totalAutomationRuns,
             automation_success_rate: totalAutomationRuns > 0
               ? Math.round((automationSuccessRuns / totalAutomationRuns) * 100)
               : 0,
+          },
+          channels: {
+            web_widget: webConvoResult.count ?? 0,
+            whatsapp: whatsappConvoResult.count ?? 0,
+            instagram: instagramConvoResult.count ?? 0,
           },
           intent_breakdown: intentBreakdown,
           recent_conversations: recentConvosResult.data ?? [],
@@ -186,6 +286,7 @@ router.get(
   async (req, res, next) => {
     try {
       const wsId = req.workspaceId;
+      const { startIso, rangeDays, windowLabel } = resolveMetricsWindow(req.query?.range_days);
 
       // Count leads per status stage
       const stages = ["new", "contacted", "qualified", "proposal", "converted", "lost"];
@@ -196,7 +297,8 @@ router.get(
             .from("leads")
             .select("id", { count: "exact", head: true })
             .eq("workspace_id", wsId)
-            .eq("status", stage);
+            .eq("status", stage)
+            .gte("created_at", startIso);
 
           return { stage, count: count ?? 0 };
         })
@@ -227,6 +329,11 @@ router.get(
 
       return res.status(200).json({
         data: {
+          window: {
+            label: windowLabel,
+            range_days: rangeDays,
+            start: startIso,
+          },
           funnel,
           conversions,
           total_leads: total,
@@ -355,6 +462,31 @@ router.get(
 function getMonthStart() {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+}
+
+function getDayStart() {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+}
+
+function resolveMetricsWindow(rawRangeDays) {
+  const parsedDays = Number.parseInt(rawRangeDays, 10);
+
+  if (Number.isInteger(parsedDays) && parsedDays >= 1 && parsedDays <= 365) {
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - parsedDays + 1);
+    return {
+      startIso: startDate.toISOString(),
+      rangeDays: parsedDays,
+      windowLabel: `${parsedDays}d`,
+    };
+  }
+
+  return {
+    startIso: getMonthStart(),
+    rangeDays: null,
+    windowLabel: "month",
+  };
 }
 
 export default router;

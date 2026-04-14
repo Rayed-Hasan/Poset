@@ -80,7 +80,7 @@ export default function Reports() {
           </div>
 
           <Link
-            to="/dashboard/billing"
+            to="/dashboard/billing?upgrade=growth&feature=reports"
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-text-primary px-4 py-2.5 text-[12px] font-bold text-shell transition hover:opacity-90"
           >
             Upgrade Plan

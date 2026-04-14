@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CreditCard, CheckCircle2, Zap, ArrowUpRight, History, ShieldCheck, HelpCircle, Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -6,6 +7,7 @@ import { useWorkspace, useCreateOrder, useVerifyPayment } from '../../hooks/useA
 import toast from 'react-hot-toast';
 
 export default function Billing() {
+  const [searchParams] = useSearchParams();
   const { data: workspace, isLoading: wsLoading } = useWorkspace();
   const createOrderMutation = useCreateOrder();
   const verifyMutation = useVerifyPayment();
@@ -23,6 +25,50 @@ export default function Billing() {
 
   const conversationLimit = currentPlan === 'starter' ? 1000 : currentPlan === 'growth' ? 5000 : 20000;
   const knowledgeLimit = currentPlan === 'starter' ? 25 : '∞';
+
+  const feature = searchParams.get('feature');
+
+  const featureUpgradeCopy = useMemo(() => {
+    const map = {
+      automation: {
+        title: 'Automation is a Growth feature',
+        body: 'Trigger workflows from lead score and intent changes. Ship Slack/email/webhook actions instantly.',
+        targetPlan: 'growth',
+      },
+      crm: {
+        title: 'CRM is a Growth feature',
+        body: 'Move beyond contact capture into stage management, qualification workflow, and conversion tracking.',
+        targetPlan: 'growth',
+      },
+      reports: {
+        title: 'Monthly Reports require Growth or Scale',
+        body: 'Unlock executive summaries, risks, wins, and recommended actions delivered to your dashboard and email.',
+        targetPlan: 'growth',
+      },
+      analytics: {
+        title: 'Advanced Analytics require Growth',
+        body: 'Unlock 90-day history, funnel analytics, and quality signals built for optimization loops.',
+        targetPlan: 'growth',
+      },
+      starter_limit: {
+        title: 'You are approaching Starter limits',
+        body: 'Upgrade now to keep message volume flowing without hitting hard caps during active customer conversations.',
+        targetPlan: 'growth',
+      },
+      api_keys: {
+        title: 'API Keys are available on Scale',
+        body: 'Scale unlocks production API keys, external integrations, and server-to-server workflows.',
+        targetPlan: 'scale',
+      },
+      growth_feature: {
+        title: 'This feature is available on Growth+',
+        body: 'Upgrade your workspace to unlock this workflow and keep your operations centralized.',
+        targetPlan: 'growth',
+      },
+    };
+
+    return map[feature] || null;
+  }, [feature]);
 
   const usageItems = [
     {
@@ -102,6 +148,33 @@ export default function Billing() {
           Scale your intelligence capacity and manage enterprise-level subscriptions.
         </p>
       </div>
+
+      {featureUpgradeCopy && (
+        <div className="mb-6 rounded-[16px] border-[0.5px] border-border bg-main/30 p-5">
+          <p className="mb-1 text-[12px] font-bold uppercase tracking-widest text-text-muted">Upgrade Recommendation</p>
+          <h2 className="text-[18px] font-bold text-text-primary">{featureUpgradeCopy.title}</h2>
+          <p className="mt-2 max-w-[760px] text-[13px] font-medium text-text-secondary">{featureUpgradeCopy.body}</p>
+
+          <div className="mt-4 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => handleUpgrade(featureUpgradeCopy.targetPlan)}
+              disabled={upgradingPlan === featureUpgradeCopy.targetPlan || currentPlan === featureUpgradeCopy.targetPlan}
+              className="inline-flex items-center gap-2 rounded-[10px] bg-text-primary px-4 py-2 text-[12px] font-bold text-shell disabled:opacity-60"
+            >
+              {upgradingPlan === featureUpgradeCopy.targetPlan ? (
+                <><Loader2 size={14} className="animate-spin" /> Processing...</>
+              ) : (
+                <>Upgrade to {featureUpgradeCopy.targetPlan === 'scale' ? 'Scale' : 'Growth'}</>
+              )}
+            </button>
+
+            {currentPlan === featureUpgradeCopy.targetPlan && (
+              <span className="text-[12px] font-bold text-accent-green-text">Already included in your current plan</span>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-[1fr_320px] gap-10 items-start">
         <div className="space-y-8">

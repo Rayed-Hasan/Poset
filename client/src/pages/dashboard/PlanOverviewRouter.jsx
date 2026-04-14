@@ -1,4 +1,5 @@
 import Overview from './Overview';
+import GrowthOverview from './GrowthOverview';
 import StarterOverview from './StarterOverview';
 import ScaleOverview from './ScaleOverview';
 import { useWorkspace } from '../../hooks/useApi';
@@ -22,6 +23,10 @@ export default function PlanOverviewRouter() {
 
   if (plan === 'scale') {
     return <ScaleOverview />;
+  }
+
+  if (plan === 'growth') {
+    return <GrowthOverview />;
   }
 
   return <Overview />;

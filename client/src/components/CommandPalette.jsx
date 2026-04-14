@@ -1,16 +1,18 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, LayoutDashboard, MessageCircle, BookOpen, Workflow, Users, Hash, CreditCard, Settings, User } from 'lucide-react';
+import { Search, LayoutDashboard, MessageCircle, BookOpen, Workflow, Users, BarChart3, CreditCard, Settings, FileBarChart, User } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 const navigationItems = [
   { id: 'overview', name: 'Overview', icon: LayoutDashboard, path: '/dashboard' },
   { id: 'inbox', name: 'Inbox', icon: MessageCircle, path: '/dashboard/inbox' },
-  { id: 'train', name: 'AI Training', icon: BookOpen, path: '/dashboard/train' },
+  { id: 'contacts', name: 'Contacts', icon: Users, path: '/dashboard/contacts' },
+  { id: 'train', name: 'Knowledge Base', icon: BookOpen, path: '/dashboard/train' },
   { id: 'auto', name: 'Automation', icon: Workflow, path: '/dashboard/auto' },
-  { id: 'crm', name: 'Leads CRM', icon: Users, path: '/dashboard/crm' },
-  { id: 'channels', name: 'Channels', icon: Hash, path: '/dashboard/channels' },
+  { id: 'crm', name: 'CRM', icon: Users, path: '/dashboard/crm' },
+  { id: 'analytics', name: 'Analytics', icon: BarChart3, path: '/dashboard/analytics' },
+  { id: 'reports', name: 'Monthly Reports', icon: FileBarChart, path: '/dashboard/reports' },
   { id: 'billing', name: 'Billing', icon: CreditCard, path: '/dashboard/billing' },
   { id: 'settings', name: 'Settings', icon: Settings, path: '/dashboard/settings' }
 ];

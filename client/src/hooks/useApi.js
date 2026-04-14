@@ -15,11 +15,13 @@ export function useApi() {
 // Dashboard
 // =============================================================================
 
-export function useDashboardStats() {
+export function useDashboardStats(rangeDays) {
+  const params = Number.isInteger(rangeDays) ? { range_days: rangeDays } : undefined;
+
   return useQuery({
-    queryKey: ["dashboard-stats"],
+    queryKey: ["dashboard-stats", rangeDays || "month"],
     queryFn: async () => {
-      const res = await api.get("/api/dashboard/stats");
+      const res = await api.get("/api/dashboard/stats", { params });
       return res.data?.data || {};
     },
     staleTime: 30_000,
@@ -27,11 +29,13 @@ export function useDashboardStats() {
   });
 }
 
-export function useFunnelAnalytics() {
+export function useFunnelAnalytics(rangeDays) {
+  const params = Number.isInteger(rangeDays) ? { range_days: rangeDays } : undefined;
+
   return useQuery({
-    queryKey: ["dashboard-funnel"],
+    queryKey: ["dashboard-funnel", rangeDays || "month"],
     queryFn: async () => {
-      const res = await api.get("/api/dashboard/funnel");
+      const res = await api.get("/api/dashboard/funnel", { params });
       return res.data?.data || {};
     },
     staleTime: 60_000,

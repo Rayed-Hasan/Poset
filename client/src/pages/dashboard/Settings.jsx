@@ -21,6 +21,8 @@ export default function Settings() {
   const { logout } = useAuthStore();
   
   const [wsName, setWsName] = useState('');
+  const normalizedPlan = workspace?.plan === 'pro' ? 'scale' : (workspace?.plan || 'starter');
+  const hasScaleApiAccess = normalizedPlan === 'scale';
   
   // Update local state when workspace data loads
   useState(() => {
@@ -50,7 +52,7 @@ export default function Settings() {
   const menuItems = [
     { id: 'general', label: 'General Configuration', icon: Settings2 },
     { id: 'team', label: 'Team Members', icon: Users },
-    { id: 'api', label: 'Developer API Keys', icon: KeyRound },
+    { id: 'api', label: 'Developer API Keys', icon: KeyRound, lockedToScale: true },
     { id: 'danger', label: 'Danger Zone', icon: ShieldAlert, danger: true },
   ];
 
@@ -84,6 +86,11 @@ export default function Settings() {
                >
                  <item.icon size={16} strokeWidth={activeTab === item.id ? 2.5 : 2} />
                  {item.label}
+                 {item.lockedToScale && !hasScaleApiAccess && (
+                   <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-main px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-text-muted">
+                     <Lock size={10} /> Scale
+                   </span>
+                 )}
                  {activeTab === item.id && !item.danger && (
                    <motion.div layoutId="active-pill" className="absolute left-0 w-1 h-4 bg-text-primary rounded-r-full" />
                  )}
@@ -341,7 +348,7 @@ function ApiKeysTab({ workspacePlan }) {
                 </div>
               </div>
               <a
-                href="/dashboard/billing"
+                href="/dashboard/billing?upgrade=scale&feature=api_keys"
                 className="px-4 py-2 border-[0.5px] border-border rounded-[8px] bg-white text-[12px] font-bold text-text-primary hover:bg-main shadow-sm"
               >
                 Upgrade
