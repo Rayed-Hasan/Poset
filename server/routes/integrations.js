@@ -32,6 +32,17 @@ const WhatsAppDisconnectSchema = z.object({
   integration_id: z.string().uuid("Invalid integration_id format"),
 });
 
+const InstagramConnectSchema = z.object({
+  bot_id: z.string().uuid("Invalid bot_id format"),
+  instagram_business_account_id: z.string().min(1, "Instagram business account ID required"),
+  instagram_page_id: z.string().min(1).optional(),
+  instagram_access_token: z.string().min(1, "Instagram access token required"),
+});
+
+const InstagramDisconnectSchema = z.object({
+  integration_id: z.string().uuid("Invalid integration_id format"),
+});
+
 const SlackConnectSchema = z.object({
   webhook_url: z
     .string()
@@ -239,6 +250,221 @@ router.post(
         id: integration_id,
         status: "disconnected",
         message: "WhatsApp integration disconnected",
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/integrations/instagram/connect — Create an Instagram integration
+// =============================================================================
+
+router.post(
+  "/instagram/connect",
+  verifyJWT,
+  requireWorkspace,
+  requireRole("admin"),
+  validateBody(InstagramConnectSchema),
+  async (req, res, next) => {
+    try {
+      const {
+        bot_id,
+        instagram_business_account_id,
+        instagram_page_id,
+        instagram_access_token,
+      } = req.body;
+
+      // 1. Verify bot exists in this workspace
+      const { data: bot, error: botError } = await supabase
+        .from("bots")
+        .select("id")
+        .eq("id", bot_id)
+        .eq("workspace_id", req.workspaceId)
+        .single();
+
+      if (botError || !bot) {
+        throw new AppError("Bot not found in this workspace.", 404, "BOT_NOT_FOUND");
+      }
+
+      // 2. Check if integration already exists for this Instagram account
+      const { data: existing } = await supabase
+        .from("integrations")
+        .select("id, status")
+        .eq("workspace_id", req.workspaceId)
+        .or("channel.eq.instagram,type.eq.instagram")
+        .contains("config", {
+          instagram_business_account_id,
+        })
+        .single();
+
+      if (existing && existing.status === "connected") {
+        throw new AppError(
+          "This Instagram account is already connected.",
+          409,
+          "ALREADY_CONNECTED"
+        );
+      }
+
+      // 3. Test Meta API connection (validate token + instagram business account)
+      const testResult = await testInstagramConnection(
+        instagram_business_account_id,
+        instagram_access_token
+      );
+
+      if (!testResult.success) {
+        throw new AppError(
+          `Failed to connect to Instagram: ${testResult.error}`,
+          400,
+          "INSTAGRAM_CONNECTION_FAILED"
+        );
+      }
+
+      // 4. Create or update integration record
+      const integrationData = {
+        workspace_id: req.workspaceId,
+        bot_id,
+        channel: "instagram",
+        type: "instagram",
+        status: "connected",
+        meta_access_token: instagram_access_token, // TODO: Encrypt this in production
+        connected_at: new Date().toISOString(),
+        config: {
+          instagram_business_account_id,
+          instagram_page_id: instagram_page_id || null,
+          instagram_access_token,
+        },
+      };
+
+      let integration;
+
+      if (existing) {
+        const { data, error } = await supabase
+          .from("integrations")
+          .update(integrationData)
+          .eq("id", existing.id)
+          .eq("workspace_id", req.workspaceId)
+          .select()
+          .single();
+
+        if (error) {
+          throw new Error(`Failed to update integration: ${error.message}`);
+        }
+        integration = data;
+      } else {
+        const { data, error } = await supabase
+          .from("integrations")
+          .insert(integrationData)
+          .select()
+          .single();
+
+        if (error) {
+          throw new Error(`Failed to create integration: ${error.message}`);
+        }
+        integration = data;
+      }
+
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "integration.connected",
+        resourceType: "integration",
+        resourceId: integration.id,
+        metadata: {
+          channel: "instagram",
+          instagram_business_account_id,
+        },
+        ipAddress: req.ip,
+      });
+
+      logger.info(
+        {
+          requestId: getRequestId(req),
+          integrationId: integration.id,
+          botId: bot_id,
+          instagramBusinessAccountId: instagram_business_account_id,
+        },
+        "[integrations] Instagram connected successfully"
+      );
+
+      return res.status(200).json({
+        id: integration.id,
+        status: "connected",
+        channel: "instagram",
+        instagram_business_account_id,
+        message: "Instagram integration connected successfully",
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/integrations/instagram/disconnect — Disconnect Instagram
+// =============================================================================
+
+router.post(
+  "/instagram/disconnect",
+  verifyJWT,
+  requireWorkspace,
+  requireRole("admin"),
+  validateBody(InstagramDisconnectSchema),
+  async (req, res, next) => {
+    try {
+      const { integration_id } = req.body;
+
+      const { data: integration, error: intError } = await supabase
+        .from("integrations")
+        .select("id, channel, type, status")
+        .eq("id", integration_id)
+        .eq("workspace_id", req.workspaceId)
+        .single();
+
+      if (intError || !integration) {
+        throw new AppError("Integration not found.", 404, "INTEGRATION_NOT_FOUND");
+      }
+
+      if (integration.channel !== "instagram" && integration.type !== "instagram") {
+        throw new AppError("This integration is not an Instagram channel.", 400, "WRONG_CHANNEL");
+      }
+
+      const { error: updateError } = await supabase
+        .from("integrations")
+        .update({
+          status: "disconnected",
+        })
+        .eq("id", integration_id)
+        .eq("workspace_id", req.workspaceId);
+
+      if (updateError) {
+        throw new Error(`Failed to disconnect: ${updateError.message}`);
+      }
+
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "integration.disconnected",
+        resourceType: "integration",
+        resourceId: integration_id,
+        metadata: { channel: "instagram" },
+        ipAddress: req.ip,
+      });
+
+      logger.info(
+        {
+          requestId: getRequestId(req),
+          integrationId: integration_id,
+          workspaceId: req.workspaceId,
+        },
+        "[integrations] Instagram disconnected successfully"
+      );
+
+      return res.status(200).json({
+        id: integration_id,
+        status: "disconnected",
+        message: "Instagram integration disconnected",
       });
     } catch (err) {
       next(err);
@@ -508,7 +734,46 @@ router.get(
  */
 async function testMetaConnection(phoneNumberId, accessToken) {
   try {
-    const url = `https://graph.instagram.com/v18.0/${phoneNumberId}`;
+    const url = `https://graph.facebook.com/v18.0/${phoneNumberId}?fields=id,display_phone_number`;
+
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return {
+        success: false,
+        error: data.error?.message || `HTTP ${response.status}`,
+      };
+    }
+
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message,
+    };
+  }
+}
+
+/**
+ * testInstagramConnection — Verify Instagram API credentials work
+ *
+ * Makes a simple API call to validate the access token and instagram account ID.
+ *
+ * @private
+ * @param {string} instagramBusinessAccountId
+ * @param {string} accessToken
+ * @returns {Promise<{success: boolean, error?: string}>}
+ */
+async function testInstagramConnection(instagramBusinessAccountId, accessToken) {
+  try {
+    const url = `https://graph.facebook.com/v18.0/${instagramBusinessAccountId}?fields=id,username`;
 
     const response = await fetch(url, {
       method: "GET",

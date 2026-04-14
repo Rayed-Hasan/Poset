@@ -65,6 +65,7 @@ vi.mock('../../../routes/message.js', () => ({
 }));
 
 import app from '../../../app.js';
+import { supabaseAdmin } from '../../../supabaseClient.js';
 
 
 function signPayload(payload, secret = 'test-webhook-secret') {
@@ -115,12 +116,28 @@ describe('GET /api/webhooks/whatsapp (verification)', () => {
 
     expect(res.status).toBe(403);
   });
+
+  it('should verify instagram webhook challenge with correct token', async () => {
+    process.env.INSTAGRAM_VERIFY_TOKEN = 'test-instagram-verify-token';
+
+    const res = await request(app)
+      .get('/api/webhooks/instagram')
+      .query({
+        'hub.mode': 'subscribe',
+        'hub.verify_token': 'test-instagram-verify-token',
+        'hub.challenge': 'instagram-challenge-123',
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.text).toBe('instagram-challenge-123');
+  });
 });
 
 describe('POST /api/webhooks/whatsapp (message handling)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.WHATSAPP_WEBHOOK_SECRET = 'test-webhook-secret';
+    process.env.INSTAGRAM_WEBHOOK_SECRET = 'test-instagram-secret';
   });
 
   it('should return 200 immediately (async processing)', async () => {
@@ -160,6 +177,9 @@ describe('POST /api/webhooks/whatsapp (message handling)', () => {
 
     // Webhook endpoints should acknowledge with 200 immediately
     expect([200, 204]).toContain(res.status);
+
+    // Regression guard: webhook path must enforce workspace usage checks.
+    expect(supabaseAdmin.from).toHaveBeenCalledWith('workspaces');
   });
 
   it('should return 400 for non-whatsapp_business_account object', async () => {
@@ -176,6 +196,27 @@ describe('POST /api/webhooks/whatsapp (message handling)', () => {
 
     // Invalid payload should fail
     expect([200, 400]).toContain(res.status);
+  });
+
+  it('should acknowledge instagram non-message events with 200', async () => {
+    const payload = {
+      object: 'instagram',
+      entry: [
+        {
+          id: '17841400000000000',
+          time: Date.now(),
+          messaging: [],
+        },
+      ],
+    };
+
+    const res = await request(app)
+      .post('/api/webhooks/instagram')
+      .set('Content-Type', 'application/json')
+      .set('x-hub-signature-256', signPayload(payload, 'test-instagram-secret'))
+      .send(JSON.stringify(payload));
+
+    expect([200, 204]).toContain(res.status);
   });
 });
 

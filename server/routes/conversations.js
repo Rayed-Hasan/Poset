@@ -20,7 +20,7 @@ const router = Router();
 
 const ConversationListQuery = z.object({
   status: z.enum(["active", "resolved", "handed_off"]).optional(),
-  channel: z.enum(["web_widget", "whatsapp"]).optional(),
+  channel: z.enum(["web_widget", "whatsapp", "instagram"]).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });

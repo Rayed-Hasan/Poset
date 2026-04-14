@@ -140,7 +140,7 @@ CREATE TABLE IF NOT EXISTS conversations (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   bot_id           UUID NOT NULL REFERENCES bots(id) ON DELETE CASCADE,
   workspace_id     UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-  channel          TEXT NOT NULL CHECK (channel IN ('web_widget','whatsapp')),
+  channel          TEXT NOT NULL CHECK (channel IN ('web_widget','whatsapp','instagram')),
   external_id      VARCHAR(255) UNIQUE,
   visitor_id       VARCHAR(255) NOT NULL,
   status           TEXT NOT NULL DEFAULT 'active'
@@ -185,7 +185,7 @@ CREATE TABLE IF NOT EXISTS leads (
   name             VARCHAR(255),
   email            VARCHAR(255),
   phone            VARCHAR(50),
-  channel          TEXT NOT NULL CHECK (channel IN ('web_widget','whatsapp')),
+  channel          TEXT NOT NULL CHECK (channel IN ('web_widget','whatsapp','instagram')),
   query_summary    TEXT,
   status           TEXT NOT NULL DEFAULT 'new'
                      CHECK (status IN ('new','contacted','qualified','proposal','converted','lost')),
@@ -225,12 +225,14 @@ CREATE TABLE IF NOT EXISTS lead_notes (
 CREATE TABLE IF NOT EXISTS integrations (
   id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id          UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-  bot_id                UUID NOT NULL REFERENCES bots(id),
-  type                  TEXT NOT NULL CHECK (type IN ('whatsapp','email','slack')),
+  bot_id                UUID REFERENCES bots(id),
+  channel               TEXT CHECK (channel IN ('whatsapp','instagram')),
+  type                  TEXT NOT NULL CHECK (type IN ('whatsapp','instagram','email','slack')),
   status                TEXT NOT NULL DEFAULT 'disconnected'
                           CHECK (status IN ('connected','disconnected','error')),
   meta_phone_number_id  VARCHAR(255) UNIQUE,
   meta_waba_id          VARCHAR(255),
+  meta_business_account_id VARCHAR(255),
   meta_access_token     TEXT,
   config                JSONB DEFAULT '{}',
   connected_at          TIMESTAMPTZ,

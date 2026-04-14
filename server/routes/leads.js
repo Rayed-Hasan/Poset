@@ -24,7 +24,7 @@ const LeadListQuery = z.object({
     .optional(),
   sort: z.enum(["score", "created_at", "updated_at", "name"]).default("created_at"),
   order: z.enum(["asc", "desc"]).default("desc"),
-  channel: z.enum(["web_widget", "whatsapp"]).optional(),
+  channel: z.enum(["web_widget", "whatsapp", "instagram"]).optional(),
   search: z.string().max(255).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),

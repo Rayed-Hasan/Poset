@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS leads (
   name             VARCHAR(255),
   email            VARCHAR(255),
   phone            VARCHAR(50),
-  channel          TEXT NOT NULL CHECK (channel IN ('web_widget','whatsapp')),
+  channel          TEXT NOT NULL CHECK (channel IN ('web_widget','whatsapp','instagram')),
   query_summary    TEXT,
   status           TEXT NOT NULL DEFAULT 'new'
                      CHECK (status IN ('new','contacted','qualified','proposal','converted','lost')),

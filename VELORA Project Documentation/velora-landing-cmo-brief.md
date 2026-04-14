@@ -819,9 +819,9 @@ DO NOT:
 - [ ] OG image designed (1200×630, dark branded, for link previews)
 - [ ] Favicon set (32×32 + 180×180 apple touch)
 - [ ] Google Analytics or Posthog installed
-- [ ] Waitlist table created in DB with email deduplication
-- [ ] `/legal/privacy` and `/legal/terms` stub pages live
-- [ ] robots.txt + sitemap.xml configured
+- [x] Waitlist table created in DB with email deduplication
+- [x] `/legal/privacy` and `/legal/terms` stub pages live
+- [x] robots.txt + sitemap.xml configured
 - [ ] HTTPS confirmed on production domain
 - [ ] Page tested on Chrome, Safari, Firefox, mobile Chrome
 - [ ] Lighthouse run and score ≥ 90 confirmed

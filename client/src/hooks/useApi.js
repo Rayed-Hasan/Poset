@@ -476,6 +476,44 @@ export function useDisconnectWhatsApp() {
   });
 }
 
+export function useConnectInstagram() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data) => {
+      const res = await api.post("/api/integrations/instagram/connect", data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      toast.success("Instagram connected!");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Instagram connection failed.");
+    },
+  });
+}
+
+export function useDisconnectInstagram() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (integrationId) => {
+      const res = await api.post("/api/integrations/instagram/disconnect", {
+        integration_id: integrationId,
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      toast.success("Instagram disconnected.");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Disconnect failed.");
+    },
+  });
+}
+
 export function useConnectSlack() {
   const queryClient = useQueryClient();
 

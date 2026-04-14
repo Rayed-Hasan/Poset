@@ -19,6 +19,8 @@ import {
   useIntegrations,
   useConnectWhatsApp,
   useDisconnectWhatsApp,
+  useConnectInstagram,
+  useDisconnectInstagram,
   useConnectSlack,
   useDisconnectSlack,
   useTestSlack,
@@ -34,18 +36,32 @@ function SlackIcon({ size = 20, className }) {
   );
 }
 
+function InstagramIcon({ size = 20, className }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} className={className} fill="currentColor" aria-hidden="true">
+      <path d="M16 2H8C4.686 2 2 4.686 2 8v8c0 3.314 2.686 6 6 6h8c3.314 0 6-2.686 6-6V8c0-3.314-2.686-6-6-6zm4 14c0 2.206-1.794 4-4 4H8c-2.206 0-4-1.794-4-4V8c0-2.206 1.794-4 4-4h8c2.206 0 4 1.794 4 4v8z" />
+      <path d="M12 7a5 5 0 1 0 5 5 5.006 5.006 0 0 0-5-5zm0 8a3 3 0 1 1 3-3 3.004 3.004 0 0 1-3 3z" />
+      <circle cx="17.5" cy="6.5" r="1.5" />
+    </svg>
+  );
+}
+
 export default function ChannelsPage() {
   const { data: integrations = [], isLoading } = useIntegrations();
   const { data: bots = [] } = useBots();
   const { mutate: connectWA, isPending: isConnectingWA } = useConnectWhatsApp();
   const { mutate: disconnectWA } = useDisconnectWhatsApp();
+  const { mutate: connectIG, isPending: isConnectingIG } = useConnectInstagram();
+  const { mutate: disconnectIG } = useDisconnectInstagram();
   const { mutate: connectSlack, isPending: isConnectingSlack } = useConnectSlack();
   const { mutate: disconnectSlack } = useDisconnectSlack();
   const { mutate: testSlack, isPending: isTestingSlack } = useTestSlack();
 
   const [showWAModal, setShowWAModal] = useState(false);
+  const [showIGModal, setShowIGModal] = useState(false);
   const [showSlackModal, setShowSlackModal] = useState(false);
   const [waForm, setWAForm] = useState({ bot_id: '', meta_phone_number_id: '', meta_access_token: '' });
+  const [igForm, setIGForm] = useState({ bot_id: '', instagram_business_account_id: '', instagram_page_id: '', instagram_access_token: '' });
   const [slackForm, setSlackForm] = useState({ webhook_url: '', channel_name: '' });
 
   const API_BASE = import.meta.env.VITE_API_URL || window.location.origin;
@@ -56,6 +72,7 @@ export default function ChannelsPage() {
 
   // Derive integration status from real data
   const waIntegration = integrations.find(i => i.channel === 'whatsapp' && i.status === 'connected');
+  const igIntegration = integrations.find(i => (i.channel === 'instagram' || i.type === 'instagram') && i.status === 'connected');
   const slackIntegration = integrations.find(i => i.type === 'slack' && i.status === 'connected');
 
   const channels = [
@@ -70,6 +87,18 @@ export default function ChannelsPage() {
       bg: 'bg-accent-green-bg/50',
       onConnect: () => setShowWAModal(true),
       onDisconnect: () => waIntegration && disconnectWA(waIntegration.id),
+    },
+    {
+      name: 'Instagram Messaging',
+      icon: InstagramIcon,
+      integration: igIntegration,
+      status: igIntegration ? 'connected' : 'disconnected',
+      id: igIntegration?.config?.instagram_business_account_id || '—',
+      platform: 'Meta Graph API',
+      color: 'text-[#cf3a7d]',
+      bg: 'bg-[#f8e8ef]/70',
+      onConnect: () => setShowIGModal(true),
+      onDisconnect: () => igIntegration && disconnectIG(igIntegration.id),
     },
     { 
       name: 'Slack Notifications', 
@@ -88,6 +117,16 @@ export default function ChannelsPage() {
   const handleWAConnect = () => {
     if (!waForm.bot_id || !waForm.meta_phone_number_id || !waForm.meta_access_token) return;
     connectWA(waForm, { onSuccess: () => { setShowWAModal(false); setWAForm({ bot_id: '', meta_phone_number_id: '', meta_access_token: '' }); }});
+  };
+
+  const handleIGConnect = () => {
+    if (!igForm.bot_id || !igForm.instagram_business_account_id || !igForm.instagram_access_token) return;
+    connectIG(igForm, {
+      onSuccess: () => {
+        setShowIGModal(false);
+        setIGForm({ bot_id: '', instagram_business_account_id: '', instagram_page_id: '', instagram_access_token: '' });
+      },
+    });
   };
 
   const handleSlackConnect = () => {
@@ -183,7 +222,7 @@ export default function ChannelsPage() {
               <Plus size={20} className="text-text-light" />
            </div>
            <p className="text-[13px] font-bold text-text-primary mb-1">More Channels</p>
-           <p className="text-[11px] text-text-muted font-medium">Instagram, Email — coming soon.</p>
+           <p className="text-[11px] text-text-muted font-medium">Email and SMS nodes coming next.</p>
         </div>
       </div>
 
@@ -254,6 +293,57 @@ export default function ChannelsPage() {
                 className="w-full mt-6 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
               >
                 {isConnectingWA ? <><Loader2 size={16} className="animate-spin" /> Connecting...</> : <><CheckCircle2 size={16} /> Connect WhatsApp</>}
+              </motion.button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Instagram Connect Modal */}
+      <AnimatePresence>
+        {showIGModal && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowIGModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white rounded-[20px] shadow-2xl w-full max-w-[480px] p-8 relative"
+              onClick={e => e.stopPropagation()}
+            >
+              <button onClick={() => setShowIGModal(false)} className="absolute top-4 right-4 p-1 text-text-light hover:text-text-primary"><X size={18} /></button>
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-[10px] bg-[#f8e8ef] text-[#cf3a7d] flex items-center justify-center"><InstagramIcon size={20} /></div>
+                <h2 className="text-[18px] font-bold text-text-primary">Connect Instagram</h2>
+              </div>
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Assign to Bot</label>
+                  <select value={igForm.bot_id} onChange={e => setIGForm({ ...igForm, bot_id: e.target.value })} className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all">
+                    <option value="">Select a bot...</option>
+                    {bots.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Instagram Business Account ID</label>
+                  <input type="text" value={igForm.instagram_business_account_id} onChange={e => setIGForm({ ...igForm, instagram_business_account_id: e.target.value })} placeholder="e.g. 17841400000000000" className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Facebook Page ID (optional)</label>
+                  <input type="text" value={igForm.instagram_page_id} onChange={e => setIGForm({ ...igForm, instagram_page_id: e.target.value })} placeholder="Used for advanced webhook mapping" className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Instagram Access Token</label>
+                  <input type="password" value={igForm.instagram_access_token} onChange={e => setIGForm({ ...igForm, instagram_access_token: e.target.value })} placeholder="EAAG..." className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+                </div>
+              </div>
+              <motion.button
+                whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
+                onClick={handleIGConnect} disabled={isConnectingIG}
+                className="w-full mt-6 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+              >
+                {isConnectingIG ? <><Loader2 size={16} className="animate-spin" /> Connecting...</> : <><CheckCircle2 size={16} /> Connect Instagram</>}
               </motion.button>
             </motion.div>
           </motion.div>

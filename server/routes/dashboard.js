@@ -262,7 +262,7 @@ router.get(
 
       const botMetrics = await Promise.all(
         (bots ?? []).map(async (bot) => {
-          const [totalConvos, resolvedConvos, webConvos, waConvos, totalLeads, msgCount] =
+          const [totalConvos, resolvedConvos, webConvos, waConvos, igConvos, totalLeads, msgCount] =
             await Promise.all([
               // Total conversations
               supabaseAdmin
@@ -295,6 +295,14 @@ router.get(
                 .eq("bot_id", bot.id)
                 .eq("channel", "whatsapp"),
 
+              // Instagram conversations
+              supabaseAdmin
+                .from("conversations")
+                .select("id", { count: "exact", head: true })
+                .eq("workspace_id", wsId)
+                .eq("bot_id", bot.id)
+                .eq("channel", "instagram"),
+
               // Leads generated
               supabaseAdmin
                 .from("leads")
@@ -323,6 +331,7 @@ router.get(
             channels: {
               web_widget: webConvos.count ?? 0,
               whatsapp: waConvos.count ?? 0,
+              instagram: igConvos.count ?? 0,
             },
             leads_generated: totalLeads.count ?? 0,
             avg_messages_per_convo: totalConvoCount > 0

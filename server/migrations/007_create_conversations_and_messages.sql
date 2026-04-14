@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS conversations (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   bot_id           UUID NOT NULL REFERENCES bots(id) ON DELETE CASCADE,
   workspace_id     UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-  channel          TEXT NOT NULL CHECK (channel IN ('web_widget','whatsapp')),
+  channel          TEXT NOT NULL CHECK (channel IN ('web_widget','whatsapp','instagram')),
   external_id      VARCHAR(255) UNIQUE,
   visitor_id       VARCHAR(255) NOT NULL,
   status           TEXT NOT NULL DEFAULT 'active'
