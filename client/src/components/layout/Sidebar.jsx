@@ -14,7 +14,7 @@ export default function Sidebar() {
 
   // Fetch real counts
   const { data: convosData } = useConversations({ status: 'active', limit: 1 });
-  const { data: leadsData } = useLeads({ limit: 1 });
+  const { data: leadsData } = useLeads({ limit: 1, enabled: isGrowthOrHigher });
 
   const inboxCount = convosData?.total || 0;
   const crmCount = leadsData?.total || 0;
@@ -97,19 +97,29 @@ export default function Sidebar() {
 
         <div className="text-[9px] text-text-muted font-medium tracking-[.1em] uppercase px-2 pt-2.5 pb-1 mt-2">Business</div>
 
-        <NavLink to="/dashboard/crm" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
-          {({ isActive }) => (
-            <>
-              <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
-              CRM
-              {crmCount > 0 && (
-                <span className={`ml-auto text-[10px] rounded-lg px-1.5 py-[1px] ${isActive ? 'bg-[#333] text-[#ccc]' : 'bg-[#e4e1d8] text-text-secondary'}`}>
-                  {crmCount}
-                </span>
-              )}
-            </>
-          )}
-        </NavLink>
+        {isGrowthOrHigher ? (
+          <NavLink to="/dashboard/crm" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
+            {({ isActive }) => (
+              <>
+                <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
+                CRM
+                {crmCount > 0 && (
+                  <span className={`ml-auto text-[10px] rounded-lg px-1.5 py-[1px] ${isActive ? 'bg-[#333] text-[#ccc]' : 'bg-[#e4e1d8] text-text-secondary'}`}>
+                    {crmCount}
+                  </span>
+                )}
+              </>
+            )}
+          </NavLink>
+        ) : (
+          <div className="flex items-center gap-2 px-2 py-[7px] rounded-md text-[13px] text-text-light bg-main/20 cursor-default mb-px">
+            <div className="w-[5px] h-[5px] rounded-full shrink-0 bg-text-light" />
+            CRM
+            <span className="ml-auto inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-text-muted">
+              <Lock size={10} /> Growth
+            </span>
+          </div>
+        )}
 
         <NavLink to="/dashboard/channels" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
            {({ isActive }) => (

@@ -14,8 +14,47 @@ import { validateBody } from "../middleware/validate.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { logger, getRequestId } from "../lib/logger.js";
 import { runAIPipeline } from "./message.js"; // Reuse core AI pipeline
+import { PLAN_LIMITS } from "./billing.js";
+import { normalizePlan } from "../middleware/planGuard.js";
 
 const router = Router();
+
+async function requireApiAccess(req, _res, next) {
+  try {
+    if (!req.workspaceId) {
+      return next(new AppError("Workspace context missing for API access check.", 500));
+    }
+
+    const { data: workspace, error } = await supabaseAdmin
+      .from("workspaces")
+      .select("plan")
+      .eq("id", req.workspaceId)
+      .single();
+
+    if (error || !workspace) {
+      return next(new AppError("Failed to verify workspace plan.", 500));
+    }
+
+    const plan = normalizePlan(workspace.plan);
+    const limits = PLAN_LIMITS[plan] ?? PLAN_LIMITS.starter;
+
+    if (!limits.api_access) {
+      return next(
+        new AppError(
+          "Developer API access is available on the Scale plan.",
+          403,
+          "PLAN_UPGRADE_REQUIRED"
+        )
+      );
+    }
+
+    req.workspacePlan = plan;
+    return next();
+  } catch (err) {
+    logger.error({ reqId: getRequestId(req), error: err.message }, "[widget/api-access] Failed to verify plan");
+    return next(new AppError("Failed to verify workspace plan.", 500));
+  }
+}
 
 // Apply open CORS strictly to the widget routes
 router.use(cors({ origin: "*" }));
@@ -96,24 +135,16 @@ router.post(
 // =============================================================================
 router.post(
   "/message",
+  verifyBotApiKey,
+  requireApiAccess,
+  checkConversationLimit,
   messageLimiter,
   validateBody(WidgetMessageSchema),
   async (req, res, next) => {
     try {
-      const { bot_id, visitor_id, message, conversation_id } = req.body;
-
-      // 1. Validate Bot
-      const { data: bot } = await supabaseAdmin
-        .from("bots")
-        .select("id, workspace_id, knowledge_enabled")
-        .eq("id", bot_id)
-        .single();
-
-      if (!bot) {
-         throw new AppError("Invalid bot ID.", 404);
-      }
-
-      const workspaceId = bot.workspace_id;
+      const { visitor_id, message, conversation_id } = req.body;
+      const bot = req.bot;
+      const workspaceId = req.workspaceId;
       let activeConversationId = conversation_id;
 
       // 2. Fetch or Create Conversation
@@ -123,7 +154,7 @@ router.post(
           .from("conversations")
           .select("id, status, visitor_id")
           .eq("id", activeConversationId)
-          .eq("bot_id", bot_id)
+          .eq("bot_id", bot.id)
           .single();
 
         if (!convo) {
@@ -139,7 +170,7 @@ router.post(
           .from("conversations")
           .insert({
             workspace_id: workspaceId,
-            bot_id: bot_id,
+            bot_id: bot.id,
             channel: "web_widget",
             status: "active",
             visitor_id: visitor_id, // Unauthenticated tracking ID

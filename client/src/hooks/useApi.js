@@ -240,6 +240,8 @@ export function useUpdateConversation() {
 // =============================================================================
 
 export function useLeads(params = {}) {
+  const enabled = params.enabled ?? true;
+
   const normalized = {
     page: params.page ?? 1,
     limit: params.limit ?? 25,
@@ -256,6 +258,7 @@ export function useLeads(params = {}) {
       const res = await api.get("/api/leads", { params: normalized });
       return res.data || { data: [], total: 0 };
     },
+    enabled,
     staleTime: 15_000,
     retry: 1,
   });

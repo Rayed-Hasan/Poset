@@ -6,6 +6,7 @@
 import { Router } from "express";
 import { supabase, supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace } from "../middleware/auth.js";
+import { attachWorkspacePlan, requirePlanAtLeast } from "../middleware/planGuard.js";
 import { validateBody, validateParams, validateQuery } from "../middleware/validate.js";
 import { UUIDParamSchema } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
@@ -13,6 +14,7 @@ import { z } from "zod";
 import { logger, getRequestId } from "../lib/logger.js";
 
 const router = Router();
+const requireCrmPlan = requirePlanAtLeast("growth", { featureName: "CRM" });
 
 // =============================================================================
 // Query/Body Schemas
@@ -49,6 +51,8 @@ router.get(
   "/",
   verifyJWT,
   requireWorkspace,
+  attachWorkspacePlan,
+  requireCrmPlan,
   validateQuery(LeadListQuery),
   async (req, res, next) => {
     try {
@@ -103,6 +107,8 @@ router.get(
   "/export",
   verifyJWT,
   requireWorkspace,
+  attachWorkspacePlan,
+  requireCrmPlan,
   validateQuery(LeadListQuery),
   async (req, res, next) => {
     try {
@@ -182,6 +188,8 @@ router.get(
   "/pipeline",
   verifyJWT,
   requireWorkspace,
+  attachWorkspacePlan,
+  requireCrmPlan,
   async (req, res, next) => {
     try {
       const wsId = req.workspaceId;
@@ -233,6 +241,8 @@ router.get(
   "/:id",
   verifyJWT,
   requireWorkspace,
+  attachWorkspacePlan,
+  requireCrmPlan,
   validateParams(UUIDParamSchema),
   async (req, res, next) => {
     try {
@@ -285,6 +295,8 @@ router.patch(
   "/:id",
   verifyJWT,
   requireWorkspace,
+  attachWorkspacePlan,
+  requireCrmPlan,
   validateParams(UUIDParamSchema),
   validateBody(LeadUpdateSchema),
   async (req, res, next) => {

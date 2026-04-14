@@ -19,7 +19,7 @@ const PricingPage = () => {
       cta: 'Start 14-Day Trial',
       features: [
         { name: '1,000 AI messages/month', included: true },
-        { name: '1 WhatsApp Business number', included: true },
+        { name: '1 WhatsApp/Instagram messaging channel', included: true },
         { name: 'Knowledge Base up to 25 docs', included: true },
         { name: '1 AI Persona + Chat Widget', included: true },
         { name: '2 team seats + email support', included: true },
@@ -36,7 +36,7 @@ const PricingPage = () => {
       annual: 24990,
       cta: 'Start 14-Day Trial',
       features: [
-        { name: '3 WhatsApp numbers', included: true },
+        { name: 'Up to 3 WhatsApp/Instagram channels', included: true },
         { name: '5,000 AI messages/month', included: true },
         { name: 'Unlimited Knowledge Base', included: true },
         { name: '3 AI Personas + custom tone', included: true },
@@ -54,7 +54,7 @@ const PricingPage = () => {
       annual: 59990,
       cta: 'Talk to Sales',
       features: [
-        { name: 'Unlimited WhatsApp numbers', included: true },
+        { name: 'Unlimited WhatsApp/Instagram channels', included: true },
         { name: '20,000 AI messages/month', included: true },
         { name: 'Priority AI Model (GPT-4o)', included: true },
         { name: 'Advanced analytics + attribution', included: true },

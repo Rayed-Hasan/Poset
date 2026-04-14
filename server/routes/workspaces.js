@@ -14,6 +14,8 @@ import {
 } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { logger, getRequestId } from "../lib/logger.js";
+import { PLAN_LIMITS } from "./billing.js";
+import { attachWorkspacePlan, normalizePlan } from "../middleware/planGuard.js";
 
 const router = Router();
 
@@ -287,6 +289,7 @@ router.post(
   verifyJWT,
   validateParams(UUIDParamSchema),
   requireWorkspace,
+  attachWorkspacePlan,
   requireRole("admin"),
   validateBody(InviteMemberSchema),
   async (req, res, next) => {
@@ -319,6 +322,31 @@ router.post(
 
       if (existingMember) {
         throw new AppError("User is already a member of this workspace.", 409, "ALREADY_MEMBER");
+      }
+
+      // Enforce plan seat limits before inviting another member.
+      const normalizedPlan = normalizePlan(req.workspacePlan || "scale");
+      const seatLimit = req.workspacePlan
+        ? ((PLAN_LIMITS[normalizedPlan] ?? PLAN_LIMITS.starter).team_members ?? Infinity)
+        : Infinity;
+
+      if (Number.isFinite(seatLimit)) {
+        const { count: memberCount, error: countError } = await supabaseAdmin
+          .from("workspace_members")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", req.workspaceId);
+
+        if (countError) {
+          throw new AppError("Failed to validate team seat limits.", 500);
+        }
+
+        if ((memberCount ?? 0) >= seatLimit) {
+          throw new AppError(
+            `Your ${normalizedPlan} plan allows up to ${seatLimit} team seat(s). Upgrade to invite more members.`,
+            403,
+            "PLAN_LIMIT_REACHED"
+          );
+        }
       }
 
       // Add member

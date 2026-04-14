@@ -151,7 +151,7 @@ function App() {
             <Route path="inbox" element={<Inbox />} />
             <Route path="train" element={<Training />} />
             <Route path="auto" element={<GrowthRoute><Automation /></GrowthRoute>} />
-            <Route path="crm" element={<CRMPage />} />
+            <Route path="crm" element={<GrowthRoute><CRMPage /></GrowthRoute>} />
             <Route path="channels" element={<ChannelsPage />} />
             <Route path="reports" element={<Reports />} />
             <Route path="billing" element={<Billing />} />

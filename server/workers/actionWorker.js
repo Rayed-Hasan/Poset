@@ -2,6 +2,8 @@ import { Worker } from "bullmq";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { connection } from "./queue.js";
 import { logger } from "../lib/logger.js";
+import { PLAN_LIMITS } from "../routes/billing.js";
+import { normalizePlan } from "../middleware/planGuard.js";
 
 async function postJson(url, payload, headers = {}) {
   const response = await fetch(url, {
@@ -68,6 +70,25 @@ async function logAutomationResult(payload) {
   });
 }
 
+async function assertWebhookExecutionAllowed(workspaceId) {
+  const { data: workspace, error } = await supabaseAdmin
+    .from("workspaces")
+    .select("plan")
+    .eq("id", workspaceId)
+    .single();
+
+  if (error || !workspace) {
+    throw new Error("Failed to resolve workspace plan for webhook action.");
+  }
+
+  const plan = normalizePlan(workspace.plan);
+  const limits = PLAN_LIMITS[plan] ?? PLAN_LIMITS.starter;
+
+  if (!limits.webhooks_access) {
+    throw new Error("Webhook actions are available on the Scale plan.");
+  }
+}
+
 async function performAction(job) {
   const { workspaceId, ruleId, actionType, actionConfig, triggerType, context } = job.data;
 
@@ -79,6 +100,8 @@ async function performAction(job) {
     };
 
     if (actionType === "webhook") {
+      await assertWebhookExecutionAllowed(workspaceId);
+
       const url = actionConfig?.url;
       if (!url) {
         throw new Error("Missing webhook URL.");

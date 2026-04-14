@@ -7,11 +7,13 @@ import { Router } from "express";
 import { supabase } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace, verifyBotApiKey } from "../middleware/auth.js";
 import { checkConversationLimit } from "../middleware/usageGuard.js";
+import { normalizePlan } from "../middleware/planGuard.js";
 import { validateBody } from "../middleware/validate.js";
 import { DashboardMessageSchema, WidgetMessageSchema } from "../schemas/index.js";
 import { messageLimiter } from "../middleware/rateLimit.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { logger } from "../lib/logger.js";
+import { PLAN_LIMITS } from "./billing.js";
 
 // AI Services
 import { ragQuery } from "../services/ai/rag.js";
@@ -118,6 +120,7 @@ async function runAIPipeline(params) {
     message,
     bot,
     workspaceId,
+    workspacePlan,
     conversationId,
     visitorId,
     conversationHistory = [],
@@ -176,19 +179,25 @@ async function runAIPipeline(params) {
   // 5. Detect contact info in user message
   const contactInfo = detectContactInfo(message);
 
+  const normalizedPlan = await resolveWorkspacePlan(workspaceId, workspacePlan);
+  const planLimits = PLAN_LIMITS[normalizedPlan] ?? PLAN_LIMITS.starter;
+  const leadScoringEnabled = Boolean(planLimits.lead_scoring);
+
   // 6. Calculate lead score
-  const scoreResult = calculateScore({
-    currentScore: previousScore,
-    intent: intentResult.intent,
-    signals: intentResult.signals,
-    messageCount: conversationHistory.length + 1,
-    hasName: contactInfo.hasName,
-    hasEmail: contactInfo.hasEmail,
-    hasPhone: contactInfo.hasPhone,
-  });
+  const scoreResult = leadScoringEnabled
+    ? calculateScore({
+        currentScore: previousScore,
+        intent: intentResult.intent,
+        signals: intentResult.signals,
+        messageCount: conversationHistory.length + 1,
+        hasName: contactInfo.hasName,
+        hasEmail: contactInfo.hasEmail,
+        hasPhone: contactInfo.hasPhone,
+      })
+    : { score: 0 };
 
   // 7. Check if handoff should be triggered
-  const handoff = shouldHandoff(scoreResult.score);
+  const handoff = leadScoringEnabled && shouldHandoff(scoreResult.score);
 
   // 8. Update conversation sales stage (if conversation exists)
   if (conversationId && newStage !== currentStage) {
@@ -267,6 +276,28 @@ async function runAIPipeline(params) {
     handoff,
     context_chunks_used: context.length,
   };
+}
+
+async function resolveWorkspacePlan(workspaceId, preloadedPlan) {
+  if (preloadedPlan) {
+    return normalizePlan(preloadedPlan);
+  }
+
+  const { data: workspace, error } = await supabase
+    .from("workspaces")
+    .select("plan")
+    .eq("id", workspaceId)
+    .single();
+
+  if (error || !workspace) {
+    logger.warn(
+      { workspaceId, error: error?.message },
+      "[message] Falling back to starter plan for capability resolution"
+    );
+    return "starter";
+  }
+
+  return normalizePlan(workspace.plan);
 }
 
 export { runAIPipeline };

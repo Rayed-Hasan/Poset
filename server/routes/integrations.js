@@ -8,12 +8,14 @@
 
 import { Router } from "express";
 import { supabase } from "../supabaseClient.js";
-import { verifyJWT, requireWorkspace, requireRole, verifyBotApiKey } from "../middleware/auth.js";
+import { verifyJWT, requireWorkspace, requireRole } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { z } from "zod";
 import { logger, getRequestId } from "../lib/logger.js";
 import { logAuditEvent } from "../services/automation/auditService.js";
+import { PLAN_LIMITS } from "./billing.js";
+import { attachWorkspacePlan, normalizePlan } from "../middleware/planGuard.js";
 
 const router = Router();
 
@@ -69,6 +71,7 @@ router.post(
   "/whatsapp/connect",
   verifyJWT,
   requireWorkspace,
+  attachWorkspacePlan,
   requireRole("admin"),
   validateBody(WhatsAppConnectSchema),
   async (req, res, next) => {
@@ -106,6 +109,13 @@ router.post(
         }
         // If disconnected, we'll update the record below
       }
+
+      const { planName, limits } = getWorkspacePlanAndLimits(req.workspacePlan);
+      await assertMessagingChannelCapacity({
+        workspaceId: req.workspaceId,
+        planName,
+        limits,
+      });
 
       // 3. Test Meta API connection (validate token + phone number)
       const testResult = await testMetaConnection(meta_phone_number_id, meta_access_token);
@@ -265,6 +275,7 @@ router.post(
   "/instagram/connect",
   verifyJWT,
   requireWorkspace,
+  attachWorkspacePlan,
   requireRole("admin"),
   validateBody(InstagramConnectSchema),
   async (req, res, next) => {
@@ -306,6 +317,13 @@ router.post(
           "ALREADY_CONNECTED"
         );
       }
+
+      const { planName, limits } = getWorkspacePlanAndLimits(req.workspacePlan);
+      await assertMessagingChannelCapacity({
+        workspaceId: req.workspaceId,
+        planName,
+        limits,
+      });
 
       // 3. Test Meta API connection (validate token + instagram business account)
       const testResult = await testInstagramConnection(
@@ -721,6 +739,42 @@ router.get(
 // =============================================================================
 // Helpers
 // =============================================================================
+
+function getWorkspacePlanAndLimits(workspacePlan) {
+  const planName = normalizePlan(workspacePlan || "scale");
+  return {
+    planName,
+    limits: PLAN_LIMITS[planName] ?? PLAN_LIMITS.scale,
+  };
+}
+
+async function assertMessagingChannelCapacity({ workspaceId, planName, limits }) {
+  const rawLimit = limits.messaging_channels ?? limits.whatsapp_numbers;
+  const channelLimit = rawLimit == null ? Infinity : rawLimit;
+
+  if (!Number.isFinite(channelLimit)) {
+    return;
+  }
+
+  const { count, error } = await supabase
+    .from("integrations")
+    .select("id", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId)
+    .eq("status", "connected")
+    .or("channel.eq.whatsapp,channel.eq.instagram,type.eq.instagram");
+
+  if (error) {
+    throw new AppError("Failed to validate messaging channel limits.", 500);
+  }
+
+  if ((count ?? 0) >= channelLimit) {
+    throw new AppError(
+      `Your ${planName} plan allows up to ${channelLimit} connected WhatsApp/Instagram channels. Upgrade to connect more.`,
+      403,
+      "PLAN_LIMIT_REACHED"
+    );
+  }
+}
 
 /**
  * testMetaConnection — Verify Meta API credentials work

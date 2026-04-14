@@ -3,7 +3,7 @@
 // =============================================================================
 
 import { Router } from "express";
-import { supabase, supabaseAdmin } from "../supabaseClient.js";
+import { supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace } from "../middleware/auth.js";
 import { validateBody, validateParams } from "../middleware/validate.js";
 import {
@@ -13,18 +13,79 @@ import {
 } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { logger, getRequestId } from "../lib/logger.js";
+import { PLAN_LIMITS } from "./billing.js";
+import { normalizePlan } from "../middleware/planGuard.js";
 
 const router = Router();
 
 // [Bots Route Logger is handled by global requestLogger middleware]
 
-// Plan limits for bot count
-const PLAN_BOT_LIMITS = {
-  starter: 1,
-  growth: 3,
-  scale: Infinity,
-  pro: Infinity,
-};
+const WHITE_LABEL_WIDGET_KEYS = new Set([
+  "whitelabel",
+  "hidebranding",
+  "hidepoweredby",
+  "removepoweredby",
+  "removevelorabranding",
+  "brandname",
+  "brandlogo",
+  "brandlogourl",
+  "customdomain",
+]);
+
+function normalizeWidgetConfigKey(key) {
+  return String(key || "")
+    .replace(/[^a-zA-Z]/g, "")
+    .toLowerCase();
+}
+
+function containsWhiteLabelSettings(widgetConfig) {
+  if (!widgetConfig || typeof widgetConfig !== "object" || Array.isArray(widgetConfig)) {
+    return false;
+  }
+
+  const stack = [widgetConfig];
+
+  while (stack.length > 0) {
+    const current = stack.pop();
+
+    for (const [key, value] of Object.entries(current)) {
+      const normalizedKey = normalizeWidgetConfigKey(key);
+
+      if (
+        WHITE_LABEL_WIDGET_KEYS.has(normalizedKey) &&
+        value !== undefined &&
+        value !== null &&
+        value !== false &&
+        value !== ""
+      ) {
+        return true;
+      }
+
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        stack.push(value);
+      }
+    }
+  }
+
+  return false;
+}
+
+function ensureWhiteLabelAllowed(plan, widgetConfig) {
+  if (!containsWhiteLabelSettings(widgetConfig)) {
+    return;
+  }
+
+  const normalizedPlan = normalizePlan(plan);
+  const limits = PLAN_LIMITS[normalizedPlan] ?? PLAN_LIMITS.starter;
+
+  if (!limits.white_label) {
+    throw new AppError(
+      "White-label widget settings are available on the Scale plan.",
+      403,
+      "PLAN_UPGRADE_REQUIRED"
+    );
+  }
+}
 
 // =============================================================================
 // POST /api/bots — Create a new bot
@@ -57,16 +118,21 @@ router.post(
         throw new AppError("Workspace not found.", 404);
       }
 
-      const limit = PLAN_BOT_LIMITS[workspace.plan] ?? 1;
-      if (count >= limit) {
+      const normalizedPlan = normalizePlan(workspace.plan);
+      const planLimits = PLAN_LIMITS[normalizedPlan] ?? PLAN_LIMITS.starter;
+      const rawBotLimit = planLimits.bots;
+      const botLimit = rawBotLimit == null ? Infinity : rawBotLimit;
+
+      if (Number.isFinite(botLimit) && (count ?? 0) >= botLimit) {
         throw new AppError(
-          `Your ${workspace.plan} plan allows a maximum of ${limit} bot(s). Please upgrade.`,
+          `Your ${normalizedPlan} plan allows a maximum of ${botLimit} bot(s). Please upgrade.`,
           403,
           "PLAN_LIMIT_REACHED"
         );
       }
 
       const { name, persona_prompt, fallback_message, widget_config } = req.body;
+      ensureWhiteLabelAllowed(normalizedPlan, widget_config);
 
       const { data: bot, error: insertError } = await supabaseAdmin
         .from("bots")
@@ -156,6 +222,20 @@ router.patch(
   validateBody(UpdateBotSchema),
   async (req, res, next) => {
     try {
+      if (req.body.widget_config !== undefined) {
+        const { data: workspace, error: workspaceError } = await supabaseAdmin
+          .from("workspaces")
+          .select("plan")
+          .eq("id", req.workspaceId)
+          .single();
+
+        if (workspaceError || !workspace) {
+          throw new AppError("Workspace not found.", 404, "WORKSPACE_NOT_FOUND");
+        }
+
+        ensureWhiteLabelAllowed(workspace.plan, req.body.widget_config);
+      }
+
       const updates = { ...req.body, updated_at: new Date().toISOString() };
 
       const { data: bot, error } = await supabaseAdmin

@@ -9,18 +9,36 @@
 import { Router } from "express";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace, requireRole } from "../middleware/auth.js";
-import { requirePlanAtLeast } from "../middleware/planGuard.js";
+import { requirePlanAtLeast, normalizePlan } from "../middleware/planGuard.js";
 import { validateBody, validateParams, validateQuery } from "../middleware/validate.js";
 import { UUIDParamSchema } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { z } from "zod";
 import { logger, getRequestId } from "../lib/logger.js";
 import { logAuditEvent } from "../services/automation/auditService.js";
+import { PLAN_LIMITS } from "./billing.js";
 
 const router = Router();
 const requireAutomationPlan = requirePlanAtLeast("growth", {
   featureName: "Automation",
 });
+
+function ensureWebhookActionAccess(req, actionType) {
+  if (actionType !== "webhook") {
+    return;
+  }
+
+  const plan = normalizePlan(req.workspacePlan || "starter");
+  const limits = PLAN_LIMITS[plan] ?? PLAN_LIMITS.starter;
+
+  if (!limits.webhooks_access) {
+    throw new AppError(
+      "Webhook automation actions are available on the Scale plan.",
+      403,
+      "PLAN_UPGRADE_REQUIRED"
+    );
+  }
+}
 
 // =============================================================================
 // Validation Schemas
@@ -151,6 +169,8 @@ router.post(
         throw new AppError("Bot not found in this workspace.", 404, "BOT_NOT_FOUND");
       }
 
+      ensureWebhookActionAccess(req, action_type);
+
       const { data: rule, error } = await supabaseAdmin
         .from("rules")
         .insert({
@@ -273,6 +293,20 @@ router.patch(
   validateBody(UpdateRuleSchema),
   async (req, res, next) => {
     try {
+      const { data: existing, error: existingError } = await supabaseAdmin
+        .from("rules")
+        .select("id, action_type")
+        .eq("id", req.params.id)
+        .eq("workspace_id", req.workspaceId)
+        .single();
+
+      if (existingError || !existing) {
+        throw new AppError("Rule not found.", 404, "NOT_FOUND");
+      }
+
+      const nextActionType = req.body.action_type ?? existing.action_type;
+      ensureWebhookActionAccess(req, nextActionType);
+
       const updates = { ...req.body, updated_at: new Date().toISOString() };
 
       const { data: rule, error } = await supabaseAdmin

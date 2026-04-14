@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Settings2, Users, ShieldAlert, KeyRound, 
   Mail, Zap, CheckCircle2, UserPlus, 
-  Trash2, Copy, Loader2, AlertTriangle, Building2
+  Trash2, Copy, Loader2, AlertTriangle, Building2, Lock
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { 
@@ -161,7 +161,7 @@ export default function Settings() {
 
                {activeTab === 'team' && <TeamMembersTab />}
 
-               {activeTab === 'api' && <ApiKeysTab workspaceId={workspace?.id} />}
+               {activeTab === 'api' && <ApiKeysTab workspacePlan={workspace?.plan} />}
 
                {activeTab === 'danger' && (
                  <div className="space-y-6">
@@ -309,10 +309,49 @@ function TeamMembersTab() {
 // =============================================================================
 // API Keys Sub-Tab (UI only for now, would need backend endpoints for generating)
 // =============================================================================
-function ApiKeysTab() {
+function ApiKeysTab({ workspacePlan }) {
+  const normalizedPlan = workspacePlan === 'pro' ? 'scale' : (workspacePlan || 'starter');
+  const hasApiAccess = normalizedPlan === 'scale';
+
   const handleCopy = () => {
     toast.success("API Key copied to clipboard");
   };
+
+  if (!hasApiAccess) {
+    return (
+      <div className="space-y-6">
+        <div className="bg-white border-[0.5px] border-border rounded-[14px] shadow-sm overflow-hidden">
+          <div className="p-6 border-b-[0.5px] border-sb bg-main/10 flex items-center gap-3">
+            <KeyRound size={20} className="text-text-muted" />
+            <div>
+              <h2 className="text-[15px] font-bold text-text-primary mb-1">Developer Credentials</h2>
+              <p className="text-[12.5px] text-text-muted font-medium">Server-to-server API access is reserved for Scale workspaces.</p>
+            </div>
+          </div>
+
+          <div className="p-6">
+            <div className="p-5 bg-main/20 border-[0.5px] border-border rounded-[12px] flex items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-main text-text-muted flex items-center justify-center shrink-0">
+                  <Lock size={15} />
+                </div>
+                <div>
+                  <p className="text-[13px] font-bold text-text-primary mb-1">Scale plan required</p>
+                  <p className="text-[11.5px] text-text-muted font-medium">Upgrade to unlock API keys, custom integrations, and external API workflows.</p>
+                </div>
+              </div>
+              <a
+                href="/dashboard/billing"
+                className="px-4 py-2 border-[0.5px] border-border rounded-[8px] bg-white text-[12px] font-bold text-text-primary hover:bg-main shadow-sm"
+              >
+                Upgrade
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

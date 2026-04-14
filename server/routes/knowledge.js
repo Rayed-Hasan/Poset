@@ -23,6 +23,8 @@ import { ingestDocument } from "../services/embedding/ingester.js";
 import { parseFile, scrapeURL } from "../services/knowledge/parser.js";
 import { hashContent, checkDuplicate } from "../services/knowledge/hasher.js";
 import { z } from "zod";
+import { PLAN_LIMITS } from "./billing.js";
+import { normalizePlan } from "../middleware/planGuard.js";
 
 const router = Router();
 
@@ -94,23 +96,32 @@ async function verifyBotOwnership(botId, workspaceId) {
 }
 
 async function checkDocumentLimit(workspaceId) {
-  const { count } = await supabaseAdmin
+  const { count, error: countError } = await supabaseAdmin
     .from("knowledge_base_documents")
     .select("id", { count: "exact", head: true })
     .eq("workspace_id", workspaceId);
 
-  const { data: workspace } = await supabaseAdmin
+  if (countError) {
+    throw new AppError("Failed to check knowledge document usage.", 500);
+  }
+
+  const { data: workspace, error: workspaceError } = await supabaseAdmin
     .from("workspaces")
     .select("plan")
     .eq("id", workspaceId)
     .single();
 
-  const limits = { starter: 50, growth: 200, scale: Infinity, pro: Infinity };
-  const limit = limits[workspace?.plan] ?? 50;
+  if (workspaceError || !workspace) {
+    throw new AppError("Workspace not found.", 404, "WORKSPACE_NOT_FOUND");
+  }
 
-  if (count >= limit) {
+  const normalizedPlan = normalizePlan(workspace.plan);
+  const rawLimit = PLAN_LIMITS[normalizedPlan]?.kb_documents;
+  const limit = rawLimit == null ? Infinity : rawLimit;
+
+  if (Number.isFinite(limit) && (count ?? 0) >= limit) {
     throw new AppError(
-      `Your ${workspace.plan} plan allows ${limit} documents. Please upgrade.`,
+      `Your ${normalizedPlan} plan allows up to ${limit} knowledge documents. Please upgrade to add more.`,
       403,
       "PLAN_LIMIT_REACHED"
     );
@@ -142,7 +153,7 @@ router.post(
       }
 
       await verifyBotOwnership(botId, req.workspaceId);
-      await checkDocumentLimit(req.workspaceId);
+        await checkDocumentLimit(req.workspaceId);
 
       // Save file to local tmp buffer
       const tmpPath = path.join(os.tmpdir(), `${Date.now()}_${req.file.originalname}`);
@@ -197,7 +208,7 @@ router.post(
       const { bot_id, title, content, source_type, source_url } = req.body;
 
       await verifyBotOwnership(bot_id, req.workspaceId);
-      await checkDocumentLimit(req.workspaceId);
+        await checkDocumentLimit(req.workspaceId);
 
       // Check for duplicate
       const contentHash = hashContent(content);
@@ -257,7 +268,7 @@ router.post(
       const { bot_id, url, title } = req.body;
 
       await verifyBotOwnership(bot_id, req.workspaceId);
-      await checkDocumentLimit(req.workspaceId);
+        await checkDocumentLimit(req.workspaceId);
 
       // Scrape the URL
       let content;
