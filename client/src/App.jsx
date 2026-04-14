@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import Layout from './components/layout/Layout';
-import Overview from './pages/dashboard/Overview';
+import PlanOverviewRouter from './pages/dashboard/PlanOverviewRouter';
 import ChannelsPage from './pages/dashboard/ChannelsPage';
 import CRMPage from './pages/dashboard/CRMPage';
 import Inbox from './pages/dashboard/Inbox';
@@ -10,6 +10,7 @@ import Training from './pages/dashboard/Training';
 import Automation from './pages/dashboard/Automation';
 import Billing from './pages/dashboard/Billing';
 import Settings from './pages/dashboard/Settings';
+import Reports from './pages/dashboard/Reports';
 
 // Auth Pages
 import Login from './pages/auth/Login';
@@ -84,6 +85,25 @@ function GuestRoute({ children }) {
   return children;
 }
 
+function GrowthRoute({ children }) {
+  const { workspace, loading, initialized } = useAuthStore();
+
+  if (loading || !initialized) {
+    return (
+      <div className="min-h-screen bg-shell flex items-center justify-center">
+        <div className="w-10 h-10 border-2 border-text-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  const plan = workspace?.plan === 'pro' ? 'scale' : (workspace?.plan || 'starter');
+  if (plan === 'starter') {
+    return <Navigate to="/dashboard/billing" replace />;
+  }
+
+  return children;
+}
+
 // =============================================================================
 // Auth Initializer — sets up Supabase auth listener at app root
 // =============================================================================
@@ -127,12 +147,13 @@ function App() {
               <Layout />
             </ProtectedRoute>
           }>
-            <Route index element={<Overview />} />
+            <Route index element={<PlanOverviewRouter />} />
             <Route path="inbox" element={<Inbox />} />
             <Route path="train" element={<Training />} />
-            <Route path="auto" element={<Automation />} />
+            <Route path="auto" element={<GrowthRoute><Automation /></GrowthRoute>} />
             <Route path="crm" element={<CRMPage />} />
             <Route path="channels" element={<ChannelsPage />} />
+            <Route path="reports" element={<Reports />} />
             <Route path="billing" element={<Billing />} />
             <Route path="settings" element={<Settings />} />
           </Route>

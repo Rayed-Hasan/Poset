@@ -176,7 +176,7 @@ export default function Billing() {
                    )}
                  </motion.button>
                )}
-               {currentPlan !== 'pro' && (
+               {currentPlan !== 'scale' && (
                  <motion.button 
                    whileHover={{ scale: upgradingPlan ? 1 : 1.02 }}
                    whileTap={{ scale: upgradingPlan ? 1 : 0.98 }}

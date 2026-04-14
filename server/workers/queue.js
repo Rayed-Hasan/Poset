@@ -36,6 +36,7 @@ connection.on("error", (err) => {
 export const knowledgeQueue = new Queue("knowledge-queue", { connection });
 export const actionQueue = new Queue("automation-actions-queue", { connection });
 export const usageResetQueue = new Queue("usage-reset", { connection });
+export const monthlyReportQueue = new Queue("monthly-reports", { connection });
 
 /**
  * Schedule monthly usage reset at midnight UTC on the first day of each month.
@@ -48,6 +49,21 @@ export async function scheduleMonthlyUsageReset() {
     {
       repeat: { pattern: "0 0 1 * *" },
       jobId: "monthly-usage-reset",
+    }
+  );
+}
+
+/**
+ * Schedule monthly AI report generation for eligible workspaces.
+ * Runs shortly after usage reset so monthly counters are clean.
+ */
+export async function scheduleMonthlyReportGeneration() {
+  await monthlyReportQueue.add(
+    "generate-all-monthly-reports",
+    {},
+    {
+      repeat: { pattern: "20 0 1 * *" },
+      jobId: "monthly-reports-generate-all",
     }
   );
 }

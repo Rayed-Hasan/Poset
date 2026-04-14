@@ -9,6 +9,7 @@
 import { Router } from "express";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace, requireRole } from "../middleware/auth.js";
+import { requirePlanAtLeast } from "../middleware/planGuard.js";
 import { validateBody, validateParams, validateQuery } from "../middleware/validate.js";
 import { UUIDParamSchema } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
@@ -17,6 +18,9 @@ import { logger, getRequestId } from "../lib/logger.js";
 import { logAuditEvent } from "../services/automation/auditService.js";
 
 const router = Router();
+const requireAutomationPlan = requirePlanAtLeast("growth", {
+  featureName: "Automation",
+});
 
 // =============================================================================
 // Validation Schemas
@@ -80,6 +84,7 @@ router.get(
   "/rules",
   verifyJWT,
   requireWorkspace,
+  requireAutomationPlan,
   validateQuery(RuleListQuery),
   async (req, res, next) => {
     try {
@@ -127,6 +132,7 @@ router.post(
   "/rules",
   verifyJWT,
   requireWorkspace,
+  requireAutomationPlan,
   requireRole("admin"),
   validateBody(CreateRuleSchema),
   async (req, res, next) => {
@@ -199,6 +205,7 @@ router.get(
   "/rules/:id",
   verifyJWT,
   requireWorkspace,
+  requireAutomationPlan,
   validateParams(UUIDParamSchema),
   async (req, res, next) => {
     try {
@@ -260,6 +267,7 @@ router.patch(
   "/rules/:id",
   verifyJWT,
   requireWorkspace,
+  requireAutomationPlan,
   requireRole("admin"),
   validateParams(UUIDParamSchema),
   validateBody(UpdateRuleSchema),
@@ -312,6 +320,7 @@ router.patch(
   "/rules/:id/toggle",
   verifyJWT,
   requireWorkspace,
+  requireAutomationPlan,
   requireRole("admin"),
   validateParams(UUIDParamSchema),
   async (req, res, next) => {
@@ -372,6 +381,7 @@ router.delete(
   "/rules/:id",
   verifyJWT,
   requireWorkspace,
+  requireAutomationPlan,
   requireRole("admin"),
   validateParams(UUIDParamSchema),
   async (req, res, next) => {
@@ -417,6 +427,7 @@ router.get(
   "/logs",
   verifyJWT,
   requireWorkspace,
+  requireAutomationPlan,
   validateQuery(LogListQuery),
   async (req, res, next) => {
     try {
@@ -468,6 +479,7 @@ router.get(
   "/stats",
   verifyJWT,
   requireWorkspace,
+  requireAutomationPlan,
   async (req, res, next) => {
     try {
       const wsId = req.workspaceId;

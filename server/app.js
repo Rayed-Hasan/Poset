@@ -25,6 +25,7 @@ import conversationRoutes from "./routes/conversations.js";
 import leadRoutes from "./routes/leads.js";
 import billingRoutes from "./routes/billing.js";
 import automationRoutes from "./routes/automation.js";
+import reportRoutes from "./routes/reports.js";
 import widgetRoutes from "./routes/widget.js";
 import publicRoutes from "./routes/public.js";
 import healthRoutes from "./routes/health.js";
@@ -128,6 +129,7 @@ app.use("/api/conversations", conversationRoutes);
 app.use("/api/leads", leadRoutes);
 app.use("/api/billing", billingRoutes);
 app.use("/api/automation", automationRoutes);
+app.use("/api/reports", reportRoutes);
 
 // Public API
 app.use("/api/widget", widgetRoutes);

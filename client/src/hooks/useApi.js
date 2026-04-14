@@ -726,6 +726,57 @@ export function useVerifyPayment() {
 }
 
 // =============================================================================
+// Monthly Reports
+// =============================================================================
+
+export function useMonthlyReports(limit = 12, enabled = true) {
+  return useQuery({
+    queryKey: ["monthly-reports", limit],
+    queryFn: async () => {
+      const res = await api.get("/api/reports/monthly", { params: { limit } });
+      return res.data?.data || [];
+    },
+    staleTime: 60_000,
+    retry: 1,
+    enabled,
+  });
+}
+
+export function useMonthlyReport(monthKey, enabled = true) {
+  return useQuery({
+    queryKey: ["monthly-report", monthKey],
+    queryFn: async () => {
+      const res = await api.get(`/api/reports/monthly/${monthKey}`);
+      return res.data?.data || null;
+    },
+    enabled: Boolean(monthKey) && enabled,
+    staleTime: 60_000,
+    retry: 1,
+  });
+}
+
+export function useGenerateMonthlyReport() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ monthKey, force = false } = {}) => {
+      const res = await api.post("/api/reports/monthly/generate", {
+        ...(monthKey ? { month_key: monthKey } : {}),
+        force,
+      });
+      return res.data?.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["monthly-reports"] });
+      toast.success("Monthly report queued. It will appear shortly.");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to queue monthly report.");
+    },
+  });
+}
+
+// =============================================================================
 // Messages (for manual takeover / send)
 // =============================================================================
 

@@ -69,13 +69,20 @@ await import("./workers/actionWorker.js");
 logger.info("[BullMQ] Action worker booted");
 await import("./workers/usageResetWorker.js");
 logger.info("[BullMQ] Usage reset worker booted");
+await import("./workers/monthlyReportWorker.js");
+logger.info("[BullMQ] Monthly report worker booted");
 
 try {
-  const { scheduleMonthlyUsageReset } = await import("./workers/queue.js");
+  const {
+    scheduleMonthlyUsageReset,
+    scheduleMonthlyReportGeneration,
+  } = await import("./workers/queue.js");
   await scheduleMonthlyUsageReset();
   logger.info("[BullMQ] Monthly usage reset cron scheduled");
+  await scheduleMonthlyReportGeneration();
+  logger.info("[BullMQ] Monthly report generation cron scheduled");
 } catch (err) {
-  logger.error({ error: err.message }, "[BullMQ] Failed to schedule monthly usage reset cron");
+  logger.error({ error: err.message }, "[BullMQ] Failed to schedule recurring cron jobs");
 }
 
 // =============================================================================

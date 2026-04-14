@@ -1,12 +1,16 @@
 import { NavLink } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
-import { LogOut, ChevronUp } from 'lucide-react';
+import { LogOut, ChevronUp, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useConversations, useLeads } from '../../hooks/useApi';
 
 export default function Sidebar() {
   const { logout, workspace, user } = useAuthStore();
   const [showUserMenu, setShowUserMenu] = useState(false);
+
+  const workspacePlan = workspace?.plan === 'pro' ? 'scale' : (workspace?.plan || 'starter');
+  const isGrowthOrHigher = workspacePlan === 'growth' || workspacePlan === 'scale';
+  const planLabel = workspacePlan.charAt(0).toUpperCase() + workspacePlan.slice(1);
 
   // Fetch real counts
   const { data: convosData } = useConversations({ status: 'active', limit: 1 });
@@ -31,7 +35,7 @@ export default function Sidebar() {
           </svg>
         </div>
         <span className="text-[14px] font-semibold text-text-primary tracking-tight">Velora</span>
-        <span className="text-[10px] text-[#888] bg-[#e4e1d8] rounded-[3px] px-1.5 py-[1px] ml-auto">Growth</span>
+        <span className="text-[10px] text-[#888] bg-[#e4e1d8] rounded-[3px] px-1.5 py-[1px] ml-auto">{planLabel}</span>
       </div>
 
       {/* Nav Links */}
@@ -71,14 +75,24 @@ export default function Sidebar() {
           )}
         </NavLink>
 
-        <NavLink to="/dashboard/auto" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
-          {({ isActive }) => (
-            <>
-              <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
-              Automation
-            </>
-          )}
-        </NavLink>
+        {isGrowthOrHigher ? (
+          <NavLink to="/dashboard/auto" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
+            {({ isActive }) => (
+              <>
+                <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
+                Automation
+              </>
+            )}
+          </NavLink>
+        ) : (
+          <div className="flex items-center gap-2 px-2 py-[7px] rounded-md text-[13px] text-text-light bg-main/20 cursor-default mb-px">
+            <div className="w-[5px] h-[5px] rounded-full shrink-0 bg-text-light" />
+            Automation
+            <span className="ml-auto inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-text-muted">
+              <Lock size={10} /> Growth
+            </span>
+          </div>
+        )}
 
 
         <div className="text-[9px] text-text-muted font-medium tracking-[.1em] uppercase px-2 pt-2.5 pb-1 mt-2">Business</div>
@@ -102,6 +116,20 @@ export default function Sidebar() {
             <>
               <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
               Channels
+            </>
+          )}
+        </NavLink>
+
+        <NavLink to="/dashboard/reports" className={({ isActive }) => `flex items-center gap-2 px-2 py-[7px] rounded-md cursor-pointer text-[13px] transition-all mb-px group ${isActive ? 'bg-text-primary text-sb font-medium' : 'text-text-secondary hover:bg-[#e4e1d8] hover:text-text-primary'}`}>
+          {({ isActive }) => (
+            <>
+              <div className={`w-[5px] h-[5px] rounded-full shrink-0 ${isActive ? 'bg-sb' : 'bg-text-light group-hover:bg-text-secondary'} transition-colors`} />
+              Monthly Reports
+              {!isGrowthOrHigher && (
+                <span className={`ml-auto inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider ${isActive ? 'text-[#ddd]' : 'text-text-muted'}`}>
+                  <Lock size={10} />
+                </span>
+              )}
             </>
           )}
         </NavLink>

@@ -60,6 +60,15 @@ async function sendEmail({ to, subject, html, from }) {
   }
 }
 
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 /**
  * Send handoff alert email to workspace admin.
  *
@@ -149,6 +158,94 @@ export async function sendWaitlistConfirmationEmail({ email }) {
   return sendEmail({
     to: email,
     subject: "You are on the Velora waitlist",
+    html,
+  });
+}
+
+/**
+ * Send monthly AI report summary email.
+ *
+ * @param {{
+ *   to: string|string[],
+ *   workspaceName: string,
+ *   monthKey: string,
+ *   plan: string,
+ *   modelName: string,
+ *   report: { executive_summary?: string, wins?: string[], risks?: string[], recommended_actions?: string[] }
+ * }} opts
+ * @returns {Promise<object>}
+ */
+export async function sendMonthlyReportEmail({
+  to,
+  workspaceName,
+  monthKey,
+  plan,
+  modelName,
+  report,
+}) {
+  const dashboardUrl = `${process.env.ALLOWED_ORIGIN || "https://app.velora.ai"}/dashboard/reports`;
+
+  const wins = (report?.wins || []).slice(0, 4);
+  const risks = (report?.risks || []).slice(0, 4);
+  const actions = (report?.recommended_actions || []).slice(0, 4);
+
+  const renderList = (items) => {
+    if (!items.length) {
+      return '<li style="margin-bottom: 6px; color: #6B6B6B;">No key items</li>';
+    }
+
+    return items
+      .map(
+        (item) =>
+          `<li style="margin-bottom: 6px; color: #0A0A0A; line-height: 1.5;">${escapeHtml(item)}</li>`
+      )
+      .join("");
+  };
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #FAFAF8; padding: 40px 20px; margin: 0;">
+      <div style="max-width: 620px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 16px; overflow: hidden;">
+        <div style="background: #0A0A0A; padding: 24px 28px;">
+          <p style="color: #FAFAF8; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin: 0;">Velora Monthly AI Report</p>
+          <p style="color: #CFCFCF; font-size: 12px; margin: 8px 0 0;">${escapeHtml(workspaceName)} · ${escapeHtml(monthKey)} · ${escapeHtml(plan)} · ${escapeHtml(modelName)}</p>
+        </div>
+
+        <div style="padding: 28px;">
+          <h1 style="font-size: 22px; line-height: 1.3; color: #0A0A0A; margin: 0 0 10px;">Your monthly AI report is ready</h1>
+          <p style="font-size: 14px; line-height: 1.7; color: #4B4B4B; margin: 0 0 24px;">${escapeHtml(
+            report?.executive_summary ||
+              "Your report has been generated and is now available in the dashboard."
+          )}</p>
+
+          <div style="display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 24px;">
+            <div style="border: 1px solid #E5E5E5; border-radius: 12px; padding: 16px;">
+              <p style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6B6B6B; margin: 0 0 10px;">Wins</p>
+              <ul style="margin: 0; padding-left: 18px;">${renderList(wins)}</ul>
+            </div>
+
+            <div style="border: 1px solid #E5E5E5; border-radius: 12px; padding: 16px;">
+              <p style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6B6B6B; margin: 0 0 10px;">Risks</p>
+              <ul style="margin: 0; padding-left: 18px;">${renderList(risks)}</ul>
+            </div>
+
+            <div style="border: 1px solid #E5E5E5; border-radius: 12px; padding: 16px;">
+              <p style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6B6B6B; margin: 0 0 10px;">Recommended Actions</p>
+              <ul style="margin: 0; padding-left: 18px;">${renderList(actions)}</ul>
+            </div>
+          </div>
+
+          <a href="${dashboardUrl}" style="display: inline-block; background: #0A0A0A; color: #FAFAF8; text-decoration: none; font-size: 13px; font-weight: 700; padding: 12px 20px; border-radius: 10px; letter-spacing: 0.03em;">Open Full Report -></a>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  return sendEmail({
+    to,
+    subject: `Velora monthly report · ${workspaceName} · ${monthKey}`,
     html,
   });
 }
