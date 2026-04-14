@@ -137,7 +137,7 @@ export async function storeOutgoingMessage(
   conversationId,
   workspaceId,
   messageText,
-  metaMessageId = null
+  _metaMessageId = null
 ) {
   try {
     const { error } = await supabase.from("messages").insert({
@@ -209,7 +209,7 @@ export async function isWithin24HourWindow(conversationId) {
  * @param {string} workspaceId - The workspace
  * @returns {boolean}
  */
-export function canSendProactiveMessage(workspaceId) {
+export function canSendProactiveMessage(_workspaceId) {
   // In future, this could check workspace settings
   // For now, we don't allow proactive messages without explicit opt-in
   return false;

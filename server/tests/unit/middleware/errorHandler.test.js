@@ -3,7 +3,7 @@
 // server/tests/unit/middleware/errorHandler.test.js
 // =============================================================================
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { AppError, globalErrorHandler, notFoundHandler } from '../../../middleware/errorHandler.js';
 import { createMockRequest, createMockResponse, createMockNext } from '../../helpers.js';
 

@@ -591,8 +591,14 @@ function verifyWebhookSignature(req, secret, provider = "webhook") {
     .update(bodyString)
     .digest("hex")}`;
 
+  const receivedBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expectedSignature);
+
   // Constant-time comparison to prevent timing attacks
-  if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))) {
+  if (
+    receivedBuffer.length !== expectedBuffer.length ||
+    !crypto.timingSafeEqual(receivedBuffer, expectedBuffer)
+  ) {
     logger.warn({
       requestId: req.id,
       signatureReceived: signature.substring(0, 15) + "..."

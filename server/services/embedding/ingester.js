@@ -5,7 +5,7 @@
 // Processes uploaded documents: parse → chunk → embed → store in pgvector.
 // =============================================================================
 
-import { supabase, supabaseAdmin } from "../../supabaseClient.js";
+import { supabaseAdmin } from "../../supabaseClient.js";
 import { chunkText } from "./chunker.js";
 import { embedBatch } from "./embedder.js";
 import { logger } from "../../lib/logger.js";

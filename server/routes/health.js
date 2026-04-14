@@ -10,6 +10,7 @@
 import { Router } from "express";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { logger } from "../lib/logger.js";
+import { getMetricsSnapshot, recordDatabaseOperation } from "../lib/metrics.js";
 
 const router = Router();
 const startTime = Date.now();
@@ -18,9 +19,29 @@ router.get("/live", (_req, res) => {
   res.status(200).json({ status: "live" });
 });
 
+router.get("/metrics", (_req, res) => {
+  const memory = process.memoryUsage();
+
+  res.status(200).json({
+    status: "ok",
+    timestamp: new Date().toISOString(),
+    process: {
+      pid: process.pid,
+      node_version: process.version,
+      memory_mb: {
+        rss: Number((memory.rss / 1024 / 1024).toFixed(2)),
+        heap_used: Number((memory.heapUsed / 1024 / 1024).toFixed(2)),
+        heap_total: Number((memory.heapTotal / 1024 / 1024).toFixed(2)),
+      },
+    },
+    metrics: getMetricsSnapshot(),
+  });
+});
+
 router.get("/ready", async (_req, res) => {
   const checks = { database: false, uptime_ms: Date.now() - startTime };
   let statusCode = 200;
+  const dbCheckStartedAt = Date.now();
 
   try {
     const { error } = await supabaseAdmin
@@ -29,13 +50,33 @@ router.get("/ready", async (_req, res) => {
       .limit(1);
 
     checks.database = !error;
+
     if (error) {
+      recordDatabaseOperation({
+        operation: "health.ready.database",
+        success: false,
+        durationMs: Date.now() - dbCheckStartedAt,
+      });
+
       logger.warn({ error: error.message }, "[health/ready] DB check failed");
       statusCode = 503;
+    } else {
+      recordDatabaseOperation({
+        operation: "health.ready.database",
+        success: true,
+        durationMs: Date.now() - dbCheckStartedAt,
+      });
     }
   } catch (err) {
     checks.database = false;
     statusCode = 503;
+
+    recordDatabaseOperation({
+      operation: "health.ready.database",
+      success: false,
+      durationMs: Date.now() - dbCheckStartedAt,
+    });
+
     logger.error({ error: err.message }, "[health/ready] DB check threw");
   }
 

@@ -9,6 +9,7 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import compression from "compression";
 import { apiLimiter } from "./middleware/rateLimit.js";
 import { notFoundHandler, globalErrorHandler } from "./middleware/errorHandler.js";
 import { requestLogger } from "./middleware/requestLogger.js";
@@ -93,6 +94,9 @@ app.use((req, res, next) => {
   if (req.path === "/api/billing/webhook") return next();
   return urlencodedParser(req, res, next);
 });
+
+// --- Response compression ---
+app.use(compression({ threshold: 1024 }));
 
 // --- Health routes (unauthed + unthrottled) ---
 app.use("/health", healthRoutes);

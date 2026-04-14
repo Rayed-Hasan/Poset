@@ -8,6 +8,7 @@
 import fetch from "node-fetch";
 import { AppError } from "../../middleware/errorHandler.js";
 import { logger } from "../../lib/logger.js";
+import { recordAiCall } from "../../lib/metrics.js";
 
 const OPENAI_EMBEDDING_URL = "https://api.openai.com/v1/embeddings";
 const EMBEDDING_MODEL = "text-embedding-ada-002";
@@ -45,6 +46,7 @@ export async function embedBatch(texts) {
   const url = isOpenRouter
     ? "https://openrouter.ai/api/v1/embeddings"
     : OPENAI_EMBEDDING_URL;
+  const providerName = isOpenRouter ? "openrouter" : "openai";
 
   if (!texts || texts.length === 0) {
     return [];
@@ -60,6 +62,7 @@ export async function embedBatch(texts) {
   }
 
   let response;
+  const startedAt = Date.now();
   try {
     response = await fetch(url, {
       method: "POST",
@@ -73,11 +76,27 @@ export async function embedBatch(texts) {
       }),
     });
   } catch (networkError) {
+    recordAiCall({
+      provider: providerName,
+      operation: "embedding",
+      success: false,
+      status: "network_error",
+      durationMs: Date.now() - startedAt,
+    });
+
     logger.error({ error: networkError.message }, "[Embedder] Network error");
     throw new AppError("Could not reach embedding service.", 502);
   }
 
   if (!response.ok) {
+    recordAiCall({
+      provider: providerName,
+      operation: "embedding",
+      success: false,
+      status: String(response.status),
+      durationMs: Date.now() - startedAt,
+    });
+
     const errorBody = await response.text().catch(() => "(unreadable)");
     logger.error({ status: response.status, errorBody }, "[Embedder] Upstream API error");
     throw new AppError(`Embedding service error (${response.status}).`, 502);
@@ -87,12 +106,36 @@ export async function embedBatch(texts) {
   try {
     data = await response.json();
   } catch {
+    recordAiCall({
+      provider: providerName,
+      operation: "embedding",
+      success: false,
+      status: "invalid_response",
+      durationMs: Date.now() - startedAt,
+    });
+
     throw new AppError("Invalid response from embedding service.", 502);
   }
 
   if (!data?.data || !Array.isArray(data.data)) {
+    recordAiCall({
+      provider: providerName,
+      operation: "embedding",
+      success: false,
+      status: "unexpected_format",
+      durationMs: Date.now() - startedAt,
+    });
+
     throw new AppError("Embedding service returned unexpected format.", 502);
   }
+
+  recordAiCall({
+    provider: providerName,
+    operation: "embedding",
+    success: true,
+    status: String(response.status),
+    durationMs: Date.now() - startedAt,
+  });
 
   // Sort by index to ensure order matches input
   const sorted = data.data.sort((a, b) => a.index - b.index);

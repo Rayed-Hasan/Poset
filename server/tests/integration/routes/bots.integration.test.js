@@ -70,7 +70,6 @@ describe('POST /api/bots', () => {
 
   it('should create a bot and return 201', async () => {
     mockWorkspaceMember('admin');
-    const newBot = createTestBot({ id: undefined });
 
     // Bot count check
     const countChain = {

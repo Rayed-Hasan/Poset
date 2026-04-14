@@ -8,6 +8,7 @@
 import fetch from "node-fetch";
 import { AppError } from "../../middleware/errorHandler.js";
 import { logger } from "../../lib/logger.js";
+import { recordAiCall } from "../../lib/metrics.js";
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
@@ -57,6 +58,8 @@ export async function callLLM(messages, options = {}) {
     throw new AppError("AI API key not configured. Set OPENAI_API_KEY or OPENROUTER_API_KEY.", 500);
   }
 
+  const startedAt = Date.now();
+
   const {
     model = provider.defaultModel,
     temperature = 0.4,
@@ -86,11 +89,27 @@ export async function callLLM(messages, options = {}) {
       body: JSON.stringify(body),
     });
   } catch (networkError) {
+    recordAiCall({
+      provider: provider.name,
+      operation: "chat_completion",
+      success: false,
+      status: "network_error",
+      durationMs: Date.now() - startedAt,
+    });
+
     logger.error({ provider: provider.name, error: networkError.message }, "[LLM] Network error");
     throw new AppError("Could not reach the AI service.", 502);
   }
 
   if (!response.ok) {
+    recordAiCall({
+      provider: provider.name,
+      operation: "chat_completion",
+      success: false,
+      status: String(response.status),
+      durationMs: Date.now() - startedAt,
+    });
+
     const errorBody = await response.text().catch(() => "(unreadable)");
     logger.error(
       { provider: provider.name, status: response.status, errorBody },
@@ -107,13 +126,37 @@ export async function callLLM(messages, options = {}) {
   try {
     data = await response.json();
   } catch {
+    recordAiCall({
+      provider: provider.name,
+      operation: "chat_completion",
+      success: false,
+      status: "invalid_response",
+      durationMs: Date.now() - startedAt,
+    });
+
     throw new AppError("Invalid response from AI service.", 502);
   }
 
   const reply = data?.choices?.[0]?.message?.content?.trim();
   if (!reply) {
+    recordAiCall({
+      provider: provider.name,
+      operation: "chat_completion",
+      success: false,
+      status: "empty_response",
+      durationMs: Date.now() - startedAt,
+    });
+
     throw new AppError("AI service returned an empty response.", 502);
   }
+
+  recordAiCall({
+    provider: provider.name,
+    operation: "chat_completion",
+    success: true,
+    status: String(response.status),
+    durationMs: Date.now() - startedAt,
+  });
 
   return reply;
 }

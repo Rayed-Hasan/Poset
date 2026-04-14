@@ -14,13 +14,12 @@
 
 import { Router } from "express";
 import multer from "multer";
-import { supabase, supabaseAdmin } from "../supabaseClient.js";
+import { supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace } from "../middleware/auth.js";
 import { validateBody, validateParams } from "../middleware/validate.js";
 import { UUIDParamSchema, BotIdParamSchema } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
-import { ingestDocument } from "../services/embedding/ingester.js";
-import { parseFile, scrapeURL } from "../services/knowledge/parser.js";
+import { scrapeURL } from "../services/knowledge/parser.js";
 import { hashContent, checkDuplicate } from "../services/knowledge/hasher.js";
 import { z } from "zod";
 import { PLAN_LIMITS } from "./billing.js";

@@ -24,7 +24,7 @@ function mockUserAuth(user) {
   });
 }
 
-function mockMemberOf(workspaceId) {
+function mockMemberOf(_workspaceId) {
   const chain = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),

@@ -3,7 +3,7 @@
 // server/workers/knowledgeWorker.js
 // =============================================================================
 
-import { Queue, Worker } from "bullmq";
+import { Worker } from "bullmq";
 import Redis from "ioredis";
 
 // Redis connection options with TLS support for managed services----
@@ -11,7 +11,7 @@ import fs from "fs";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { ingestDocument } from "../services/embedding/ingester.js";
 import { parseFile, scrapeURL } from "../services/knowledge/parser.js";
-import { hashContent, checkDuplicate } from "../services/knowledge/hasher.js";
+import { hashContent } from "../services/knowledge/hasher.js";
 import { logger } from "../lib/logger.js";
 
 const redisOptions = {

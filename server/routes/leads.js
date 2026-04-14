@@ -4,7 +4,7 @@
 // =============================================================================
 
 import { Router } from "express";
-import { supabase, supabaseAdmin } from "../supabaseClient.js";
+import { supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace } from "../middleware/auth.js";
 import { attachWorkspacePlan, requirePlanAtLeast } from "../middleware/planGuard.js";
 import { validateBody, validateParams, validateQuery } from "../middleware/validate.js";

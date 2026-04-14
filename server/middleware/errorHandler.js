@@ -34,7 +34,6 @@ export function notFoundHandler(req, res, _next) {
  * - Zod errors → 400 with field-level validation details
  * - Anything else → 500 with safe message (no stack leak)
  */
-// eslint-disable-next-line no-unused-vars
 export function globalErrorHandler(err, req, res, _next) {
   const statusCode = err.statusCode || 500;
   const requestId = req.id || "N/A";

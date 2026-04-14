@@ -24,5 +24,5 @@ export const logger = pino({
 
 // Helper for request logging middleware
 export function getRequestId(req) {
-  return req.headers['x-request-id'] || 'system';
+  return req?.id || req?.headers?.['x-request-id'] || 'system';
 }

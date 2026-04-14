@@ -3,7 +3,7 @@
 // server/tests/setup.js
 // =============================================================================
 
-import { vi, beforeAll, afterAll, afterEach } from 'vitest';
+import { vi, afterAll, afterEach } from 'vitest';
 
 // ── Environment Variables ──────────────────────────────────────────────────
 process.env.NODE_ENV = 'test';
@@ -21,7 +21,7 @@ process.env.WHATSAPP_APP_SECRET = 'test-app-secret';
 
 // ── Mock: Supabase ─────────────────────────────────────────────────────────
 vi.mock('../supabaseClient.js', () => {
-  const mockFrom = (table) => ({
+  const mockFrom = (_table) => ({
     select: vi.fn().mockReturnThis(),
     insert: vi.fn().mockReturnThis(),
     update: vi.fn().mockReturnThis(),

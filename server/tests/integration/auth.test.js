@@ -38,6 +38,18 @@ describe("Health checks", () => {
     expect(res.body.status).toBe("live");
   });
 
+  it("GET /health/metrics returns 200 with runtime metrics", async () => {
+    // Prime request counters with at least one request before reading metrics.
+    await request(app).get("/health/live");
+
+    const res = await request(app).get("/health/metrics");
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("ok");
+    expect(typeof res.body?.metrics?.http?.requests_total).toBe("number");
+    expect(res.body?.metrics?.http?.requests_total).toBeGreaterThan(0);
+  });
+
   it("GET /health returns 200 with service info", async () => {
     const res = await request(app).get("/health");
     expect(res.status).toBe(200);

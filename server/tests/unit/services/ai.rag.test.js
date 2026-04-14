@@ -4,7 +4,7 @@
 // =============================================================================
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ragQuery, searchSimilarChunks, buildRAGMessages } from '../../../services/ai/rag.js';
+import { ragQuery, buildRAGMessages } from '../../../services/ai/rag.js';
 
 // Mock embedder
 vi.mock('../../../services/embedding/embedder.js', () => ({

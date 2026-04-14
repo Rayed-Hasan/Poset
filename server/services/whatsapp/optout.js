@@ -7,7 +7,6 @@
 // =============================================================================
 
 import { supabase } from "../../supabaseClient.js";
-import { AppError } from "../../middleware/errorHandler.js";
 import { logger } from "../../lib/logger.js";
 
 // Keywords that trigger opt-out (case-insensitive)

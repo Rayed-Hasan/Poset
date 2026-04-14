@@ -10,6 +10,7 @@ import { supabase } from "../../supabaseClient.js";
 import { embedText } from "../embedding/embedder.js";
 import { callLLM } from "./openrouter.js";
 import { logger } from "../../lib/logger.js";
+import { recordDatabaseOperation } from "../../lib/metrics.js";
 
 const TOP_K = 5;            // Number of similar chunks to retrieve
 const MAX_HISTORY = 20;     // Max conversation history messages (10 exchanges)
@@ -88,6 +89,8 @@ export async function ragQuery(params) {
 async function searchSimilarChunks(botId, queryEmbedding, topK = 5) {
   // Using Supabase RPC for vector similarity search
   // This calls a Postgres function we'll create, or we use raw SQL
+  const startedAt = Date.now();
+
   const { data, error } = await supabase.rpc("match_embeddings", {
     query_embedding: queryEmbedding,
     match_bot_id: botId,
@@ -95,6 +98,12 @@ async function searchSimilarChunks(botId, queryEmbedding, topK = 5) {
   });
 
   if (error) {
+    recordDatabaseOperation({
+      operation: "rpc.match_embeddings",
+      success: false,
+      durationMs: Date.now() - startedAt,
+    });
+
     logger.error({
       botId,
       error: error.message
@@ -102,6 +111,12 @@ async function searchSimilarChunks(botId, queryEmbedding, topK = 5) {
     // Don't fail — just return empty context (bot will use fallback)
     return [];
   }
+
+  recordDatabaseOperation({
+    operation: "rpc.match_embeddings",
+    success: true,
+    durationMs: Date.now() - startedAt,
+  });
 
   return data ?? [];
 }

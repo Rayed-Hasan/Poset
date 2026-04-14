@@ -38,8 +38,16 @@ describe("dashboard route handlers", () => {
       // Promise.all queries
       .mockReturnValueOnce(queryChain({ count: 10 }))
       .mockReturnValueOnce(queryChain({ count: 4 }))
-      .mockReturnValueOnce(queryChain({ count: 7 }))
+      .mockReturnValueOnce(queryChain({ count: 6 }))
       .mockReturnValueOnce(queryChain({ count: 3 }))
+      .mockReturnValueOnce(queryChain({ count: 2 }))
+      .mockReturnValueOnce(queryChain({ count: 1 }))
+      .mockReturnValueOnce(queryChain({ count: 5 }))
+      .mockReturnValueOnce(queryChain({ count: 2 }))
+      .mockReturnValueOnce(queryChain({ count: 3 }))
+      .mockReturnValueOnce(queryChain({ count: 6 }))
+      .mockReturnValueOnce(queryChain({ count: 3 }))
+      .mockReturnValueOnce(queryChain({ count: 1 }))
       .mockReturnValueOnce(
         queryChain({
           data: [{ id: "conv-1", channel: "whatsapp", status: "active" }],
@@ -59,6 +67,7 @@ describe("dashboard route handlers", () => {
           data: [
             { created_at: "2024-01-01T10:00:05Z", role: "assistant" },
             { created_at: "2024-01-01T10:00:00Z", role: "user" },
+            { created_at: "2024-01-01T09:59:50Z", role: "assistant" },
           ],
         })
       )
@@ -85,10 +94,19 @@ describe("dashboard route handlers", () => {
         data: expect.objectContaining({
           kpis: expect.objectContaining({
             conversations: 10,
-            leads: 7,
-            resolution_rate: 40,
-            hot_leads: 3,
+            leads: 3,
+            resolution_rate: 60,
+            hot_leads: 2,
+            automation_runs: 5,
+            automation_success_rate: 80,
           }),
+          channels: expect.objectContaining({
+            web_widget: 6,
+            whatsapp: 3,
+            instagram: 1,
+          }),
+          recent_conversations: expect.any(Array),
+          recent_leads: expect.any(Array),
         }),
       })
     );

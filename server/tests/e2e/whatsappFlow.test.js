@@ -65,8 +65,6 @@ vi.mock('../../routes/message.js', () => ({
 }));
 
 import app from '../../app.js';
-import { supabaseAdmin, supabase } from '../../supabaseClient.js';
-import { actionQueue } from '../../workers/queue.js';
 
 
 function signPayload(payload, secret = 'test-webhook-secret') {

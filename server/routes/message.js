@@ -122,9 +122,7 @@ async function runAIPipeline(params) {
     workspaceId,
     workspacePlan,
     conversationId,
-    visitorId,
     conversationHistory = [],
-    channel = "web_widget",
   } = params;
 
   // 1. Classify intent (runs in parallel with step 2 prep)

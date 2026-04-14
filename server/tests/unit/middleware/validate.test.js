@@ -3,7 +3,7 @@
 // server/tests/unit/middleware/validate.test.js
 // =============================================================================
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { validateBody, validateParams, validateQuery } from '../../../middleware/validate.js';
 import { z } from 'zod';
 import { createMockResponse, createMockNext } from '../../helpers.js';

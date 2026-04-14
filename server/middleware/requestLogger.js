@@ -1,5 +1,6 @@
 import { logger } from '../lib/logger.js';
 import crypto from 'crypto';
+import { recordHttpRequest } from '../lib/metrics.js';
 
 /**
  * middleware/requestLogger.js
@@ -27,10 +28,21 @@ export const requestLogger = (req, res, next) => {
   // Log completion when response finishes
   res.on('finish', () => {
     const duration = Date.now() - start;
+    const normalizedPath = req.baseUrl && req.route?.path
+      ? `${req.baseUrl}${req.route.path}`
+      : req.path;
+
+    recordHttpRequest({
+      method: req.method,
+      path: normalizedPath,
+      statusCode: res.statusCode,
+      durationMs: duration,
+    });
+
     logger.info({
       requestId,
       method: req.method,
-      path: req.path,
+      path: normalizedPath,
       statusCode: res.statusCode,
       duration: `${duration}ms`,
     }, `request-completed: ${res.statusCode}`);
