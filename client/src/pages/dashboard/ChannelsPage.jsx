@@ -46,6 +46,30 @@ function InstagramIcon({ size = 20, className }) {
   );
 }
 
+function WizardProgress({ step, labels }) {
+  return (
+    <div className="mb-6">
+      <div className="mb-2 flex items-center justify-between">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">Step {step} of 3</p>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-text-light">{labels[step - 1]}</p>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {[1, 2, 3].map((index) => (
+          <div
+            key={index}
+            className={cn(
+              'h-1.5 rounded-full border-[0.5px] transition-colors',
+              step >= index
+                ? 'border-text-primary bg-text-primary'
+                : 'border-border bg-main/50'
+            )}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function ChannelsPage() {
   const { data: integrations = [], isLoading } = useIntegrations();
   const { data: bots = [] } = useBots();
@@ -60,9 +84,42 @@ export default function ChannelsPage() {
   const [showWAModal, setShowWAModal] = useState(false);
   const [showIGModal, setShowIGModal] = useState(false);
   const [showSlackModal, setShowSlackModal] = useState(false);
+  const [waStep, setWAStep] = useState(1);
+  const [igStep, setIGStep] = useState(1);
+  const [slackStep, setSlackStep] = useState(1);
   const [waForm, setWAForm] = useState({ bot_id: '', meta_phone_number_id: '', meta_access_token: '' });
   const [igForm, setIGForm] = useState({ bot_id: '', instagram_business_account_id: '', instagram_page_id: '', instagram_access_token: '' });
   const [slackForm, setSlackForm] = useState({ webhook_url: '', channel_name: '' });
+
+  const openWAModal = () => {
+    setWAStep(1);
+    setShowWAModal(true);
+  };
+
+  const closeWAModal = () => {
+    setShowWAModal(false);
+    setWAStep(1);
+  };
+
+  const openIGModal = () => {
+    setIGStep(1);
+    setShowIGModal(true);
+  };
+
+  const closeIGModal = () => {
+    setShowIGModal(false);
+    setIGStep(1);
+  };
+
+  const openSlackModal = () => {
+    setSlackStep(1);
+    setShowSlackModal(true);
+  };
+
+  const closeSlackModal = () => {
+    setShowSlackModal(false);
+    setSlackStep(1);
+  };
 
   const API_BASE = import.meta.env.VITE_API_URL || window.location.origin;
   const snippetBot = bots[0];
@@ -85,7 +142,7 @@ export default function ChannelsPage() {
       platform: 'Meta Cloud API',
       color: 'text-accent-green-text',
       bg: 'bg-accent-green-bg/50',
-      onConnect: () => setShowWAModal(true),
+      onConnect: openWAModal,
       onDisconnect: () => waIntegration && disconnectWA(waIntegration.id),
     },
     {
@@ -97,7 +154,7 @@ export default function ChannelsPage() {
       platform: 'Meta Graph API',
       color: 'text-[#cf3a7d]',
       bg: 'bg-[#f8e8ef]/70',
-      onConnect: () => setShowIGModal(true),
+      onConnect: openIGModal,
       onDisconnect: () => igIntegration && disconnectIG(igIntegration.id),
     },
     { 
@@ -109,29 +166,83 @@ export default function ChannelsPage() {
       platform: 'Incoming Webhooks',
       color: 'text-accent-purp-text',
       bg: 'bg-accent-purp-bg/50',
-      onConnect: () => setShowSlackModal(true),
+      onConnect: openSlackModal,
       onDisconnect: () => slackIntegration && disconnectSlack(slackIntegration.id),
     },
   ];
 
+  const waStepReady =
+    waStep === 1
+      ? Boolean(waForm.bot_id)
+      : waStep === 2
+      ? Boolean(waForm.meta_phone_number_id && waForm.meta_access_token)
+      : true;
+
+  const igStepReady =
+    igStep === 1
+      ? Boolean(igForm.bot_id)
+      : igStep === 2
+      ? Boolean(igForm.instagram_business_account_id && igForm.instagram_access_token)
+      : true;
+
+  const slackStepReady =
+    slackStep === 1 ? Boolean(slackForm.webhook_url) : slackStep === 2 ? true : true;
+
   const handleWAConnect = () => {
     if (!waForm.bot_id || !waForm.meta_phone_number_id || !waForm.meta_access_token) return;
-    connectWA(waForm, { onSuccess: () => { setShowWAModal(false); setWAForm({ bot_id: '', meta_phone_number_id: '', meta_access_token: '' }); }});
+    connectWA(waForm, {
+      onSuccess: () => {
+        closeWAModal();
+        setWAForm({ bot_id: '', meta_phone_number_id: '', meta_access_token: '' });
+      },
+    });
+  };
+
+  const handleWANext = () => {
+    if (!waStepReady) return;
+    if (waStep < 3) {
+      setWAStep((prev) => prev + 1);
+      return;
+    }
+    handleWAConnect();
   };
 
   const handleIGConnect = () => {
     if (!igForm.bot_id || !igForm.instagram_business_account_id || !igForm.instagram_access_token) return;
     connectIG(igForm, {
       onSuccess: () => {
-        setShowIGModal(false);
+        closeIGModal();
         setIGForm({ bot_id: '', instagram_business_account_id: '', instagram_page_id: '', instagram_access_token: '' });
       },
     });
   };
 
+  const handleIGNext = () => {
+    if (!igStepReady) return;
+    if (igStep < 3) {
+      setIGStep((prev) => prev + 1);
+      return;
+    }
+    handleIGConnect();
+  };
+
   const handleSlackConnect = () => {
     if (!slackForm.webhook_url) return;
-    connectSlack(slackForm, { onSuccess: () => { setShowSlackModal(false); setSlackForm({ webhook_url: '', channel_name: '' }); }});
+    connectSlack(slackForm, {
+      onSuccess: () => {
+        closeSlackModal();
+        setSlackForm({ webhook_url: '', channel_name: '' });
+      },
+    });
+  };
+
+  const handleSlackNext = () => {
+    if (!slackStepReady) return;
+    if (slackStep < 3) {
+      setSlackStep((prev) => prev + 1);
+      return;
+    }
+    handleSlackConnect();
   };
 
   return (
@@ -255,45 +366,98 @@ export default function ChannelsPage() {
       {/* WhatsApp Connect Modal */}
       <AnimatePresence>
         {showWAModal && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setShowWAModal(false)}
+            onClick={closeWAModal}
           >
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-[20px] shadow-2xl w-full max-w-[480px] p-8 relative"
-              onClick={e => e.stopPropagation()}
+              className="bg-white rounded-[20px] shadow-2xl w-full max-w-[520px] p-8 relative"
+              onClick={(e) => e.stopPropagation()}
             >
-              <button onClick={() => setShowWAModal(false)} className="absolute top-4 right-4 p-1 text-text-light hover:text-text-primary"><X size={18} /></button>
-              <div className="flex items-center gap-3 mb-6">
+              <button onClick={closeWAModal} className="absolute top-4 right-4 p-1 text-text-light hover:text-text-primary"><X size={18} /></button>
+              <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-[10px] bg-accent-green-bg text-accent-green-text flex items-center justify-center"><MessageCircle size={20} /></div>
                 <h2 className="text-[18px] font-bold text-text-primary">Connect WhatsApp</h2>
               </div>
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Assign to Bot</label>
-                  <select value={waForm.bot_id} onChange={e => setWAForm({...waForm, bot_id: e.target.value})} className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all">
-                    <option value="">Select a bot...</option>
-                    {bots.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                  </select>
+
+              <WizardProgress step={waStep} labels={['Assign Bot', 'Credentials', 'Review']} />
+
+              {waStep === 1 && (
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Assign to Bot</label>
+                    <select
+                      value={waForm.bot_id}
+                      onChange={(e) => setWAForm({ ...waForm, bot_id: e.target.value })}
+                      className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all"
+                    >
+                      <option value="">Select a bot...</option>
+                      {bots.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                    </select>
+                  </div>
+                  <p className="text-[11px] text-text-muted font-medium">Choose the bot that should reply to incoming WhatsApp messages.</p>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Meta Phone Number ID</label>
-                  <input type="text" value={waForm.meta_phone_number_id} onChange={e => setWAForm({...waForm, meta_phone_number_id: e.target.value})} placeholder="e.g. 102938475610293" className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+              )}
+
+              {waStep === 2 && (
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Meta Phone Number ID</label>
+                    <input
+                      type="text"
+                      value={waForm.meta_phone_number_id}
+                      onChange={(e) => setWAForm({ ...waForm, meta_phone_number_id: e.target.value })}
+                      placeholder="e.g. 102938475610293"
+                      className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Meta Access Token</label>
+                    <input
+                      type="password"
+                      value={waForm.meta_access_token}
+                      onChange={(e) => setWAForm({ ...waForm, meta_access_token: e.target.value })}
+                      placeholder="EAA..."
+                      className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all"
+                    />
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Meta Access Token</label>
-                  <input type="password" value={waForm.meta_access_token} onChange={e => setWAForm({...waForm, meta_access_token: e.target.value})} placeholder="EAA..." className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+              )}
+
+              {waStep === 3 && (
+                <div className="space-y-3 rounded-[12px] border-[0.5px] border-border bg-main/20 p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-text-muted">Review</p>
+                  <p className="text-[13px] font-bold text-text-primary">Bot: {bots.find((bot) => bot.id === waForm.bot_id)?.name || 'Not selected'}</p>
+                  <p className="text-[12px] text-text-secondary font-medium">Phone Number ID: {waForm.meta_phone_number_id || 'Missing'}</p>
+                  <p className="text-[12px] text-text-secondary font-medium">Token: {waForm.meta_access_token ? 'Provided' : 'Missing'}</p>
                 </div>
+              )}
+
+              <div className="mt-6 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => (waStep === 1 ? closeWAModal() : setWAStep((prev) => prev - 1))}
+                  className="flex-1 py-3 bg-white border-[0.5px] border-border text-text-primary text-[13px] font-bold rounded-xl"
+                >
+                  {waStep === 1 ? 'Cancel' : 'Back'}
+                </button>
+                <motion.button
+                  whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
+                  onClick={handleWANext}
+                  disabled={!waStepReady || isConnectingWA}
+                  className="flex-1 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+                >
+                  {waStep < 3 ? (
+                    <>Continue <ArrowRight size={16} /></>
+                  ) : isConnectingWA ? (
+                    <><Loader2 size={16} className="animate-spin" /> Connecting...</>
+                  ) : (
+                    <><CheckCircle2 size={16} /> Connect WhatsApp</>
+                  )}
+                </motion.button>
               </div>
-              <motion.button 
-                whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
-                onClick={handleWAConnect} disabled={isConnectingWA}
-                className="w-full mt-6 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
-              >
-                {isConnectingWA ? <><Loader2 size={16} className="animate-spin" /> Connecting...</> : <><CheckCircle2 size={16} /> Connect WhatsApp</>}
-              </motion.button>
             </motion.div>
           </motion.div>
         )}
@@ -305,46 +469,106 @@ export default function ChannelsPage() {
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setShowIGModal(false)}
+            onClick={closeIGModal}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-[20px] shadow-2xl w-full max-w-[480px] p-8 relative"
-              onClick={e => e.stopPropagation()}
+              className="bg-white rounded-[20px] shadow-2xl w-full max-w-[520px] p-8 relative"
+              onClick={(e) => e.stopPropagation()}
             >
-              <button onClick={() => setShowIGModal(false)} className="absolute top-4 right-4 p-1 text-text-light hover:text-text-primary"><X size={18} /></button>
-              <div className="flex items-center gap-3 mb-6">
+              <button onClick={closeIGModal} className="absolute top-4 right-4 p-1 text-text-light hover:text-text-primary"><X size={18} /></button>
+              <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-[10px] bg-[#f8e8ef] text-[#cf3a7d] flex items-center justify-center"><InstagramIcon size={20} /></div>
                 <h2 className="text-[18px] font-bold text-text-primary">Connect Instagram</h2>
               </div>
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Assign to Bot</label>
-                  <select value={igForm.bot_id} onChange={e => setIGForm({ ...igForm, bot_id: e.target.value })} className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all">
-                    <option value="">Select a bot...</option>
-                    {bots.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                  </select>
+
+              <WizardProgress step={igStep} labels={['Assign Bot', 'Credentials', 'Review']} />
+
+              {igStep === 1 && (
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Assign to Bot</label>
+                    <select
+                      value={igForm.bot_id}
+                      onChange={(e) => setIGForm({ ...igForm, bot_id: e.target.value })}
+                      className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all"
+                    >
+                      <option value="">Select a bot...</option>
+                      {bots.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                    </select>
+                  </div>
+                  <p className="text-[11px] text-text-muted font-medium">This bot will respond to Instagram DMs for the connected account.</p>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Instagram Business Account ID</label>
-                  <input type="text" value={igForm.instagram_business_account_id} onChange={e => setIGForm({ ...igForm, instagram_business_account_id: e.target.value })} placeholder="e.g. 17841400000000000" className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+              )}
+
+              {igStep === 2 && (
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Instagram Business Account ID</label>
+                    <input
+                      type="text"
+                      value={igForm.instagram_business_account_id}
+                      onChange={(e) => setIGForm({ ...igForm, instagram_business_account_id: e.target.value })}
+                      placeholder="e.g. 17841400000000000"
+                      className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Facebook Page ID (optional)</label>
+                    <input
+                      type="text"
+                      value={igForm.instagram_page_id}
+                      onChange={(e) => setIGForm({ ...igForm, instagram_page_id: e.target.value })}
+                      placeholder="Used for advanced webhook mapping"
+                      className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Instagram Access Token</label>
+                    <input
+                      type="password"
+                      value={igForm.instagram_access_token}
+                      onChange={(e) => setIGForm({ ...igForm, instagram_access_token: e.target.value })}
+                      placeholder="EAAG..."
+                      className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all"
+                    />
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Facebook Page ID (optional)</label>
-                  <input type="text" value={igForm.instagram_page_id} onChange={e => setIGForm({ ...igForm, instagram_page_id: e.target.value })} placeholder="Used for advanced webhook mapping" className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+              )}
+
+              {igStep === 3 && (
+                <div className="space-y-3 rounded-[12px] border-[0.5px] border-border bg-main/20 p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-text-muted">Review</p>
+                  <p className="text-[13px] font-bold text-text-primary">Bot: {bots.find((bot) => bot.id === igForm.bot_id)?.name || 'Not selected'}</p>
+                  <p className="text-[12px] text-text-secondary font-medium">Business Account ID: {igForm.instagram_business_account_id || 'Missing'}</p>
+                  <p className="text-[12px] text-text-secondary font-medium">Page ID: {igForm.instagram_page_id || 'Not set'}</p>
+                  <p className="text-[12px] text-text-secondary font-medium">Token: {igForm.instagram_access_token ? 'Provided' : 'Missing'}</p>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Instagram Access Token</label>
-                  <input type="password" value={igForm.instagram_access_token} onChange={e => setIGForm({ ...igForm, instagram_access_token: e.target.value })} placeholder="EAAG..." className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
-                </div>
+              )}
+
+              <div className="mt-6 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => (igStep === 1 ? closeIGModal() : setIGStep((prev) => prev - 1))}
+                  className="flex-1 py-3 bg-white border-[0.5px] border-border text-text-primary text-[13px] font-bold rounded-xl"
+                >
+                  {igStep === 1 ? 'Cancel' : 'Back'}
+                </button>
+                <motion.button
+                  whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
+                  onClick={handleIGNext}
+                  disabled={!igStepReady || isConnectingIG}
+                  className="flex-1 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+                >
+                  {igStep < 3 ? (
+                    <>Continue <ArrowRight size={16} /></>
+                  ) : isConnectingIG ? (
+                    <><Loader2 size={16} className="animate-spin" /> Connecting...</>
+                  ) : (
+                    <><CheckCircle2 size={16} /> Connect Instagram</>
+                  )}
+                </motion.button>
               </div>
-              <motion.button
-                whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
-                onClick={handleIGConnect} disabled={isConnectingIG}
-                className="w-full mt-6 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
-              >
-                {isConnectingIG ? <><Loader2 size={16} className="animate-spin" /> Connecting...</> : <><CheckCircle2 size={16} /> Connect Instagram</>}
-              </motion.button>
             </motion.div>
           </motion.div>
         )}
@@ -353,38 +577,86 @@ export default function ChannelsPage() {
       {/* Slack Connect Modal */}
       <AnimatePresence>
         {showSlackModal && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setShowSlackModal(false)}
+            onClick={closeSlackModal}
           >
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-[20px] shadow-2xl w-full max-w-[480px] p-8 relative"
-              onClick={e => e.stopPropagation()}
+              className="bg-white rounded-[20px] shadow-2xl w-full max-w-[520px] p-8 relative"
+              onClick={(e) => e.stopPropagation()}
             >
-              <button onClick={() => setShowSlackModal(false)} className="absolute top-4 right-4 p-1 text-text-light hover:text-text-primary"><X size={18} /></button>
-              <div className="flex items-center gap-3 mb-6">
+              <button onClick={closeSlackModal} className="absolute top-4 right-4 p-1 text-text-light hover:text-text-primary"><X size={18} /></button>
+              <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-[10px] bg-accent-purp-bg text-accent-purp-text flex items-center justify-center"><SlackIcon size={20} /></div>
                 <h2 className="text-[18px] font-bold text-text-primary">Connect Slack</h2>
               </div>
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Incoming Webhook URL</label>
-                  <input type="url" value={slackForm.webhook_url} onChange={e => setSlackForm({...slackForm, webhook_url: e.target.value})} placeholder="https://hooks.slack.com/services/T00.../B00.../xxx" className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+
+              <WizardProgress step={slackStep} labels={['Webhook', 'Settings', 'Review']} />
+
+              {slackStep === 1 && (
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Incoming Webhook URL</label>
+                    <input
+                      type="url"
+                      value={slackForm.webhook_url}
+                      onChange={(e) => setSlackForm({ ...slackForm, webhook_url: e.target.value })}
+                      placeholder="https://hooks.slack.com/services/T00.../B00.../xxx"
+                      className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all"
+                    />
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Channel Name (optional)</label>
-                  <input type="text" value={slackForm.channel_name} onChange={e => setSlackForm({...slackForm, channel_name: e.target.value})} placeholder="#sales-alerts" className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
+              )}
+
+              {slackStep === 2 && (
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Channel Name (optional)</label>
+                    <input
+                      type="text"
+                      value={slackForm.channel_name}
+                      onChange={(e) => setSlackForm({ ...slackForm, channel_name: e.target.value })}
+                      placeholder="#sales-alerts"
+                      className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all"
+                    />
+                  </div>
+                  <p className="text-[11px] text-text-muted font-medium">Set a display channel name to make this integration easier to identify.</p>
                 </div>
+              )}
+
+              {slackStep === 3 && (
+                <div className="space-y-3 rounded-[12px] border-[0.5px] border-border bg-main/20 p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-text-muted">Review</p>
+                  <p className="text-[12px] text-text-secondary font-medium">Webhook URL: {slackForm.webhook_url ? 'Provided' : 'Missing'}</p>
+                  <p className="text-[12px] text-text-secondary font-medium">Channel Name: {slackForm.channel_name || 'Not set'}</p>
+                </div>
+              )}
+
+              <div className="mt-6 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => (slackStep === 1 ? closeSlackModal() : setSlackStep((prev) => prev - 1))}
+                  className="flex-1 py-3 bg-white border-[0.5px] border-border text-text-primary text-[13px] font-bold rounded-xl"
+                >
+                  {slackStep === 1 ? 'Cancel' : 'Back'}
+                </button>
+                <motion.button
+                  whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
+                  onClick={handleSlackNext}
+                  disabled={!slackStepReady || isConnectingSlack}
+                  className="flex-1 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+                >
+                  {slackStep < 3 ? (
+                    <>Continue <ArrowRight size={16} /></>
+                  ) : isConnectingSlack ? (
+                    <><Loader2 size={16} className="animate-spin" /> Connecting...</>
+                  ) : (
+                    <><CheckCircle2 size={16} /> Connect Slack</>
+                  )}
+                </motion.button>
               </div>
-              <motion.button 
-                whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
-                onClick={handleSlackConnect} disabled={isConnectingSlack}
-                className="w-full mt-6 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
-              >
-                {isConnectingSlack ? <><Loader2 size={16} className="animate-spin" /> Connecting...</> : <><CheckCircle2 size={16} /> Connect Slack</>}
-              </motion.button>
             </motion.div>
           </motion.div>
         )}

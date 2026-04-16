@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../../store/authStore';
 import { api } from '../../lib/api';
+import { parseCheckoutIntent } from '../../lib/checkoutIntent';
 import { 
   Building2, 
   Sparkles, 
@@ -26,8 +27,28 @@ export default function CreateWorkspace() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { setWorkspace, loadWorkspaces, provisionLocalWorkspace } = useAuthStore();
+
+  const hasCheckoutIntent =
+    searchParams.has('plan') || searchParams.has('billing') || searchParams.has('autostart');
+  const checkoutIntent = parseCheckoutIntent(searchParams);
+
+  const routeAfterWorkspaceCreated = (supportsCheckout = true) => {
+    if (supportsCheckout && hasCheckoutIntent && checkoutIntent.autostart) {
+      const billingParams = new URLSearchParams({
+        upgrade: checkoutIntent.plan,
+        billing: checkoutIntent.billing,
+        autostart: '1',
+      });
+
+      navigate(`/dashboard/billing?${billingParams.toString()}`);
+      return;
+    }
+
+    navigate('/dashboard');
+  };
 
   const handleNext = async () => {
     if (step < 3) {
@@ -70,7 +91,7 @@ export default function CreateWorkspace() {
           await loadWorkspaces();
         }
 
-        navigate('/dashboard');
+        routeAfterWorkspaceCreated(true);
       } catch (err) {
         console.error('[Onboarding] Error:', err);
 
@@ -80,7 +101,7 @@ export default function CreateWorkspace() {
         if (shouldFallbackToLocal) {
           const wsName = formData.name.trim() || 'My Workspace';
           provisionLocalWorkspace(wsName, { onlyIfMissing: false });
-          navigate('/dashboard');
+          routeAfterWorkspaceCreated(false);
           return;
         }
 

@@ -704,8 +704,16 @@ export function useAutomationStats() {
 
 export function useCreateOrder() {
   return useMutation({
-    mutationFn: async (plan) => {
-      const res = await api.post("/api/billing/create-order", { plan });
+    mutationFn: async (input) => {
+      const payload =
+        typeof input === "string"
+          ? { plan: input, billing: "monthly" }
+          : {
+              plan: input?.plan,
+              billing: input?.billing || "monthly",
+            };
+
+      const res = await api.post("/api/billing/create-order", payload);
       return res.data?.data;
     },
     onError: (err) => {

@@ -60,7 +60,7 @@ const FAQ = () => {
     },
     {
       question: 'Can I try it without a credit card?',
-      answer: 'Yes. Every plan starts with a 14-day free trial with full features and no credit card required.'
+      answer: 'Yes. Starter includes a 7-day free trial with full features and no credit card required. Growth and Scale start after checkout.'
     },
     {
       question: 'How is Velora different from Intercom or Zendesk?',

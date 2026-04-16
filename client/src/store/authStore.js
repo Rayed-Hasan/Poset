@@ -5,6 +5,7 @@
 
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
+import { api } from "../lib/api";
 
 const LOCAL_WORKSPACE_KEY_PREFIX = "velora.local.workspaces";
 
@@ -242,24 +243,43 @@ export const useAuthStore = create((set, get) => ({
   },
 
   // --- Signup ---
-  signup: async (email, password, fullName) => {
-    const { data, error } = await supabase.auth.signUp({
+  signup: async ({ email, password, fullName, companyName, deviceFingerprint }) => {
+    try {
+      await api.post("/api/v1/auth/register", {
+        full_name: fullName,
+        company_name: companyName,
+        email,
+        password,
+        device_fingerprint: deviceFingerprint || null,
+      });
+    } catch (err) {
+      const details = err.response?.data?.details;
+      if (Array.isArray(details) && details.length > 0) {
+        const firstMessage = details[0]?.message;
+        if (firstMessage) {
+          throw new Error(firstMessage);
+        }
+      }
+
+      throw new Error(err.response?.data?.error || err.message || "Failed to create account.");
+    }
+
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
-      options: {
-        data: { full_name: fullName },
-      },
     });
 
-    if (error) throw error;
-
-    if (data.session) {
-      set({
-        session: data.session,
-        user: data.user,
-      });
-      localStorage.setItem("token", data.session.access_token);
+    if (error) {
+      throw error;
     }
+
+    set({
+      session: data.session,
+      user: data.user,
+    });
+
+    localStorage.setItem("token", data.session.access_token);
+    await get().loadWorkspaces();
 
     return data;
   },

@@ -23,11 +23,11 @@ const PLAN_PRICES = {
   scale: { amount: 599900, currency: "INR", name: "Velora Scale", monthlyINR: 5999 },
 };
 
-// Annual prices (10 months = 2 months free)
+// Annual prices (fixed -17% discounted monthly equivalent)
 const ANNUAL_PLAN_PRICES = {
-  starter: { amount: 999000, currency: "INR", name: "Velora Starter Annual", annualINR: 9990 },
-  growth: { amount: 2499000, currency: "INR", name: "Velora Growth Annual", annualINR: 24990 },
-  scale: { amount: 5999000, currency: "INR", name: "Velora Scale Annual", annualINR: 59990 },
+  starter: { amount: 994800, currency: "INR", name: "Velora Starter Annual", annualINR: 9948 },
+  growth: { amount: 2488800, currency: "INR", name: "Velora Growth Annual", annualINR: 24888 },
+  scale: { amount: 5974800, currency: "INR", name: "Velora Scale Annual", annualINR: 59748 },
 };
 
 // Exported for usage enforcement middleware

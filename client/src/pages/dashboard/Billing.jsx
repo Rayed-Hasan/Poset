@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CreditCard, CheckCircle2, Zap, ArrowUpRight, History, ShieldCheck, HelpCircle, Loader2 } from 'lucide-react';
@@ -6,27 +6,63 @@ import { cn } from '../../lib/utils';
 import { useWorkspace, useCreateOrder, useVerifyPayment } from '../../hooks/useApi';
 import toast from 'react-hot-toast';
 
+const VALID_PLANS = ['starter', 'growth', 'scale'];
+
+const PLAN_NAMES = { starter: 'Starter', growth: 'Growth', scale: 'Scale' };
+
+const PLAN_PRICES = { starter: '₹999', growth: '₹2,499', scale: '₹5,999' };
+
+const CHECKOUT_PRICE_MAP = {
+  starter: {
+    monthly: '₹999/month',
+    annual: '₹9,948/year (₹829/month)',
+  },
+  growth: {
+    monthly: '₹2,499/month',
+    annual: '₹24,888/year (₹2,074/month)',
+  },
+  scale: {
+    monthly: '₹5,999/month',
+    annual: '₹59,748/year (₹4,979/month)',
+  },
+};
+
+const PLAN_DESCRIPTIONS = {
+  starter: 'Essential automation for early-stage teams.',
+  growth: 'Higher volume, team workflows, and WhatsApp sales acceleration.',
+  scale: 'Advanced automation, API access, and priority support for larger teams.',
+};
+
 export default function Billing() {
   const [searchParams] = useSearchParams();
   const { data: workspace, isLoading: wsLoading } = useWorkspace();
   const createOrderMutation = useCreateOrder();
   const verifyMutation = useVerifyPayment();
   const [upgradingPlan, setUpgradingPlan] = useState(null);
+  const autostartAttemptedRef = useRef(false);
 
   const currentPlan = workspace?.plan || 'starter';
-
-  const planNames = { starter: 'Starter', growth: 'Growth', scale: 'Scale' };
-  const planPrices = { starter: '₹999', growth: '₹2,499', scale: '₹5,999' };
-  const planDescriptions = {
-    starter: 'Essential automation for early-stage teams.',
-    growth: 'Higher volume, team workflows, and WhatsApp sales acceleration.',
-    scale: 'Advanced automation, API access, and priority support for larger teams.',
-  };
+  const requestedUpgrade = searchParams.get('upgrade');
+  const requestedBilling = searchParams.get('billing') === 'annual' ? 'annual' : 'monthly';
+  const shouldAutostartCheckout = searchParams.get('autostart') === '1';
+  const hasRequestedPlan = !!requestedUpgrade && VALID_PLANS.includes(requestedUpgrade);
 
   const conversationLimit = currentPlan === 'starter' ? 1000 : currentPlan === 'growth' ? 5000 : 20000;
   const knowledgeLimit = currentPlan === 'starter' ? 25 : '∞';
 
   const feature = searchParams.get('feature');
+
+  const checkoutSelection = useMemo(() => {
+    if (!hasRequestedPlan) return null;
+
+    return {
+      planKey: requestedUpgrade,
+      planLabel: PLAN_NAMES[requestedUpgrade],
+      billing: requestedBilling,
+      billingLabel: requestedBilling === 'annual' ? 'Annual Billing' : 'Monthly Billing',
+      priceLabel: CHECKOUT_PRICE_MAP[requestedUpgrade][requestedBilling],
+    };
+  }, [hasRequestedPlan, requestedBilling, requestedUpgrade]);
 
   const featureUpgradeCopy = useMemo(() => {
     const map = {
@@ -83,12 +119,15 @@ export default function Billing() {
   ];
 
   // Load Razorpay checkout
-  const handleUpgrade = async (plan) => {
+  const handleUpgrade = useCallback(async (plan, billingCycle = 'monthly') => {
     if (plan === currentPlan) return;
     setUpgradingPlan(plan);
 
     try {
-      const orderData = await createOrderMutation.mutateAsync(plan);
+      const orderData = await createOrderMutation.mutateAsync({
+        plan,
+        billing: billingCycle,
+      });
 
       if (!orderData?.order_id) {
         toast.error('Failed to create payment order.');
@@ -109,7 +148,10 @@ export default function Billing() {
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'Velora Intelligence',
-        description: `Upgrade to ${orderData.plan_name || plan} plan`,
+        description:
+          billingCycle === 'annual'
+            ? `Upgrade to ${orderData.plan_name || plan} plan (Annual)`
+            : `Upgrade to ${orderData.plan_name || plan} plan`,
         order_id: orderData.order_id,
         handler: async (response) => {
           // Call verify endpoint
@@ -119,6 +161,7 @@ export default function Billing() {
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
               plan,
+              billing: billingCycle,
             });
           } catch {
             toast.error('Payment verification failed. Contact support.');
@@ -138,7 +181,32 @@ export default function Billing() {
       toast.error(err.response?.data?.error || 'Failed to initiate payment.');
       setUpgradingPlan(null);
     }
-  };
+  }, [createOrderMutation, currentPlan, verifyMutation]);
+
+  useEffect(() => {
+    if (!shouldAutostartCheckout || autostartAttemptedRef.current) {
+      return;
+    }
+
+    if (wsLoading || !workspace) {
+      return;
+    }
+
+    if (!hasRequestedPlan) {
+      return;
+    }
+
+    autostartAttemptedRef.current = true;
+    handleUpgrade(requestedUpgrade, requestedBilling);
+  }, [
+    hasRequestedPlan,
+    handleUpgrade,
+    requestedBilling,
+    requestedUpgrade,
+    shouldAutostartCheckout,
+    workspace,
+    wsLoading,
+  ]);
 
   return (
     <div className="animate-fade-in-up pb-16">
@@ -148,6 +216,37 @@ export default function Billing() {
           Scale your intelligence capacity and manage enterprise-level subscriptions.
         </p>
       </div>
+
+      {checkoutSelection && (
+        <div className="mb-6 rounded-[16px] border-[0.5px] border-border bg-main/30 p-5">
+          <p className="mb-1 text-[12px] font-bold uppercase tracking-widest text-text-muted">Selected Plan</p>
+          <h2 className="text-[18px] font-bold text-text-primary">
+            {checkoutSelection.planLabel} · {checkoutSelection.billingLabel}
+          </h2>
+          <p className="mt-2 text-[13px] font-medium text-text-secondary">
+            Price: {checkoutSelection.priceLabel}
+          </p>
+
+          <div className="mt-4 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => handleUpgrade(checkoutSelection.planKey, checkoutSelection.billing)}
+              disabled={upgradingPlan === checkoutSelection.planKey || currentPlan === checkoutSelection.planKey}
+              className="inline-flex items-center gap-2 rounded-[10px] bg-text-primary px-4 py-2 text-[12px] font-bold text-shell disabled:opacity-60"
+            >
+              {upgradingPlan === checkoutSelection.planKey ? (
+                <><Loader2 size={14} className="animate-spin" /> Processing...</>
+              ) : (
+                <>Continue to Payment</>
+              )}
+            </button>
+
+            {currentPlan === checkoutSelection.planKey && (
+              <span className="text-[12px] font-bold text-accent-green-text">Already included in your current plan</span>
+            )}
+          </div>
+        </div>
+      )}
 
       {featureUpgradeCopy && (
         <div className="mb-6 rounded-[16px] border-[0.5px] border-border bg-main/30 p-5">
@@ -194,16 +293,16 @@ export default function Billing() {
              <div className="flex justify-between items-start mb-10">
                 <div>
                   <h2 className="text-[20px] font-bold text-text-primary mb-1 font-inter tracking-tight">
-                    {wsLoading ? '...' : planNames[currentPlan]}
+                    {wsLoading ? '...' : PLAN_NAMES[currentPlan]}
                   </h2>
                   <p className="text-[13px] text-text-muted font-medium">
-                    {planDescriptions[currentPlan]}
+                    {PLAN_DESCRIPTIONS[currentPlan]}
                   </p>
                 </div>
                 <div className="text-right pt-2">
                   <div className="flex items-baseline gap-1">
                     <span className="text-[32px] font-bold text-text-primary tracking-tighter font-fira">
-                      {planPrices[currentPlan]}
+                      {PLAN_PRICES[currentPlan]}
                     </span>
                     <span className="text-[12px] text-text-muted font-bold uppercase tracking-widest">/mo</span>
                   </div>

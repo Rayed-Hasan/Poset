@@ -24,12 +24,12 @@ const Landing = () => {
         <title>Velora - AI Customer Support & WhatsApp Sales Automation</title>
         <meta
           name="description"
-          content="Give your small business an AI support agent and WhatsApp sales bot that works 24/7. Resolve 70% of tickets automatically. Start your 14-day free trial - no credit card required."
+          content="Give your small business an AI support agent and WhatsApp sales bot that works 24/7. Resolve 70% of tickets automatically. Starter includes a 7-day free trial - no credit card required."
         />
         <meta property="og:title" content="Velora - AI Customer Support & WhatsApp Sales Automation" />
         <meta
           property="og:description"
-          content="The AI-powered support and sales platform built for small businesses. WhatsApp-native. India pricing. Start free."
+          content="The AI-powered support and sales platform built for small businesses. WhatsApp-native. India pricing. Starter includes a 7-day free trial."
         />
         <meta property="og:type" content="website" />
         <meta property="og:image" content="/og-velora.png" />

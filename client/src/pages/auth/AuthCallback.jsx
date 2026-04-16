@@ -26,10 +26,26 @@ export default function AuthCallback() {
       localStorage.setItem("token", session.access_token);
       await loadWorkspaces();
 
+      const pendingIntent = sessionStorage.getItem("velora.checkout_intent");
+      sessionStorage.removeItem("velora.checkout_intent");
+
       const workspaces = useAuthStore.getState().workspaces;
       if (workspaces.length === 0) {
-        navigate("/onboarding", { replace: true });
+        navigate(`/onboarding${pendingIntent || ""}`, { replace: true });
       } else {
+        if (pendingIntent) {
+          const parsed = new URLSearchParams(pendingIntent.startsWith("?") ? pendingIntent.slice(1) : pendingIntent);
+          const plan = parsed.get("plan") || "starter";
+          const billing = parsed.get("billing") === "annual" ? "annual" : "monthly";
+          const autostart = parsed.get("autostart") === "1" ? "1" : "0";
+
+          navigate(
+            `/dashboard/billing?upgrade=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billing)}&autostart=${autostart}`,
+            { replace: true }
+          );
+          return;
+        }
+
         navigate("/dashboard", { replace: true });
       }
     };

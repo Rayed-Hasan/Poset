@@ -43,6 +43,8 @@ router.post(
       }
 
       // Create workspace
+      const trialEndsAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
       const { data: workspace, error: wsError } = await supabaseAdmin
         .from("workspaces")
         .insert({
@@ -50,6 +52,7 @@ router.post(
           name,
           slug,
           plan: "starter",
+          plan_expires_at: trialEndsAt,
         })
         .select()
         .single();

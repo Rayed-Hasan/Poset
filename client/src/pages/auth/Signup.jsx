@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '../../store/authStore';
 import toast from 'react-hot-toast';
+import { getDeviceFingerprint } from '../../lib/deviceFingerprint';
+import { buildCheckoutIntentSearch, parseCheckoutIntent } from '../../lib/checkoutIntent';
 import { 
   Mail, 
   Lock, 
@@ -22,9 +24,14 @@ export default function Signup() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const signup = useAuthStore((s) => s.signup);
   const loginWithGoogle = useAuthStore((s) => s.loginWithGoogle);
+
+  const hasCheckoutIntent =
+    searchParams.has('plan') || searchParams.has('billing') || searchParams.has('autostart');
+  const checkoutIntent = parseCheckoutIntent(searchParams);
 
   const handleSignup = async (e) => {
     e.preventDefault();
@@ -32,15 +39,19 @@ export default function Signup() {
     setIsLoading(true);
 
     try {
-      const data = await signup(email, password, name);
-      
-      if (data.session) {
-        // Auto-confirmed — go to onboarding
-        navigate('/onboarding');
-      } else {
-        // Email confirmation required
-        setError('Check your email for a confirmation link, then sign in.');
-      }
+      await signup({
+        email,
+        password,
+        fullName: name,
+        companyName: company,
+        deviceFingerprint: getDeviceFingerprint(),
+      });
+
+      const intentSearch = hasCheckoutIntent
+        ? buildCheckoutIntentSearch(checkoutIntent)
+        : '';
+
+      navigate(`/onboarding${intentSearch}`);
     } catch (err) {
       console.error('[Signup] Error:', err);
       setError(err.message || 'Failed to create account.');
@@ -143,6 +154,7 @@ export default function Signup() {
                     <Building size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-light group-focus-within:text-text-primary transition-colors" />
                     <input 
                       type="text" 
+                      required
                       value={company}
                       onChange={(e) => setCompany(e.target.value)}
                       disabled={isLoading}
@@ -215,6 +227,11 @@ export default function Signup() {
              type="button"
              onClick={async () => {
                try {
+                 if (hasCheckoutIntent) {
+                   sessionStorage.setItem('velora.checkout_intent', buildCheckoutIntentSearch(checkoutIntent));
+                 } else {
+                   sessionStorage.removeItem('velora.checkout_intent');
+                 }
                  await loginWithGoogle();
                } catch {
                  toast.error('Google sign-in failed. Please try again.');

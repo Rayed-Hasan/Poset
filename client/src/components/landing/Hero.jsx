@@ -22,7 +22,7 @@ const Hero = () => {
   };
 
   const trustPoints = [
-    '14-day trial, no card required',
+    'Starter plan: 7-day trial, no card required',
     '5-minute setup',
     'WhatsApp-native from day one',
   ];
