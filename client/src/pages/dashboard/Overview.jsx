@@ -12,7 +12,6 @@ import {
   Zap,
   Target,
   ArrowRight,
-  Loader2
 } from 'lucide-react';
 import { KPICard, InboxRow, LeadRow } from '../../components/dashboard/DashboardWidgets';
 import OnboardingChecklist from '../../components/dashboard/OnboardingChecklist';
@@ -55,7 +54,10 @@ export default function Overview() {
           </h1>
           <p className="text-[13px] text-text-muted">
             {isLoading ? (
-              <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> Loading metrics...</span>
+              <span className="inline-flex items-center gap-2">
+                <span className="h-3 w-24 animate-pulse rounded bg-main" />
+                <span className="h-3 w-20 animate-pulse rounded bg-main/80" />
+              </span>
             ) : (
               <>
                 Your bots handled <strong className="text-text-secondary font-medium">{kpiData.conversations ?? 0} conversations</strong> this month
@@ -106,8 +108,19 @@ export default function Overview() {
 
           <div className="flex-1">
             {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 size={20} className="animate-spin text-text-light" />
+              <div className="flex flex-col gap-2 p-4">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="flex items-center justify-between p-3 border-[0.5px] border-border rounded-[8px] animate-pulse bg-white">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gray-200 rounded-[8px]" />
+                      <div className="space-y-2">
+                        <div className="h-3 bg-gray-200 rounded w-24" />
+                        <div className="h-2 bg-gray-200 rounded w-32" />
+                      </div>
+                    </div>
+                    <div className="w-12 h-6 bg-gray-200 rounded-[6px]" />
+                  </div>
+                ))}
               </div>
             ) : recentConversations.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -163,8 +176,18 @@ export default function Overview() {
             </div>
             
             {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 size={18} className="animate-spin text-text-light" />
+              <div className="flex flex-col gap-2 p-4">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="flex items-center justify-between p-3 border-[0.5px] border-border rounded-[8px] animate-pulse bg-white">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gray-200 rounded-full" />
+                      <div className="space-y-2">
+                        <div className="h-3 bg-gray-200 rounded w-20" />
+                        <div className="h-2 bg-gray-200 rounded w-28" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : recentLeads.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center px-4">
@@ -218,8 +241,16 @@ export default function Overview() {
           </div>
           <div className="p-1">
             {isLoading ? (
-               <div className="p-8 flex items-center justify-center h-[180px]">
-                 <Loader2 className="animate-spin text-text-light" size={20} />
+               <div className="p-4 space-y-4 h-[180px]">
+                 {[1, 2, 3, 4].map((item) => (
+                   <div key={item}>
+                     <div className="mb-2 flex justify-between">
+                       <div className="h-2.5 w-24 animate-pulse rounded bg-main" />
+                       <div className="h-2.5 w-10 animate-pulse rounded bg-main/80" />
+                     </div>
+                     <div className="h-[4px] animate-pulse rounded-full bg-main" />
+                   </div>
+                 ))}
                </div>
             ) : (stats?.intent_breakdown || [
               { lbl: 'Price check', pct: '0%' },

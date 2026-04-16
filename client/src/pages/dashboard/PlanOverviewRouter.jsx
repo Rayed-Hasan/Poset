@@ -9,8 +9,14 @@ export default function PlanOverviewRouter() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[280px] items-center justify-center rounded-xl border border-border bg-white">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-text-primary border-t-transparent" />
+      <div className="space-y-4">
+        <div className="h-7 w-56 animate-pulse rounded-md bg-main" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[1, 2, 3].map((item) => (
+            <div key={item} className="h-28 animate-pulse rounded-xl border border-border bg-white" />
+          ))}
+        </div>
+        <div className="h-64 animate-pulse rounded-xl border border-border bg-white" />
       </div>
     );
   }

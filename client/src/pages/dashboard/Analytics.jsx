@@ -3,7 +3,6 @@ import { useAuthStore } from '../../store/authStore';
 import { useDashboardStats, useFunnelAnalytics } from '../../hooks/useApi';
 import {
   BarChart3,
-  Loader2,
   Lock,
   TrendingUp,
   Clock3,
@@ -96,8 +95,16 @@ export default function Analytics() {
           <h2 className="mb-3 text-[15px] font-bold text-text-primary">Channel Split</h2>
 
           {statsLoading ? (
-            <div className="inline-flex items-center gap-2 text-[12px] font-bold text-text-muted">
-              <Loader2 size={14} className="animate-spin" /> Loading channel data...
+            <div className="space-y-3">
+              {[1, 2, 3].map((item) => (
+                <div key={item}>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <div className="h-3 w-24 animate-pulse rounded bg-main" />
+                    <div className="h-3 w-16 animate-pulse rounded bg-main/80" />
+                  </div>
+                  <div className="h-1.5 animate-pulse rounded-full bg-main" />
+                </div>
+              ))}
             </div>
           ) : (
             <div className="space-y-3">
@@ -129,9 +136,17 @@ export default function Analytics() {
           <h2 className="mb-3 text-[15px] font-bold text-text-primary">Lead Funnel</h2>
 
           {funnelLoading ? (
-            <div className="inline-flex items-center gap-2 text-[12px] font-bold text-text-muted">
-              <Loader2 size={14} className="animate-spin" /> Loading funnel data...
-            </div>
+            <>
+              <div className="mb-4 grid grid-cols-3 gap-2.5">
+                {[1, 2, 3].map((item) => (
+                  <div key={item} className="rounded-lg border border-border bg-main/20 p-3">
+                    <div className="h-2.5 w-16 animate-pulse rounded bg-main" />
+                    <div className="mt-2 h-5 w-12 animate-pulse rounded bg-main/80" />
+                  </div>
+                ))}
+              </div>
+              <div className="h-10 animate-pulse rounded-lg border border-border bg-main/20" />
+            </>
           ) : hasGrowthPlus ? (
             <>
               <div className="mb-4 grid grid-cols-3 gap-2.5">

@@ -31,6 +31,12 @@ export default [
     }
   },
   {
-    ignores: ['node_modules/**', 'dist/**', 'coverage/**', '.env*']
+    ignores: [
+      'node_modules/**',
+      'dist/**',
+      'coverage/**',
+      'public/widget/**',
+      '.env*'
+    ]
   }
 ];

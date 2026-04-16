@@ -9,6 +9,36 @@
 import { Component } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 
+function reportClientCrash(error, errorInfo) {
+  const payload = {
+    message: error?.message || "Unknown React render error",
+    stack: error?.stack || null,
+    componentStack: errorInfo?.componentStack || null,
+    url: window.location.href,
+    userAgent: window.navigator.userAgent,
+    timestamp: new Date().toISOString(),
+  };
+
+  try {
+    if (window.navigator.sendBeacon) {
+      const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+      window.navigator.sendBeacon("/api/v1/client-errors", blob);
+      return;
+    }
+
+    fetch("/api/v1/client-errors", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Intentionally ignore telemetry send failures so crash UI still renders.
+  }
+}
+
 export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -21,7 +51,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     console.error("[ErrorBoundary] Caught error:", error, errorInfo);
-    // TODO: Send to Sentry or your error reporting service
+    reportClientCrash(error, errorInfo);
   }
 
   handleReload = () => {
@@ -58,7 +88,7 @@ export default class ErrorBoundary extends Component {
               className="inline-flex items-center gap-2 px-6 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl hover:bg-[#2a2a2a] transition-all shadow-lg active:scale-[0.98]"
             >
               <RefreshCw size={16} />
-              Reload Application
+              Reload Dashboard
             </button>
           </div>
         </div>

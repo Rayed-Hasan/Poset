@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Nav from '../components/landing/Nav';
-import Footer from '../components/landing/Footer';
 import { VeloraLogoIcon } from '../components/VeloraLogo';
 import { useAuthStore } from '../store/authStore';
 import { buildCheckoutIntentSearch } from '../lib/checkoutIntent';
+
+const Footer = lazy(() => import('../components/landing/Footer'));
 
 const plans = [
   {
@@ -301,7 +302,9 @@ const PricingPage = () => {
         </div>
       </main>
 
-      <Footer />
+      <Suspense fallback={<div className="h-40 bg-[#f1eadf]" />}>
+        <Footer />
+      </Suspense>
     </>
   );
 };

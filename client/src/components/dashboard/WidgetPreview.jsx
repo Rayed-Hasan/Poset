@@ -5,6 +5,7 @@ import {
   X, 
   Send, 
   Sparkles, 
+   Loader2,
   Bot, 
   User,
   Copy,
@@ -12,20 +13,84 @@ import {
   Code
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { useVerifyWidgetInstallation } from '../../hooks/useApi';
+
+function extractScriptUrl(snippetText) {
+   const match = snippetText.match(/src=["']([^"']+)["']/i);
+   return match?.[1] || null;
+}
+
+function extractBotKey(snippetText) {
+   const match = snippetText.match(/data-bot-key=["']([^"']+)["']/i);
+   return match?.[1] || null;
+}
 
 export default function WidgetPreview({ embedSnippet }) {
   const [isOpen, setIsOpen] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
+   const [isTestingStatus, setIsTestingStatus] = useState(false);
+   const [statusResult, setStatusResult] = useState(null);
+   const [verificationUrl, setVerificationUrl] = useState('');
+   const { mutateAsync: verifyWidgetInstallation } = useVerifyWidgetInstallation();
 
    const snippet =
       embedSnippet ||
-      '<script src="http://localhost:5000/widget.js" data-bot-key="YOUR_BOT_KEY" data-color="#0A0A0A"></script>';
+      '<script src="http://localhost:5000/widget/velora-widget.min.js" data-api-base="http://localhost:5000" data-bot-key="YOUR_BOT_KEY" data-color="#0A0A0A"></script>';
 
   const copyCode = () => {
       navigator.clipboard.writeText(snippet);
     setHasCopied(true);
     setTimeout(() => setHasCopied(false), 2000);
   };
+
+   const testWidgetStatus = async () => {
+      setIsTestingStatus(true);
+      setStatusResult(null);
+
+      try {
+         const scriptUrl = extractScriptUrl(snippet);
+         if (!scriptUrl) {
+            throw new Error('Widget snippet does not include a valid script src.');
+         }
+
+         const resolvedUrl = new URL(scriptUrl, window.location.origin);
+         const response = await fetch(resolvedUrl.toString(), {
+            method: 'GET',
+            cache: 'no-store',
+         });
+
+         if (!response.ok) {
+            throw new Error(`Widget script endpoint returned HTTP ${response.status}.`);
+         }
+
+         const trimmedVerificationUrl = verificationUrl.trim();
+         if (!trimmedVerificationUrl) {
+            setStatusResult({
+               ok: true,
+               message: `Widget script is reachable from ${resolvedUrl.origin} (HTTP ${response.status}). Enter your website URL to verify installation on your live page.`,
+            });
+            return;
+         }
+
+         const botKey = extractBotKey(snippet);
+         const verifyResult = await verifyWidgetInstallation({
+            url: trimmedVerificationUrl,
+            ...(botKey ? { bot_key: botKey } : {}),
+         });
+
+         setStatusResult({
+            ok: Boolean(verifyResult?.installed),
+            message: verifyResult?.message || 'Widget verification completed.',
+         });
+      } catch (error) {
+         setStatusResult({
+            ok: false,
+            message: error.message || 'Widget status check failed.',
+         });
+      } finally {
+         setIsTestingStatus(false);
+      }
+   };
 
   const sampleMessages = [
     { role: 'assistant', text: 'Hey there! 👋 I am the Velora Agent. How can I help you scale your sales today?' },
@@ -73,6 +138,45 @@ export default function WidgetPreview({ embedSnippet }) {
                  </div>
               </div>
            </div>
+
+           {/* Test Widget Status Button */}
+                <div className="mt-4 space-y-3">
+                     <div className="space-y-1.5">
+                        <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">
+                           Website URL (for install verification)
+                        </label>
+                        <input
+                           value={verificationUrl}
+                           onChange={(event) => setVerificationUrl(event.target.value)}
+                           placeholder="https://www.yourdomain.com"
+                           className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-3.5 py-2.5 text-[12px] font-semibold text-text-primary focus:outline-none focus:border-text-primary"
+                        />
+                     </div>
+
+                     <div className="flex">
+              <button
+                onClick={testWidgetStatus}
+                disabled={isTestingStatus}
+                className="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 disabled:bg-indigo-50/60 text-indigo-700 border border-indigo-200 rounded-xl text-[12px] font-bold flex items-center justify-center gap-2 w-full transition-colors"
+              >
+                 {isTestingStatus ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} 
+                 {isTestingStatus ? 'Testing...' : 'Test Widget Status'}
+              </button>
+                     </div>
+           </div>
+
+           {statusResult && (
+              <p
+                className={cn(
+                  'mt-3 text-[11px] font-semibold rounded-lg px-3 py-2 border',
+                  statusResult.ok
+                    ? 'bg-accent-green-bg/60 text-accent-green-text border-accent-green-text/20'
+                    : 'bg-accent-red-bg/50 text-accent-red-text border-accent-red-text/20'
+                )}
+              >
+                {statusResult.message}
+              </p>
+           )}
         </div>
 
         <div className="p-6 bg-accent-purp-bg/30 border-[0.5px] border-accent-purp-text/10 rounded-[18px] flex gap-3">

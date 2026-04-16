@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Settings2, Users, ShieldAlert, KeyRound, 
@@ -25,9 +25,9 @@ export default function Settings() {
   const hasScaleApiAccess = normalizedPlan === 'scale';
   
   // Update local state when workspace data loads
-  useState(() => {
+  useEffect(() => {
     if (workspace?.name && !wsName) setWsName(workspace.name);
-  }, [workspace]);
+  }, [workspace, wsName]);
 
   const handleUpdateWs = () => {
     if (!wsName.trim() || wsName === workspace?.name) return;
@@ -57,7 +57,15 @@ export default function Settings() {
   ];
 
   if (wsLoading) {
-    return <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-text-light" /></div>;
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-56 animate-pulse rounded bg-main" />
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-[240px_1fr]">
+          <div className="h-64 animate-pulse rounded-xl border border-border bg-white" />
+          <div className="h-72 animate-pulse rounded-xl border border-border bg-white" />
+        </div>
+      </div>
+    );
   }
 
   return (

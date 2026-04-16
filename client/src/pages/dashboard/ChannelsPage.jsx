@@ -121,11 +121,12 @@ export default function ChannelsPage() {
     setSlackStep(1);
   };
 
-  const API_BASE = import.meta.env.VITE_API_URL || window.location.origin;
+  const API_BASE = (import.meta.env.VITE_API_URL || window.location.origin).replace(/\/$/, '');
+  const widgetScriptUrl = `${API_BASE}/widget/velora-widget.min.js`;
   const snippetBot = bots[0];
   const embedSnippet = snippetBot
-    ? `<script src="${API_BASE}/widget.js" data-bot-key="${snippetBot.api_key}" data-color="#0A0A0A"></script>`
-    : `<script src="${API_BASE}/widget.js" data-bot-key="YOUR_BOT_KEY" data-color="#0A0A0A"></script>`;
+    ? `<script src="${widgetScriptUrl}" data-api-base="${API_BASE}" data-bot-key="${snippetBot.api_key}" data-color="#0A0A0A"></script>`
+    : `<script src="${widgetScriptUrl}" data-api-base="${API_BASE}" data-bot-key="YOUR_BOT_KEY" data-color="#0A0A0A"></script>`;
 
   // Derive integration status from real data
   const waIntegration = integrations.find(i => i.channel === 'whatsapp' && i.status === 'connected');

@@ -1,38 +1,49 @@
-import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
-import Layout from './components/layout/Layout';
-import PlanOverviewRouter from './pages/dashboard/PlanOverviewRouter';
-import Analytics from './pages/dashboard/Analytics';
-import ChannelsPage from './pages/dashboard/ChannelsPage';
-import ContactsPage from './pages/dashboard/ContactsPage';
-import CRMPage from './pages/dashboard/CRMPage';
-import Inbox from './pages/dashboard/Inbox';
-import Training from './pages/dashboard/Training';
-import Automation from './pages/dashboard/Automation';
-import Billing from './pages/dashboard/Billing';
-import Settings from './pages/dashboard/Settings';
-import Reports from './pages/dashboard/Reports';
+const Layout = lazy(() => import('./components/layout/Layout'));
+const PlanOverviewRouter = lazy(() => import('./pages/dashboard/PlanOverviewRouter'));
+const Analytics = lazy(() => import('./pages/dashboard/Analytics'));
+const ChannelsPage = lazy(() => import('./pages/dashboard/ChannelsPage'));
+const ContactsPage = lazy(() => import('./pages/dashboard/ContactsPage'));
+const CRMPage = lazy(() => import('./pages/dashboard/CRMPage'));
+const Inbox = lazy(() => import('./pages/dashboard/Inbox'));
+const Training = lazy(() => import('./pages/dashboard/Training'));
+const Automation = lazy(() => import('./pages/dashboard/Automation'));
+const Billing = lazy(() => import('./pages/dashboard/Billing'));
+const Settings = lazy(() => import('./pages/dashboard/Settings'));
+const Reports = lazy(() => import('./pages/dashboard/Reports'));
 
 // Auth Pages
-import Login from './pages/auth/Login';
-import Signup from './pages/auth/Signup';
-import CreateWorkspace from './pages/auth/CreateWorkspace';
-import ForgotPassword from './pages/auth/ForgotPassword';
-import ResetPassword from './pages/auth/ResetPassword';
-import AuthCallback from './pages/auth/AuthCallback';
+const Login = lazy(() => import('./pages/auth/Login'));
+const Signup = lazy(() => import('./pages/auth/Signup'));
+const CreateWorkspace = lazy(() => import('./pages/auth/CreateWorkspace'));
+const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
+const AuthCallback = lazy(() => import('./pages/auth/AuthCallback'));
 
 // Public Landing & Legal
-import Landing from './pages/Landing';
-import PricingPage from './pages/Pricing';
-import PrivacyPolicy from './pages/legal/PrivacyPolicy';
-import TermsOfService from './pages/legal/TermsOfService';
+const Landing = lazy(() => import('./pages/Landing'));
+const PricingPage = lazy(() => import('./pages/Pricing'));
+const PrivacyPolicy = lazy(() => import('./pages/legal/PrivacyPolicy'));
+const TermsOfService = lazy(() => import('./pages/legal/TermsOfService'));
 
+
+function RouteFallback() {
+  return (
+    <div className="min-h-screen bg-shell flex items-center justify-center">
+      <div className="w-10 h-10 border-2 border-text-primary border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+}
+
+function withSuspense(element) {
+  return <Suspense fallback={<RouteFallback />}>{element}</Suspense>;
+}
 
 // =============================================================================
 // Auth Guard — redirects to /login if not authenticated
 // =============================================================================
-import { useLocation } from 'react-router-dom';
 
 function ProtectedRoute({ children }) {
   const { user, loading, workspaces, initialized } = useAuthStore();
@@ -128,38 +139,38 @@ function App() {
       <AuthInitializer>
         <Routes>
           {/* Auth Routes — only accessible when logged out */}
-          <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
-          <Route path="/signup" element={<GuestRoute><Signup /></GuestRoute>} />
-          <Route path="/forgot-password" element={<GuestRoute><ForgotPassword /></GuestRoute>} />
-          <Route path="/auth/reset-password" element={<ResetPassword />} />
-          <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/onboarding" element={<ProtectedRoute><CreateWorkspace /></ProtectedRoute>} />
+          <Route path="/login" element={<GuestRoute>{withSuspense(<Login />)}</GuestRoute>} />
+          <Route path="/signup" element={<GuestRoute>{withSuspense(<Signup />)}</GuestRoute>} />
+          <Route path="/forgot-password" element={<GuestRoute>{withSuspense(<ForgotPassword />)}</GuestRoute>} />
+          <Route path="/auth/reset-password" element={withSuspense(<ResetPassword />)} />
+          <Route path="/auth/callback" element={withSuspense(<AuthCallback />)} />
+          <Route path="/onboarding" element={<ProtectedRoute>{withSuspense(<CreateWorkspace />)}</ProtectedRoute>} />
 
           {/* Redirect root to dashboard */}
           {/* Public Routes */}
-          <Route path="/" element={<Landing />} />
-          <Route path="/pricing" element={<PricingPage />} />
-          <Route path="/legal/privacy" element={<PrivacyPolicy />} />
-          <Route path="/legal/terms" element={<TermsOfService />} />
+          <Route path="/" element={withSuspense(<Landing />)} />
+          <Route path="/pricing" element={withSuspense(<PricingPage />)} />
+          <Route path="/legal/privacy" element={withSuspense(<PrivacyPolicy />)} />
+          <Route path="/legal/terms" element={withSuspense(<TermsOfService />)} />
 
           
           {/* Dashboard Routes — protected */}
           <Route path="/dashboard" element={
             <ProtectedRoute>
-              <Layout />
+              {withSuspense(<Layout />)}
             </ProtectedRoute>
           }>
-            <Route index element={<PlanOverviewRouter />} />
-            <Route path="inbox" element={<Inbox />} />
-            <Route path="contacts" element={<ContactsPage />} />
-            <Route path="train" element={<Training />} />
-            <Route path="analytics" element={<Analytics />} />
-            <Route path="auto" element={<GrowthRoute feature="automation"><Automation /></GrowthRoute>} />
-            <Route path="crm" element={<GrowthRoute feature="crm"><CRMPage /></GrowthRoute>} />
-            <Route path="channels" element={<ChannelsPage />} />
-            <Route path="reports" element={<GrowthRoute feature="reports"><Reports /></GrowthRoute>} />
-            <Route path="billing" element={<Billing />} />
-            <Route path="settings" element={<Settings />} />
+            <Route index element={withSuspense(<PlanOverviewRouter />)} />
+            <Route path="inbox" element={withSuspense(<Inbox />)} />
+            <Route path="contacts" element={withSuspense(<ContactsPage />)} />
+            <Route path="train" element={withSuspense(<Training />)} />
+            <Route path="analytics" element={withSuspense(<Analytics />)} />
+            <Route path="auto" element={<GrowthRoute feature="automation">{withSuspense(<Automation />)}</GrowthRoute>} />
+            <Route path="crm" element={<GrowthRoute feature="crm">{withSuspense(<CRMPage />)}</GrowthRoute>} />
+            <Route path="channels" element={withSuspense(<ChannelsPage />)} />
+            <Route path="reports" element={<GrowthRoute feature="reports">{withSuspense(<Reports />)}</GrowthRoute>} />
+            <Route path="billing" element={withSuspense(<Billing />)} />
+            <Route path="settings" element={withSuspense(<Settings />)} />
           </Route>
 
           {/* 404 Fallback */}

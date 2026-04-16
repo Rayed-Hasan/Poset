@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, Loader2, Users, MessageCircle } from 'lucide-react';
+import { Search, Users, MessageCircle } from 'lucide-react';
 import { useLeads } from '../../hooks/useApi';
 
 export default function ContactsPage() {
@@ -44,10 +44,16 @@ export default function ContactsPage() {
         </div>
 
         {isLoading ? (
-          <div className="p-8 text-center">
-            <div className="inline-flex items-center gap-2 text-[12px] font-bold text-text-muted">
-              <Loader2 size={14} className="animate-spin" /> Loading contacts...
-            </div>
+          <div className="divide-y divide-shell">
+            {[1, 2, 3, 4, 5].map((item) => (
+              <div key={item} className="flex items-center justify-between px-4 py-3">
+                <div className="space-y-2">
+                  <div className="h-3.5 w-36 animate-pulse rounded bg-main" />
+                  <div className="h-3 w-44 animate-pulse rounded bg-main/80" />
+                </div>
+                <div className="h-6 w-20 animate-pulse rounded-full bg-main" />
+              </div>
+            ))}
           </div>
         ) : isError ? (
           <div className="p-8 text-center text-[12px] font-medium text-text-muted">

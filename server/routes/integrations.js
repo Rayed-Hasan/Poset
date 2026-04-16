@@ -718,7 +718,9 @@ router.get(
     try {
       const { data: integrations, error } = await supabase
         .from("integrations")
-        .select("id, channel, type, status, meta_phone_number_id, bot_id, config, created_at, connected_at")
+        .select(
+          "id, channel, type, status, meta_phone_number_id, meta_access_token, bot_id, config, created_at, connected_at"
+        )
         .eq("workspace_id", req.workspaceId)
         .order("created_at", { ascending: false });
 
@@ -726,9 +728,11 @@ router.get(
         throw new Error(`Failed to fetch integrations: ${error.message}`);
       }
 
+      const safeIntegrations = (integrations || []).map(sanitizeIntegrationForClient);
+
       return res.status(200).json({
-        integrations: integrations || [],
-        total: (integrations || []).length,
+        integrations: safeIntegrations,
+        total: safeIntegrations.length,
       });
     } catch (err) {
       next(err);
@@ -739,6 +743,73 @@ router.get(
 // =============================================================================
 // Helpers
 // =============================================================================
+
+const SECRET_CONFIG_KEYS = new Set([
+  "webhook_url",
+  "instagram_access_token",
+  "access_token",
+  "token",
+  "authorization",
+]);
+
+function redactSecretValue(value) {
+  if (typeof value !== "string") {
+    return "[REDACTED]";
+  }
+
+  if (value.length <= 8) {
+    return "[REDACTED]";
+  }
+
+  return `${value.slice(0, 4)}...${value.slice(-2)}`;
+}
+
+function redactIntegrationConfig(config) {
+  if (!config || typeof config !== "object" || Array.isArray(config)) {
+    return config ?? {};
+  }
+
+  const redacted = {};
+
+  for (const [key, value] of Object.entries(config)) {
+    if (SECRET_CONFIG_KEYS.has(key)) {
+      redacted[key] = redactSecretValue(value);
+      continue;
+    }
+
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      redacted[key] = redactIntegrationConfig(value);
+      continue;
+    }
+
+    redacted[key] = value;
+  }
+
+  return redacted;
+}
+
+function sanitizeIntegrationForClient(integration) {
+  const rawConfig = integration?.config && typeof integration.config === "object"
+    ? integration.config
+    : {};
+
+  return {
+    id: integration.id,
+    channel: integration.channel,
+    type: integration.type,
+    status: integration.status,
+    meta_phone_number_id: integration.meta_phone_number_id,
+    bot_id: integration.bot_id,
+    config: redactIntegrationConfig(rawConfig),
+    created_at: integration.created_at,
+    connected_at: integration.connected_at,
+    credentials: {
+      has_meta_access_token: Boolean(integration.meta_access_token),
+      has_instagram_access_token: Boolean(rawConfig.instagram_access_token),
+      has_webhook_url: Boolean(rawConfig.webhook_url),
+    },
+  };
+}
 
 function getWorkspacePlanAndLimits(workspacePlan) {
   const planName = normalizePlan(workspacePlan || "scale");

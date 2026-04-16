@@ -168,4 +168,499 @@ describe("evaluateAndCollectActions", () => {
       },
     ]);
   });
+
+  it("evaluates workflow DAG and returns action nodes on matched branches", async () => {
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      rulesChain({
+        data: [
+          {
+            id: "rule-dag",
+            condition: {
+              logic: "and",
+              conditions: [{ field: "score", operator: "gte", value: 100 }],
+            },
+            action_type: "slack",
+            action_config: {
+              workflow_graph: {
+                version: 1,
+                nodes: [
+                  {
+                    id: "trigger-1",
+                    data: { nodeRole: "trigger", triggerType: "onNewMessage" },
+                  },
+                  {
+                    id: "cond-1",
+                    data: {
+                      nodeRole: "condition",
+                      condition: { field: "lead_score", operator: "gte", value: 70 },
+                    },
+                  },
+                  {
+                    id: "action-slack",
+                    data: {
+                      nodeRole: "action",
+                      actionType: "slack",
+                      actionConfig: { webhook_url: "https://hooks.slack.com/services/x" },
+                    },
+                  },
+                  {
+                    id: "action-email",
+                    data: {
+                      nodeRole: "action",
+                      actionType: "email",
+                      actionConfig: { to: "ops@velora.ai" },
+                    },
+                  },
+                ],
+                edges: [
+                  { source: "trigger-1", target: "cond-1" },
+                  { source: "cond-1", target: "action-slack" },
+                  { source: "cond-1", target: "action-email" },
+                ],
+              },
+            },
+          },
+        ],
+        error: null,
+      })
+    );
+
+    const result = await evaluateAndCollectActions({
+      workspaceId: "ws-1",
+      botId: "bot-1",
+      triggerType: "onNewMessage",
+      context: { lead_score: 84 },
+    });
+
+    expect(result).toEqual([
+      {
+        ruleId: "rule-dag",
+        actionType: "slack",
+        actionConfig: { webhook_url: "https://hooks.slack.com/services/x" },
+        graphNodeId: "action-slack",
+      },
+      {
+        ruleId: "rule-dag",
+        actionType: "email",
+        actionConfig: { to: "ops@velora.ai" },
+        graphNodeId: "action-email",
+      },
+    ]);
+  });
+
+  it("returns no DAG actions when graph condition branch does not match", async () => {
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      rulesChain({
+        data: [
+          {
+            id: "rule-dag-no-match",
+            condition: {
+              logic: "and",
+              conditions: [{ field: "score", operator: "gte", value: 10 }],
+            },
+            action_type: "slack",
+            action_config: {
+              workflow_graph: {
+                version: 1,
+                nodes: [
+                  {
+                    id: "trigger-1",
+                    data: { nodeRole: "trigger", triggerType: "onNewMessage" },
+                  },
+                  {
+                    id: "cond-1",
+                    data: {
+                      nodeRole: "condition",
+                      condition: { field: "lead_score", operator: "gte", value: 90 },
+                    },
+                  },
+                  {
+                    id: "action-1",
+                    data: {
+                      nodeRole: "action",
+                      actionType: "slack",
+                      actionConfig: { webhook_url: "https://hooks.slack.com/services/x" },
+                    },
+                  },
+                ],
+                edges: [
+                  { source: "trigger-1", target: "cond-1" },
+                  { source: "cond-1", target: "action-1" },
+                ],
+              },
+            },
+          },
+        ],
+        error: null,
+      })
+    );
+
+    const result = await evaluateAndCollectActions({
+      workspaceId: "ws-1",
+      botId: "bot-1",
+      triggerType: "onNewMessage",
+      context: { lead_score: 40 },
+    });
+
+    expect(result).toEqual([]);
+  });
+
+  it("returns empty when workflow graph has no trigger for current triggerType", async () => {
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      rulesChain({
+        data: [
+          {
+            id: "rule-no-trigger-match",
+            condition: {
+              logic: "and",
+              conditions: [{ field: "lead_score", operator: "gte", value: 0 }],
+            },
+            action_type: "slack",
+            action_config: {
+              workflow_graph: {
+                version: 1,
+                nodes: [
+                  null,
+                  {
+                    id: "trigger-1",
+                    data: { nodeRole: "trigger", triggerType: "onSalesStageUpdated" },
+                  },
+                  {
+                    id: "action-1",
+                    data: {
+                      nodeRole: "action",
+                      actionType: "slack",
+                      actionConfig: { webhook_url: "https://hooks.slack.com/services/x" },
+                    },
+                  },
+                ],
+                edges: [{ source: "trigger-1", target: "action-1" }],
+              },
+            },
+          },
+        ],
+        error: null,
+      })
+    );
+
+    const result = await evaluateAndCollectActions({
+      workspaceId: "ws-1",
+      botId: "bot-1",
+      triggerType: "onNewMessage",
+      context: { lead_score: 55 },
+    });
+
+    expect(result).toEqual([]);
+  });
+
+  it("falls back to flat rule evaluation when workflow_graph is malformed", async () => {
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      rulesChain({
+        data: [
+          {
+            id: "rule-flat-fallback",
+            condition: {
+              logic: "and",
+              conditions: [{ field: "intent", operator: "eq", value: "ready_to_buy" }],
+            },
+            action_type: "email",
+            action_config: {
+              workflow_graph: {
+                nodes: { bad: true },
+                edges: [],
+              },
+            },
+          },
+        ],
+        error: null,
+      })
+    );
+
+    const result = await evaluateAndCollectActions({
+      workspaceId: "ws-1",
+      botId: "bot-1",
+      triggerType: "onNewMessage",
+      context: { intent: "ready_to_buy" },
+    });
+
+    expect(result).toEqual([
+      {
+        ruleId: "rule-flat-fallback",
+        actionType: "email",
+        actionConfig: {
+          workflow_graph: {
+            nodes: { bad: true },
+            edges: [],
+          },
+        },
+      },
+    ]);
+  });
+
+  it("handles cyclic graph traversal and uses fallback action type when action node omits actionType", async () => {
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      rulesChain({
+        data: [
+          {
+            id: "rule-dag-cycle",
+            condition: {
+              logic: "and",
+              conditions: [{ field: "lead_score", operator: "gte", value: 0 }],
+            },
+            action_type: "slack",
+            action_config: {
+              workflow_graph: {
+                version: 1,
+                nodes: [
+                  {
+                    id: "trigger-1",
+                    data: { nodeRole: "trigger", triggerType: "onNewMessage" },
+                  },
+                  {
+                    id: "cond-1",
+                    data: {
+                      nodeRole: "condition",
+                      condition: { field: "lead_score", operator: "gte", value: 1 },
+                    },
+                  },
+                  {
+                    id: "trigger-2",
+                    data: { nodeRole: "trigger", triggerType: "onNewMessage" },
+                  },
+                  {
+                    id: "passthrough-1",
+                    data: { nodeRole: "custom" },
+                  },
+                  {
+                    id: "action-1",
+                    data: { nodeRole: "action", actionConfig: { channel: "alerts" } },
+                  },
+                ],
+                edges: [
+                  { source: "trigger-1", target: "cond-1" },
+                  { source: "trigger-1", target: "cond-1" },
+                  { source: "cond-1", target: "trigger-2" },
+                  { source: "cond-1", target: "passthrough-1" },
+                  { source: "passthrough-1", target: "action-1" },
+                  { source: "trigger-2", target: "cond-1" },
+                ],
+              },
+            },
+          },
+        ],
+        error: null,
+      })
+    );
+
+    const result = await evaluateAndCollectActions({
+      workspaceId: "ws-1",
+      botId: "bot-1",
+      triggerType: "onNewMessage",
+      context: { lead_score: 10 },
+    });
+
+    expect(result).toEqual([
+      {
+        ruleId: "rule-dag-cycle",
+        actionType: "slack",
+        actionConfig: { channel: "alerts" },
+        graphNodeId: "action-1",
+      },
+    ]);
+  });
+
+  it("skips malformed condition nodes in graph branches", async () => {
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      rulesChain({
+        data: [
+          {
+            id: "rule-dag-bad-condition",
+            condition: {
+              logic: "and",
+              conditions: [{ field: "lead_score", operator: "gte", value: 0 }],
+            },
+            action_type: "webhook",
+            action_config: {
+              workflow_graph: {
+                version: 1,
+                nodes: [
+                  {
+                    id: "trigger-1",
+                    data: { nodeRole: "trigger", triggerType: "onNewMessage" },
+                  },
+                  {
+                    id: "cond-1",
+                    data: {
+                      nodeRole: "condition",
+                      condition: { field: "lead_score" },
+                    },
+                  },
+                  {
+                    id: "action-1",
+                    data: {
+                      nodeRole: "action",
+                      actionType: "webhook",
+                      actionConfig: { url: "https://example.com" },
+                    },
+                  },
+                ],
+                edges: [
+                  { source: "trigger-1", target: "cond-1" },
+                  { source: "cond-1", target: "action-1" },
+                ],
+              },
+            },
+          },
+        ],
+        error: null,
+      })
+    );
+
+    const result = await evaluateAndCollectActions({
+      workspaceId: "ws-1",
+      botId: "bot-1",
+      triggerType: "onNewMessage",
+      context: { lead_score: 99 },
+    });
+
+    expect(result).toEqual([]);
+  });
+
+  it("skips graph branches where condition node has no condition payload", async () => {
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      rulesChain({
+        data: [
+          {
+            id: "rule-dag-empty-condition",
+            condition: {
+              logic: "and",
+              conditions: [{ field: "lead_score", operator: "gte", value: 0 }],
+            },
+            action_type: "slack",
+            action_config: {
+              workflow_graph: {
+                version: 1,
+                nodes: [
+                  {
+                    id: "trigger-1",
+                    data: { nodeRole: "trigger", triggerType: "onNewMessage" },
+                  },
+                  {
+                    id: "cond-1",
+                    data: {
+                      nodeRole: "condition",
+                    },
+                  },
+                  {
+                    id: "action-1",
+                    data: {
+                      nodeRole: "action",
+                      actionType: "slack",
+                      actionConfig: { webhook_url: "https://hooks.slack.com/services/x" },
+                    },
+                  },
+                ],
+                edges: [
+                  { source: "trigger-1", target: "cond-1" },
+                  { source: "cond-1", target: "action-1" },
+                ],
+              },
+            },
+          },
+        ],
+        error: null,
+      })
+    );
+
+    const result = await evaluateAndCollectActions({
+      workspaceId: "ws-1",
+      botId: "bot-1",
+      triggerType: "onNewMessage",
+      context: { lead_score: 77 },
+    });
+
+    expect(result).toEqual([]);
+  });
+
+  it("returns empty when rules query returns null data", async () => {
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      rulesChain({
+        data: null,
+        error: null,
+      })
+    );
+
+    const result = await evaluateAndCollectActions({
+      workspaceId: "ws-1",
+      botId: "bot-1",
+      triggerType: "onNewMessage",
+      context: { lead_score: 20 },
+    });
+
+    expect(result).toEqual([]);
+  });
+
+  it("falls back to empty action config objects when rule configs are missing", async () => {
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      rulesChain({
+        data: [
+          {
+            id: "rule-dag-no-action-config",
+            condition: {
+              logic: "and",
+              conditions: [{ field: "lead_score", operator: "gte", value: 0 }],
+            },
+            action_type: "slack",
+            action_config: {
+              workflow_graph: {
+                version: 1,
+                nodes: [
+                  {
+                    id: "trigger-1",
+                    data: { nodeRole: "trigger", triggerType: "onNewMessage" },
+                  },
+                  {
+                    id: "action-1",
+                    data: { nodeRole: "action", actionType: "slack" },
+                  },
+                ],
+                edges: [{ source: "trigger-1", target: "action-1" }],
+              },
+            },
+          },
+          {
+            id: "rule-flat-null-config",
+            condition: {
+              logic: "and",
+              conditions: [{ field: "intent", operator: "eq", value: "ready_to_buy" }],
+            },
+            action_type: "email",
+            action_config: null,
+          },
+        ],
+        error: null,
+      })
+    );
+
+    const result = await evaluateAndCollectActions({
+      workspaceId: "ws-1",
+      botId: "bot-1",
+      triggerType: "onNewMessage",
+      context: { lead_score: 55, intent: "ready_to_buy" },
+    });
+
+    expect(result).toEqual([
+      {
+        ruleId: "rule-dag-no-action-config",
+        actionType: "slack",
+        actionConfig: {},
+        graphNodeId: "action-1",
+      },
+      {
+        ruleId: "rule-flat-null-config",
+        actionType: "email",
+        actionConfig: {},
+      },
+    ]);
+  });
 });

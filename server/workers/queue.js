@@ -33,8 +33,32 @@ connection.on("error", (err) => {
   logger.error({ error: err.message }, "[BullMQ] Redis connection error (Queue)");
 });
 
-export const knowledgeQueue = new Queue("knowledge-queue", { connection });
-export const actionQueue = new Queue("automation-actions-queue", { connection });
+export const knowledgeQueue = new Queue("knowledge-queue", {
+  connection,
+  defaultJobOptions: {
+    attempts: 5,
+    backoff: {
+      type: 'exponential',
+      delay: 2000, // 2s, 4s, 8s, 16s, 32s
+    },
+    removeOnComplete: 100,
+    removeOnFail: 200,
+  }
+});
+
+export const actionQueue = new Queue("automation-actions-queue", {
+  connection,
+  defaultJobOptions: {
+    attempts: 5,
+    backoff: {
+      type: 'exponential',
+      delay: 2000, // Handle OpenRouter 429s gracefully
+    },
+    removeOnComplete: 100,
+    removeOnFail: 200,
+  }
+});
+
 export const usageResetQueue = new Queue("usage-reset", { connection });
 export const monthlyReportQueue = new Queue("monthly-reports", { connection });
 

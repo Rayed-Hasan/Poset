@@ -574,6 +574,21 @@ export function useTestSlack() {
   });
 }
 
+export function useVerifyWidgetInstallation() {
+  return useMutation({
+    mutationFn: async ({ url, bot_key }) => {
+      const res = await api.post("/api/widget/verify-installation", {
+        url,
+        ...(bot_key ? { bot_key } : {}),
+      });
+      return res.data;
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Widget installation check failed.");
+    },
+  });
+}
+
 // =============================================================================
 // Automation Rules
 // =============================================================================
@@ -583,7 +598,14 @@ export function useAutomationRules(params = {}) {
     queryKey: ["automation-rules", params],
     queryFn: async () => {
       const res = await api.get("/api/automation/rules", { params });
-      return res.data || { data: [], total: 0 };
+      const payload = res.data || { data: [], total: 0 };
+      return {
+        ...payload,
+        data: (payload.data || []).map((rule) => ({
+          ...rule,
+          trigger: rule.trigger ?? rule.trigger_type,
+        })),
+      };
     },
     staleTime: 15_000,
     retry: 1,
@@ -661,7 +683,7 @@ export function useToggleRule() {
 
   return useMutation({
     mutationFn: async (ruleId) => {
-      const res = await api.post(`/api/automation/rules/${ruleId}/toggle`);
+      const res = await api.patch(`/api/automation/rules/${ruleId}/toggle`);
       return res.data?.data;
     },
     onSuccess: (data) => {
@@ -679,7 +701,15 @@ export function useAutomationLogs(params = {}) {
     queryKey: ["automation-logs", params],
     queryFn: async () => {
       const res = await api.get("/api/automation/logs", { params });
-      return res.data || { data: [], total: 0 };
+      const payload = res.data || { data: [], total: 0 };
+      return {
+        ...payload,
+        data: (payload.data || []).map((log) => ({
+          ...log,
+          trigger: log.trigger ?? log.trigger_type,
+          rule_name: log.rule_name ?? log.rules?.name,
+        })),
+      };
     },
     staleTime: 15_000,
     retry: 1,
@@ -691,7 +721,13 @@ export function useAutomationStats() {
     queryKey: ["automation-stats"],
     queryFn: async () => {
       const res = await api.get("/api/automation/stats");
-      return res.data?.data || {};
+      const stats = res.data?.data || {};
+      return {
+        ...stats,
+        active_rules: stats?.active_rules ?? stats?.rules?.active ?? 0,
+        total_runs: stats?.total_runs ?? stats?.executions?.total ?? 0,
+        success_rate: stats?.success_rate ?? stats?.executions?.success_rate ?? 0,
+      };
     },
     staleTime: 30_000,
     retry: 1,

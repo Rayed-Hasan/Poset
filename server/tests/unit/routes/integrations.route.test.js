@@ -446,7 +446,22 @@ describe("integrations route handlers", () => {
 
     vi.mocked(supabase.from).mockReturnValueOnce(
       queryChain({
-        data: [{ id: "int-1", channel: "whatsapp", status: "connected" }],
+        data: [
+          {
+            id: "int-1",
+            channel: "whatsapp",
+            status: "connected",
+            meta_phone_number_id: "phone-1",
+            meta_access_token: "wa_secret_token",
+            bot_id: "bot-1",
+            config: {
+              webhook_url: "https://hooks.slack.com/services/T/B/SECRET",
+              instagram_access_token: "IG_SECRET_TOKEN",
+            },
+            created_at: "2026-01-01T00:00:00.000Z",
+            connected_at: "2026-01-01T00:00:00.000Z",
+          },
+        ],
         error: null,
       })
     );
@@ -459,9 +474,64 @@ describe("integrations route handlers", () => {
 
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({
-      integrations: [{ id: "int-1", channel: "whatsapp", status: "connected" }],
+      integrations: [
+        {
+          id: "int-1",
+          channel: "whatsapp",
+          type: undefined,
+          status: "connected",
+          meta_phone_number_id: "phone-1",
+          bot_id: "bot-1",
+          config: {
+            webhook_url: "http...ET",
+            instagram_access_token: "IG_S...EN",
+          },
+          created_at: "2026-01-01T00:00:00.000Z",
+          connected_at: "2026-01-01T00:00:00.000Z",
+          credentials: {
+            has_meta_access_token: true,
+            has_instagram_access_token: true,
+            has_webhook_url: true,
+          },
+        },
+      ],
       total: 1,
     });
+  });
+
+  it("GET / never leaks raw webhook or access tokens", async () => {
+    const handler = getRouteHandler(router, "get", "/");
+
+    vi.mocked(supabase.from).mockReturnValueOnce(
+      queryChain({
+        data: [
+          {
+            id: "int-2",
+            channel: "instagram",
+            status: "connected",
+            meta_access_token: "META_SECRET_TOKEN",
+            config: {
+              instagram_access_token: "IG_SUPER_SECRET",
+              nested: {
+                token: "nested_secret",
+              },
+            },
+          },
+        ],
+        error: null,
+      })
+    );
+
+    const req = createMockRequest({ workspaceId: "ws-1" });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    const payload = res.json.mock.calls[0]?.[0];
+    expect(payload.integrations[0].config.instagram_access_token).not.toBe("IG_SUPER_SECRET");
+    expect(payload.integrations[0].config.nested.token).toMatch(/\.\.\./);
+    expect(payload.integrations[0].credentials.has_meta_access_token).toBe(true);
   });
 
   it("GET / forwards list errors", async () => {

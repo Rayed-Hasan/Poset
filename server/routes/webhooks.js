@@ -12,6 +12,7 @@ import crypto from "crypto";
 import { supabase } from "../supabaseClient.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { checkConversationLimit } from "../middleware/usageGuard.js";
+import { webhookLimiter } from "../middleware/rateLimit.js";
 import { logger } from "../lib/logger.js";
 
 // WhatsApp services
@@ -100,7 +101,7 @@ router.get("/instagram", (req, res) => {
 // Every incoming WhatsApp message triggers this endpoint.
 // Critical: Must verify the X-Hub-Signature-256 header to ensure it's from Meta.
 
-router.post("/whatsapp", async (req, res, next) => {
+router.post("/whatsapp", webhookLimiter, async (req, res, next) => {
   try {
     // 1. Verify webhook signature (security boundary)
     // Note: app.js captures raw body in req.rawBody via verify hook
@@ -320,7 +321,7 @@ router.post("/whatsapp", async (req, res, next) => {
 // POST /api/webhooks/instagram — Handle incoming Instagram messages
 // =============================================================================
 
-router.post("/instagram", async (req, res, next) => {
+router.post("/instagram", webhookLimiter, async (req, res, next) => {
   try {
     // 1. Verify webhook signature
     verifyWebhookSignature(

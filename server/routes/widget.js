@@ -6,7 +6,7 @@
 import { Router } from "express";
 import cors from "cors";
 import { supabaseAdmin } from "../supabaseClient.js";
-import { verifyBotApiKey } from "../middleware/auth.js";
+import { verifyBotApiKey, verifyJWT, requireWorkspace, requireRole } from "../middleware/auth.js";
 import { checkConversationLimit } from "../middleware/usageGuard.js";
 import { messageLimiter } from "../middleware/rateLimit.js";
 import { WidgetMessageSchema } from "../schemas/index.js";
@@ -16,8 +16,53 @@ import { logger, getRequestId } from "../lib/logger.js";
 import { runAIPipeline } from "./message.js"; // Reuse core AI pipeline
 import { PLAN_LIMITS } from "./billing.js";
 import { normalizePlan } from "../middleware/planGuard.js";
+import { isIP } from "node:net";
+import { z } from "zod";
 
 const router = Router();
+
+const VerifyInstallationSchema = z.object({
+  url: z.string().url().max(2048),
+  bot_key: z.string().min(8).max(128).optional(),
+});
+
+function isPrivateOrLocalHost(hostname) {
+  const normalized = hostname.toLowerCase();
+
+  if (
+    normalized === "localhost"
+    || normalized === "127.0.0.1"
+    || normalized === "0.0.0.0"
+    || normalized === "::1"
+    || normalized.endsWith(".local")
+  ) {
+    return true;
+  }
+
+  const ipVersion = isIP(normalized);
+
+  if (ipVersion === 4) {
+    const [a, b] = normalized.split(".").map((part) => Number(part));
+
+    if (
+      a === 10
+      || a === 127
+      || (a === 172 && b >= 16 && b <= 31)
+      || (a === 192 && b === 168)
+      || (a === 169 && b === 254)
+    ) {
+      return true;
+    }
+  }
+
+  if (ipVersion === 6) {
+    if (normalized.startsWith("fc") || normalized.startsWith("fd") || normalized.startsWith("fe80")) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 async function requireApiAccess(req, _res, next) {
   try {
@@ -58,6 +103,93 @@ async function requireApiAccess(req, _res, next) {
 
 // Apply open CORS strictly to the widget routes
 router.use(cors({ origin: "*" }));
+
+// =============================================================================
+// POST /api/widget/verify-installation — Verify customer-domain script install
+// =============================================================================
+router.post(
+  "/verify-installation",
+  verifyJWT,
+  requireWorkspace,
+  requireRole("admin", "member"),
+  validateBody(VerifyInstallationSchema),
+  async (req, res, next) => {
+    try {
+      const { url, bot_key } = req.body;
+      const targetUrl = new URL(url);
+
+      if (!["http:", "https:"].includes(targetUrl.protocol)) {
+        throw new AppError("Only http/https URLs are supported.", 400, "INVALID_URL_PROTOCOL");
+      }
+
+      if (isPrivateOrLocalHost(targetUrl.hostname)) {
+        throw new AppError("Cannot verify private or local addresses.", 400, "INVALID_TARGET_HOST");
+      }
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 7000);
+
+      let response;
+      try {
+        response = await fetch(targetUrl.toString(), {
+          method: "GET",
+          redirect: "follow",
+          signal: controller.signal,
+          headers: {
+            "User-Agent": "VeloraWidgetVerifier/1.0 (+https://velora.ai)",
+            Accept: "text/html,application/xhtml+xml",
+          },
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      if (!response.ok) {
+        throw new AppError(
+          `Target URL returned ${response.status}.`,
+          400,
+          "TARGET_UNREACHABLE"
+        );
+      }
+
+      const html = (await response.text()).slice(0, 400_000);
+
+      const hasModernWidgetScript = /widget\/velora-widget\.min\.js/i.test(html);
+      const hasLegacyWidgetScript = /\/widget\.js/i.test(html);
+      const hasAnyWidgetScript = hasModernWidgetScript || hasLegacyWidgetScript;
+
+      const hasDataBotKey = /data-bot-key\s*=\s*["'][^"']+["']/i.test(html);
+      const hasExactBotKey = bot_key
+        ? html.includes(`data-bot-key="${bot_key}"`) || html.includes(`data-bot-key='${bot_key}'`)
+        : null;
+
+      const installed = Boolean(
+        hasAnyWidgetScript && (hasExactBotKey === null ? hasDataBotKey : hasExactBotKey)
+      );
+
+      return res.status(200).json({
+        installed,
+        checks: {
+          has_widget_script: hasAnyWidgetScript,
+          has_modern_script: hasModernWidgetScript,
+          has_legacy_script: hasLegacyWidgetScript,
+          has_data_bot_key: hasDataBotKey,
+          has_exact_bot_key: hasExactBotKey,
+        },
+        inspected_url: response.url,
+        message: installed
+          ? "Widget installation detected on target page."
+          : "Widget script was not detected with the expected bot key.",
+      });
+    } catch (err) {
+      if (err.name === "AbortError") {
+        return next(new AppError("Verification timed out while fetching target URL.", 408, "VERIFY_TIMEOUT"));
+      }
+
+      next(err);
+    }
+  }
+);
 
 // =============================================================================
 // GET /api/widget/config — Fetch Bot Details for UI

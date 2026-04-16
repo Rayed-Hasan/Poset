@@ -23,6 +23,12 @@ const requireAutomationPlan = requirePlanAtLeast("growth", {
   featureName: "Automation",
 });
 
+const TRIGGER_TYPES = ["onLeadScoreIncreased", "onSalesStageUpdated", "onNewMessage"];
+const ACTION_TYPES = ["slack", "email", "webhook"];
+
+const TriggerTypeSchema = z.enum(TRIGGER_TYPES);
+const ActionTypeSchema = z.enum(ACTION_TYPES);
+
 function ensureWebhookActionAccess(req, actionType) {
   if (actionType !== "webhook") {
     return;
@@ -57,28 +63,82 @@ const RuleConditionSchema = z.object({
 
 const ActionConfigSchema = z.record(z.unknown()).default({});
 
+const WorkflowNodeSchema = z
+  .object({
+    id: z.string().min(1).max(200),
+    data: z
+      .object({
+        nodeRole: z.enum(["trigger", "condition", "action"]),
+        triggerType: TriggerTypeSchema.optional(),
+        condition: ConditionItemSchema.optional(),
+        actionType: ActionTypeSchema.optional(),
+        actionConfig: z.record(z.unknown()).optional(),
+      })
+      .passthrough(),
+  })
+  .passthrough();
+
+const WorkflowEdgeSchema = z
+  .object({
+    source: z.string().min(1).max(200),
+    target: z.string().min(1).max(200),
+  })
+  .passthrough();
+
+const WorkflowGraphSchema = z
+  .object({
+    version: z.number().int().min(1).default(1),
+    nodes: z.array(WorkflowNodeSchema).min(1).max(250),
+    edges: z.array(WorkflowEdgeSchema).max(500).default([]),
+  })
+  .superRefine((graph, ctx) => {
+    const triggerNodes = graph.nodes.filter((node) => node?.data?.nodeRole === "trigger");
+
+    if (triggerNodes.length !== 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Workflow graph must include exactly one trigger node.",
+        path: ["nodes"],
+      });
+    }
+
+    const nodeIds = new Set(graph.nodes.map((node) => node.id));
+    for (const edge of graph.edges) {
+      if (!nodeIds.has(edge.source) || !nodeIds.has(edge.target)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Workflow edge source/target must reference existing nodes.",
+          path: ["edges"],
+        });
+        break;
+      }
+    }
+  });
+
 const CreateRuleSchema = z.object({
   bot_id: z.string().uuid("Invalid bot_id format"),
   name: z.string().min(1, "Rule name is required").max(255).trim(),
-  trigger_type: z.enum(["onLeadScoreIncreased", "onSalesStageUpdated", "onNewMessage"]),
+  trigger_type: TriggerTypeSchema,
   condition: RuleConditionSchema,
-  action_type: z.enum(["slack", "email", "webhook"]),
+  action_type: ActionTypeSchema,
   action_config: ActionConfigSchema,
+  workflow_graph: WorkflowGraphSchema.optional(),
   is_active: z.boolean().default(true),
 });
 
 const UpdateRuleSchema = z.object({
   name: z.string().min(1).max(255).trim().optional(),
-  trigger_type: z.enum(["onLeadScoreIncreased", "onSalesStageUpdated", "onNewMessage"]).optional(),
+  trigger_type: TriggerTypeSchema.optional(),
   condition: RuleConditionSchema.optional(),
-  action_type: z.enum(["slack", "email", "webhook"]).optional(),
+  action_type: ActionTypeSchema.optional(),
   action_config: ActionConfigSchema.optional(),
+  workflow_graph: WorkflowGraphSchema.optional(),
   is_active: z.boolean().optional(),
 });
 
 const RuleListQuery = z.object({
-  trigger_type: z.enum(["onLeadScoreIncreased", "onSalesStageUpdated", "onNewMessage"]).optional(),
-  action_type: z.enum(["slack", "email", "webhook"]).optional(),
+  trigger_type: TriggerTypeSchema.optional(),
+  action_type: ActionTypeSchema.optional(),
   is_active: z.enum(["true", "false"]).optional(),
   bot_id: z.string().uuid().optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -87,13 +147,41 @@ const RuleListQuery = z.object({
 
 const LogListQuery = z.object({
   rule_id: z.string().uuid().optional(),
-  action_type: z.enum(["slack", "email", "webhook"]).optional(),
+  action_type: ActionTypeSchema.optional(),
   status: z.enum(["success", "failed"]).optional(),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
+
+function deriveAutomationShapeFromGraph(workflowGraph) {
+  if (!workflowGraph) {
+    return { triggerType: null, actionType: null };
+  }
+
+  const triggerNode = workflowGraph.nodes.find((node) => node?.data?.nodeRole === "trigger");
+  const firstActionNode = workflowGraph.nodes.find((node) => node?.data?.nodeRole === "action");
+
+  const triggerType = triggerNode?.data?.triggerType;
+  const actionType = firstActionNode?.data?.actionType;
+
+  return {
+    triggerType: TriggerTypeSchema.safeParse(triggerType).success ? triggerType : null,
+    actionType: ActionTypeSchema.safeParse(actionType).success ? actionType : null,
+  };
+}
+
+function mergeActionConfig(actionConfig, workflowGraph) {
+  if (!workflowGraph) {
+    return actionConfig;
+  }
+
+  return {
+    ...(actionConfig || {}),
+    workflow_graph: workflowGraph,
+  };
+}
 
 // =============================================================================
 // GET /api/automation/rules — List automation rules
@@ -131,8 +219,13 @@ router.get(
         throw new AppError("Failed to retrieve rules.", 500);
       }
 
+      const normalizedRules = (data ?? []).map((rule) => ({
+        ...rule,
+        trigger: rule.trigger_type,
+      }));
+
       return res.status(200).json({
-        data: data ?? [],
+        data: normalizedRules,
         total: count ?? 0,
         page,
         limit,
@@ -155,7 +248,16 @@ router.post(
   validateBody(CreateRuleSchema),
   async (req, res, next) => {
     try {
-      const { bot_id, name, trigger_type, condition, action_type, action_config, is_active } = req.body;
+      const {
+        bot_id,
+        name,
+        trigger_type,
+        condition,
+        action_type,
+        action_config,
+        workflow_graph,
+        is_active,
+      } = req.body;
 
       // Verify bot exists in this workspace
       const { data: bot, error: botError } = await supabaseAdmin
@@ -169,7 +271,27 @@ router.post(
         throw new AppError("Bot not found in this workspace.", 404, "BOT_NOT_FOUND");
       }
 
-      ensureWebhookActionAccess(req, action_type);
+      const derived = deriveAutomationShapeFromGraph(workflow_graph);
+      const resolvedTriggerType = derived.triggerType || trigger_type;
+      const resolvedActionType = derived.actionType || action_type;
+
+      if (derived.triggerType && derived.triggerType !== trigger_type) {
+        throw new AppError(
+          "workflow_graph trigger does not match trigger_type payload.",
+          400,
+          "WORKFLOW_GRAPH_INVALID"
+        );
+      }
+
+      if (derived.actionType && derived.actionType !== action_type) {
+        throw new AppError(
+          "workflow_graph action does not match action_type payload.",
+          400,
+          "WORKFLOW_GRAPH_INVALID"
+        );
+      }
+
+      ensureWebhookActionAccess(req, resolvedActionType);
 
       const { data: rule, error } = await supabaseAdmin
         .from("rules")
@@ -177,10 +299,10 @@ router.post(
           workspace_id: req.workspaceId,
           bot_id,
           name,
-          trigger_type,
+          trigger_type: resolvedTriggerType,
           condition,
-          action_type,
-          action_config,
+          action_type: resolvedActionType,
+          action_config: mergeActionConfig(action_config, workflow_graph),
           is_active,
         })
         .select()
@@ -201,7 +323,7 @@ router.post(
         action: "rule.created",
         resourceType: "rule",
         resourceId: rule.id,
-        metadata: { name, trigger_type, action_type },
+        metadata: { name, trigger_type: resolvedTriggerType, action_type: resolvedActionType },
         ipAddress: req.ip,
       });
 
@@ -295,7 +417,7 @@ router.patch(
     try {
       const { data: existing, error: existingError } = await supabaseAdmin
         .from("rules")
-        .select("id, action_type")
+        .select("id, action_type, trigger_type, action_config")
         .eq("id", req.params.id)
         .eq("workspace_id", req.workspaceId)
         .single();
@@ -304,10 +426,47 @@ router.patch(
         throw new AppError("Rule not found.", 404, "NOT_FOUND");
       }
 
-      const nextActionType = req.body.action_type ?? existing.action_type;
+      const graphSource = req.body.workflow_graph
+        ? req.body.workflow_graph
+        : existing.action_config?.workflow_graph;
+      const derived = deriveAutomationShapeFromGraph(graphSource);
+
+      if (derived.triggerType && req.body.trigger_type && derived.triggerType !== req.body.trigger_type) {
+        throw new AppError(
+          "workflow_graph trigger does not match trigger_type payload.",
+          400,
+          "WORKFLOW_GRAPH_INVALID"
+        );
+      }
+
+      if (derived.actionType && req.body.action_type && derived.actionType !== req.body.action_type) {
+        throw new AppError(
+          "workflow_graph action does not match action_type payload.",
+          400,
+          "WORKFLOW_GRAPH_INVALID"
+        );
+      }
+
+      const nextActionType =
+        derived.actionType || req.body.action_type || existing.action_type;
       ensureWebhookActionAccess(req, nextActionType);
 
-      const updates = { ...req.body, updated_at: new Date().toISOString() };
+      const nextTriggerType =
+        derived.triggerType || req.body.trigger_type || existing.trigger_type;
+
+      const nextActionConfig = req.body.workflow_graph
+        ? mergeActionConfig(req.body.action_config ?? existing.action_config, req.body.workflow_graph)
+        : req.body.action_config;
+
+      const updates = {
+        ...req.body,
+        trigger_type: nextTriggerType,
+        action_type: nextActionType,
+        ...(nextActionConfig ? { action_config: nextActionConfig } : {}),
+        updated_at: new Date().toISOString(),
+      };
+
+      delete updates.workflow_graph;
 
       const { data: rule, error } = await supabaseAdmin
         .from("rules")
@@ -494,8 +653,14 @@ router.get(
         throw new AppError("Failed to retrieve automation logs.", 500);
       }
 
+      const normalizedLogs = (data ?? []).map((log) => ({
+        ...log,
+        trigger: log.trigger_type,
+        rule_name: log.rules?.name ?? null,
+      }));
+
       return res.status(200).json({
-        data: data ?? [],
+        data: normalizedLogs,
         total: count ?? 0,
         page,
         limit,

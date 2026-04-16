@@ -1,15 +1,22 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Workflow, Zap, Bot, Plus, Trash2, Power, PowerOff, 
-  Loader2, X, CheckCircle2, AlertCircle, Clock, 
-  Activity, Hash, ArrowRight
+  Workflow, Zap, Plus, Trash2, Power, PowerOff,
+  CheckCircle2, Clock, Activity, ArrowRight
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { cn } from '../../lib/utils';
 import { 
-  useAutomationRules, useCreateRule, useDeleteRule, 
-  useToggleRule, useAutomationLogs, useAutomationStats 
+  useAutomationRules,
+  useCreateRule,
+  useDeleteRule,
+  useToggleRule,
+  useAutomationLogs,
+  useAutomationStats,
+  useBots,
 } from '../../hooks/useApi';
+
+import AutomationBuilder from './AutomationBuilder';
 
 const TRIGGERS = [
   { value: 'onLeadScoreIncreased', label: 'Lead Score Increased' },
@@ -17,33 +24,128 @@ const TRIGGERS = [
   { value: 'onNewMessage', label: 'New Message Received' },
 ];
 
-const ACTION_TYPES = [
-  { value: 'slack', label: 'Slack Alert' },
-  { value: 'email', label: 'Email Notification' },
-  { value: 'webhook', label: 'Webhook POST' },
-];
+const ACTION_TYPES = new Set(['slack', 'email', 'webhook']);
+const OPERATORS = new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'contains', 'in']);
 
-const OPERATORS = [
-  { value: 'eq', label: '= equals' },
-  { value: 'neq', label: '≠ not equal' },
-  { value: 'gt', label: '> greater than' },
-  { value: 'gte', label: '≥ greater or equal' },
-  { value: 'lt', label: '< less than' },
-  { value: 'lte', label: '≤ less or equal' },
-  { value: 'contains', label: 'contains' },
-];
+const DEFAULT_CONDITIONS_BY_TRIGGER = {
+  onLeadScoreIncreased: { field: 'lead_score', operator: 'gte', value: 70 },
+  onSalesStageUpdated: { field: 'sales_stage', operator: 'eq', value: 'qualified' },
+  onNewMessage: { field: 'message', operator: 'contains', value: '' },
+};
+
+function normalizeCondition(condition, triggerType) {
+  const fallback = DEFAULT_CONDITIONS_BY_TRIGGER[triggerType] || DEFAULT_CONDITIONS_BY_TRIGGER.onNewMessage;
+
+  if (!condition || typeof condition !== 'object') {
+    return fallback;
+  }
+
+  const field = typeof condition.field === 'string' && condition.field.trim() ? condition.field : fallback.field;
+  const operator = OPERATORS.has(condition.operator) ? condition.operator : fallback.operator;
+
+  let value = condition.value;
+  if (value === undefined || value === null || value === '') {
+    value = fallback.value;
+  } else if (typeof value === 'string') {
+    const maybeNumber = Number(value);
+    value = Number.isNaN(maybeNumber) ? value : maybeNumber;
+  }
+
+  return { field, operator, value };
+}
+
+function buildRuleFromWorkflow(nodes, edges, botId) {
+  const triggerNode = nodes.find((node) => node.data?.nodeRole === 'trigger');
+  const triggerType = TRIGGERS.some((item) => item.value === triggerNode?.data?.triggerType)
+    ? triggerNode.data.triggerType
+    : 'onLeadScoreIncreased';
+
+  const conditionNodes = nodes.filter((node) => node.data?.nodeRole === 'condition');
+  const conditions = conditionNodes.length > 0
+    ? conditionNodes.map((node) => normalizeCondition(node.data?.condition, triggerType))
+    : [DEFAULT_CONDITIONS_BY_TRIGGER[triggerType]];
+
+  const actionNode = nodes.find((node) => node.data?.nodeRole === 'action');
+  const actionType = ACTION_TYPES.has(actionNode?.data?.actionType)
+    ? actionNode.data.actionType
+    : 'slack';
+
+  const actionConfig =
+    actionNode?.data?.actionConfig && typeof actionNode.data.actionConfig === 'object'
+      ? actionNode.data.actionConfig
+      : {};
+
+  const triggerLabel = TRIGGERS.find((item) => item.value === triggerType)?.label || 'New Message Received';
+
+  const workflowGraph = {
+    version: 1,
+    nodes: nodes.map((node) => ({
+      id: node.id,
+      data: {
+        nodeRole: node.data?.nodeRole,
+        ...(node.data?.triggerType ? { triggerType: node.data.triggerType } : {}),
+        ...(node.data?.condition ? { condition: normalizeCondition(node.data.condition, triggerType) } : {}),
+        ...(node.data?.actionType ? { actionType: node.data.actionType } : {}),
+        ...(node.data?.actionConfig && typeof node.data.actionConfig === 'object'
+          ? { actionConfig: node.data.actionConfig }
+          : {}),
+      },
+    })),
+    edges: (edges || []).map((edge) => ({
+      source: edge.source,
+      target: edge.target,
+    })),
+  };
+
+  return {
+    bot_id: botId,
+    name: `Workflow: ${triggerLabel} -> ${actionType.toUpperCase()}`,
+    trigger_type: triggerType,
+    condition: {
+      logic: 'and',
+      conditions,
+    },
+    action_type: actionType,
+    action_config: actionConfig,
+    workflow_graph: workflowGraph,
+    is_active: true,
+  };
+}
 
 export default function Automation() {
   const [activeView, setActiveView] = useState('rules'); // rules | logs
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const { data: bots = [] } = useBots();
   const { data: rulesData, isLoading: rulesLoading } = useAutomationRules();
   const { data: logsData, isLoading: logsLoading } = useAutomationLogs({ limit: 20 });
   const { data: stats } = useAutomationStats();
+  const { mutate: createRule, isPending: isCreatingRule } = useCreateRule();
   const { mutate: deleteRule } = useDeleteRule();
   const { mutate: toggleRule } = useToggleRule();
 
   const rules = rulesData?.data || [];
   const logs = logsData?.data || [];
+
+  const handleSaveWorkflow = (nodes, edges) => {
+    const primaryBotId = bots[0]?.id;
+    if (!primaryBotId) {
+      toast.error('Create a bot first, then publish an automation workflow.');
+      return;
+    }
+
+    const payload = buildRuleFromWorkflow(nodes, edges, primaryBotId);
+
+    createRule(payload, {
+      onSuccess: () => {
+        setShowCreateModal(false);
+      },
+    });
+  };
+
+  const now = Date.now();
+  const runsLast24h = stats?.runs_last_24h
+    ?? stats?.recent_logs?.filter((log) => now - new Date(log.created_at).getTime() <= 24 * 60 * 60 * 1000)?.length
+    ?? 0;
 
   return (
     <div className="animate-fade-in-up pb-12">
@@ -67,10 +169,10 @@ export default function Automation() {
       {/* Stats Bar */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         {[
-          { label: 'Active Rules', value: stats?.active_rules ?? '—', icon: Workflow, color: 'text-accent-green-text' },
-          { label: 'Total Runs', value: stats?.total_runs ?? '—', icon: Activity, color: 'text-accent-purp-text' },
-          { label: 'Success Rate', value: stats?.success_rate != null ? `${stats.success_rate}%` : '—', icon: CheckCircle2, color: 'text-accent-green-text' },
-          { label: 'Last 24h', value: stats?.runs_last_24h ?? '—', icon: Clock, color: 'text-accent-amb-text' },
+          { label: 'Active Rules', value: stats?.active_rules ?? stats?.rules?.active ?? '—', icon: Workflow, color: 'text-accent-green-text' },
+          { label: 'Total Runs', value: stats?.total_runs ?? stats?.executions?.total ?? '—', icon: Activity, color: 'text-accent-purp-text' },
+          { label: 'Success Rate', value: (stats?.success_rate ?? stats?.executions?.success_rate) != null ? `${stats?.success_rate ?? stats?.executions?.success_rate}%` : '—', icon: CheckCircle2, color: 'text-accent-green-text' },
+          { label: 'Last 24h', value: runsLast24h, icon: Clock, color: 'text-accent-amb-text' },
         ].map((s, i) => (
           <div key={i} className="bg-white border-[0.5px] border-border rounded-[14px] p-5 shadow-sm">
             <div className="flex items-center gap-2 mb-2">
@@ -129,7 +231,7 @@ export default function Automation() {
                     <h3 className="text-[14px] font-bold text-text-primary truncate">{rule.name}</h3>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                       <span className="text-[10px] font-bold text-text-muted bg-main px-2 py-0.5 rounded-full uppercase tracking-wider">
-                        {TRIGGERS.find(t => t.value === rule.trigger)?.label || rule.trigger}
+                        {TRIGGERS.find(t => t.value === rule.trigger_type)?.label || rule.trigger_type}
                       </span>
                       <ArrowRight size={10} className="text-text-light" />
                       <span className="text-[10px] font-bold text-accent-purp-text bg-accent-purp-bg/50 px-2 py-0.5 rounded-full uppercase tracking-wider">
@@ -180,8 +282,8 @@ export default function Automation() {
                 log.status === 'success' ? "bg-accent-green-text" : log.status === 'failed' ? "bg-accent-red-text" : "bg-accent-amb-text"
               )} />
               <div className="flex-1 min-w-0">
-                <p className="text-[12px] font-bold text-text-primary truncate">{log.rule_name || 'Rule'}</p>
-                <p className="text-[10px] text-text-muted">{log.action_type} · {log.trigger}</p>
+                <p className="text-[12px] font-bold text-text-primary truncate">{log.rule_name || log.rules?.name || 'Rule'}</p>
+                <p className="text-[10px] text-text-muted">{log.action_type} · {log.trigger_type || log.trigger}</p>
               </div>
               <div className={cn("px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider",
                 log.status === 'success' ? "bg-accent-green-bg text-accent-green-text" : 
@@ -197,111 +299,16 @@ export default function Automation() {
         </div>
       )}
 
-      {/* Create Rule Modal */}
+            {/* Visual Builder Modal */}
       <AnimatePresence>
-        {showCreateModal && <CreateRuleModal onClose={() => setShowCreateModal(false)} />}
+        {showCreateModal && (
+          <AutomationBuilder 
+            onCancel={() => setShowCreateModal(false)}
+            onSave={handleSaveWorkflow}
+            isSaving={isCreatingRule}
+          />
+        )}
       </AnimatePresence>
     </div>
-  );
-}
-
-// =============================================================================
-// CreateRuleModal — Form to create a new automation rule
-// =============================================================================
-function CreateRuleModal({ onClose }) {
-  const { mutate: createRule, isPending } = useCreateRule();
-  const [form, setForm] = useState({
-    name: '',
-    trigger: 'onLeadScoreIncreased',
-    conditions: [{ field: 'score', operator: 'gte', value: '80' }],
-    action_type: 'slack',
-    action_config: {},
-  });
-
-  const updateField = (key, val) => setForm(prev => ({ ...prev, [key]: val }));
-  const updateCondition = (idx, key, val) => {
-    const next = [...form.conditions];
-    next[idx] = { ...next[idx], [key]: val };
-    setForm(prev => ({ ...prev, conditions: next }));
-  };
-
-  const handleSubmit = () => {
-    if (!form.name.trim()) return;
-    
-    // Coerce numeric values
-    const conditions = form.conditions.map(c => ({
-      ...c,
-      value: isNaN(c.value) ? c.value : Number(c.value),
-    }));
-
-    createRule({ ...form, conditions }, {
-      onSuccess: () => onClose(),
-    });
-  };
-
-  return (
-    <motion.div 
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <motion.div 
-        initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-        className="bg-white rounded-[20px] shadow-2xl w-full max-w-[540px] p-8 relative max-h-[90vh] overflow-y-auto"
-        onClick={e => e.stopPropagation()}
-      >
-        <button onClick={onClose} className="absolute top-4 right-4 p-1 text-text-light hover:text-text-primary"><X size={18} /></button>
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-[10px] bg-accent-purp-bg text-accent-purp-text flex items-center justify-center"><Workflow size={20} /></div>
-          <h2 className="text-[18px] font-bold text-text-primary">New Automation Rule</h2>
-        </div>
-
-        <div className="space-y-5">
-          {/* Name */}
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Rule Name</label>
-            <input type="text" value={form.name} onChange={e => updateField('name', e.target.value)} placeholder="e.g. High-Intent Lead Alert" className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all" />
-          </div>
-
-          {/* Trigger */}
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">When This Happens (Trigger)</label>
-            <select value={form.trigger} onChange={e => updateField('trigger', e.target.value)} className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all">
-              {TRIGGERS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-            </select>
-          </div>
-
-          {/* Conditions */}
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">If These Conditions Match</label>
-            {form.conditions.map((c, idx) => (
-              <div key={idx} className="flex gap-2">
-                <input type="text" value={c.field} onChange={e => updateCondition(idx, 'field', e.target.value)} placeholder="field" className="flex-1 bg-main/20 border-[0.5px] border-border rounded-[8px] px-3 py-2 text-[12px] font-bold text-text-primary focus:outline-none focus:border-text-primary" />
-                <select value={c.operator} onChange={e => updateCondition(idx, 'operator', e.target.value)} className="bg-main/20 border-[0.5px] border-border rounded-[8px] px-3 py-2 text-[12px] font-bold text-text-primary focus:outline-none focus:border-text-primary">
-                  {OPERATORS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-                <input type="text" value={c.value} onChange={e => updateCondition(idx, 'value', e.target.value)} placeholder="value" className="w-24 bg-main/20 border-[0.5px] border-border rounded-[8px] px-3 py-2 text-[12px] font-bold text-text-primary focus:outline-none focus:border-text-primary" />
-              </div>
-            ))}
-          </div>
-
-          {/* Action Type */}
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Then Do This (Action)</label>
-            <select value={form.action_type} onChange={e => updateField('action_type', e.target.value)} className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all">
-              {ACTION_TYPES.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
-            </select>
-          </div>
-        </div>
-
-        <motion.button 
-          whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
-          onClick={handleSubmit} disabled={isPending || !form.name.trim()}
-          className="w-full mt-8 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
-        >
-          {isPending ? <><Loader2 size={16} className="animate-spin" /> Creating...</> : <><Zap size={16} /> Create Rule</>}
-        </motion.button>
-      </motion.div>
-    </motion.div>
   );
 }
