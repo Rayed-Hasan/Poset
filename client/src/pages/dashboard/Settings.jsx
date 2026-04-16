@@ -8,7 +8,7 @@ import {
 import { cn } from '../../lib/utils';
 import { 
   useWorkspace, useUpdateWorkspace, useDeleteWorkspace,
-  useWorkspaceMembers, useInviteMember
+  useWorkspaceMembers, useInviteMember, useRemoveMember
 } from '../../hooks/useApi';
 import { useAuthStore } from '../../store/authStore';
 import toast from 'react-hot-toast';
@@ -223,6 +223,7 @@ export default function Settings() {
 function TeamMembersTab() {
   const { data: members = [], isLoading } = useWorkspaceMembers();
   const { mutate: inviteMember, isPending: isInviting } = useInviteMember();
+  const { mutate: removeMember } = useRemoveMember();
   const [showInvite, setShowInvite] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('agent');
@@ -307,7 +308,15 @@ function TeamMembersTab() {
                      )}>
                        {m.role}
                      </span>
-                     <button className="text-text-light hover:text-accent-red-text transition-colors p-2" title="Remove User">
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Remove ${m.users?.full_name || m.users?.email} from this workspace?`)) {
+                            removeMember(m.id);
+                          }
+                        }}
+                        className="text-text-light hover:text-accent-red-text transition-colors p-2"
+                        title="Remove User"
+                      >
                        <Trash2 size={16} />
                      </button>
                    </div>
@@ -328,8 +337,22 @@ function ApiKeysTab({ workspacePlan }) {
   const normalizedPlan = workspacePlan === 'pro' ? 'scale' : (workspacePlan || 'starter');
   const hasApiAccess = normalizedPlan === 'scale';
 
+  const API_KEY_DISPLAY = 'vk_prod_*********************';
+  const API_KEY_REAL = workspace?.api_key || '';
+
   const handleCopy = () => {
-    toast.success("API Key copied to clipboard");
+    const keyToCopy = API_KEY_REAL || API_KEY_DISPLAY;
+    navigator.clipboard.writeText(keyToCopy).then(() => {
+      toast.success('API Key copied to clipboard');
+    }).catch(() => {
+      toast.error('Could not access clipboard.');
+    });
+  };
+
+  const handleRollKey = () => {
+    if (window.confirm('Rolling the API key will immediately invalidate the old key. Continue?')) {
+      toast.loading('Contact support to rotate your production key.');
+    }
   };
 
   if (!hasApiAccess) {
@@ -387,7 +410,7 @@ function ApiKeysTab({ workspacePlan }) {
               </div>
               <div className="flex gap-2">
                 <button onClick={handleCopy} className="p-2 border-[0.5px] border-border rounded-[8px] bg-white text-text-secondary hover:text-text-primary shadow-sm"><Copy size={14} /></button>
-                <button className="px-4 py-2 border-[0.5px] border-border rounded-[8px] bg-white text-[12px] font-bold text-text-primary hover:bg-main shadow-sm">Roll Key</button>
+                <button onClick={handleRollKey} className="px-4 py-2 border-[0.5px] border-border rounded-[8px] bg-white text-[12px] font-bold text-text-primary hover:bg-main shadow-sm">Roll Key</button>
               </div>
            </div>
         </div>

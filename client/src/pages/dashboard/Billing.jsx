@@ -379,7 +379,12 @@ export default function Billing() {
                  <History size={16} />
                  Transactional Ledger
                </h3>
-               <button className="text-[11px] font-bold text-text-muted hover:text-text-primary transition-colors">Download ALL (CSV)</button>
+               <button
+                 onClick={() => toast('No invoices yet. Invoices appear after your first paid billing cycle.', { icon: '📄' })}
+                 className="text-[11px] font-bold text-text-muted hover:text-text-primary transition-colors"
+               >
+                 Download ALL (CSV)
+               </button>
              </div>
              <div className="p-12 flex flex-col items-center justify-center text-center">
                <div className="w-14 h-14 bg-main rounded-2xl flex items-center justify-center mb-4 border-[0.5px] border-border shadow-xs">
@@ -428,7 +433,7 @@ export default function Billing() {
                  ))}
               </ul>
               <div className="pt-4 border-t-[0.5px] border-sb">
-                <a href="#" className="text-[11px] font-bold text-text-muted hover:text-text-primary flex items-center gap-1.5 transition-colors">
+                <a href="/pricing" className="text-[11px] font-bold text-text-muted hover:text-text-primary flex items-center gap-1.5 transition-colors">
                   Full Feature Matrix
                   <ArrowUpRight size={12} />
                 </a>

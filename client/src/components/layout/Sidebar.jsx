@@ -3,6 +3,7 @@ import { useAuthStore } from '../../store/authStore';
 import { LogOut, ChevronUp, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useConversations, useLeads } from '../../hooks/useApi';
+import { VeloraLogoIcon } from '../VeloraLogo';
 
 export default function Sidebar() {
   const { logout, workspace, user } = useAuthStore();
@@ -30,10 +31,7 @@ export default function Sidebar() {
       {/* Logo Area */}
       <div className="px-4 pt-[18px] pb-3.5 flex items-center gap-2.5 border-b-[0.5px] border-border">
         <div className="w-[26px] h-[26px] rounded-md bg-text-primary flex items-center justify-center">
-          {/* Custom polygonal logo from the HTML */}
-          <svg viewBox="0 0 12 12" fill="none" className="w-3 h-3">
-            <polygon points="6,1 11,4 11,8 6,11 1,8 1,4" fill="#f0ede6" opacity=".9" />
-          </svg>
+          <VeloraLogoIcon size={14} className="text-sb" />
         </div>
         <span className="text-[14px] font-semibold text-text-primary tracking-tight">Velora</span>
         <span className="text-[10px] text-[#888] bg-[#e4e1d8] rounded-[3px] px-1.5 py-[1px] ml-auto">{planLabel}</span>

@@ -26,6 +26,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import { useLeads, useUpdateLead, useExportLeads } from '../../hooks/useApi';
 import { cn } from '../../lib/utils';
+import { TableRowSkeleton } from '../../components/ui/Skeleton';
 
 const defaultPipeline = [
   { label: 'New', count: 0, dot: 'bg-accent-purp-text' },
@@ -156,11 +157,7 @@ export default function CRMPage() {
            {/* List */}
            <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
               {isLoading && (
-                 [...Array(6)].map((_, i) => (
-                    <div key={i} className="flex items-center px-5 py-4 border-b-[0.5px] border-shell">
-                      <div className="h-5 bg-main rounded-md animate-pulse w-36"></div>
-                    </div>
-                 ))
+                 [...Array(6)].map((_, i) => <TableRowSkeleton key={i} cols={4} />)
               )}
 
               {!isLoading && (isError || leads.length === 0) && (

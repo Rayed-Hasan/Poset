@@ -1,46 +1,171 @@
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuthStore } from '../../store/authStore';
+import { useCreateBot } from '../../hooks/useApi';
+import { useState } from 'react';
+import { Plus, X, Loader2, Bell } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Header() {
   const location = useLocation();
-  
-  // Create a proper breadcrumb title from the URL path
+  const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const [showNewBotModal, setShowNewBotModal] = useState(false);
+  const [botName, setBotName] = useState('');
+  const [botPersonality, setBotPersonality] = useState('');
+  const { mutate: createBot, isPending: isCreating } = useCreateBot();
+
   const pathParts = location.pathname.split('/').filter(Boolean);
-  const currentPage = pathParts.length > 1 
+  const currentPage = pathParts.length > 1
     ? pathParts[1].charAt(0).toUpperCase() + pathParts[1].slice(1)
     : 'Overview';
 
+  // Proper user initials from auth store
+  const userInitials = (() => {
+    const name = user?.user_metadata?.full_name || user?.email || '';
+    const parts = name.split(/[\s@]/);
+    return (parts[0]?.[0] || 'U').toUpperCase() + (parts[1]?.[0] || '').toUpperCase();
+  })();
+
+  const handleCreateBot = () => {
+    if (!botName.trim()) return;
+    createBot(
+      { name: botName.trim(), personality: botPersonality.trim() || undefined },
+      {
+        onSuccess: () => {
+          setBotName('');
+          setBotPersonality('');
+          setShowNewBotModal(false);
+        },
+      }
+    );
+  };
+
   return (
-    <header className="h-[50px] bg-sb border-b-[0.5px] border-border flex items-center px-6 gap-3 shrink-0">
-      
-      {/* Breadcrumbs */}
-      <span className="text-[12px] text-[#aaa]">Velora</span>
-      <span className="text-[12px] text-[#ccc]">/</span>
-      <span className="text-[12px] text-text-primary font-medium">{currentPage}</span>
+    <>
+      <header className="h-[50px] bg-sb border-b-[0.5px] border-border flex items-center px-6 gap-3 shrink-0">
+        {/* Breadcrumbs */}
+        <span className="text-[12px] text-[#aaa]">Velora</span>
+        <span className="text-[12px] text-[#ccc]">/</span>
+        <span className="text-[12px] text-text-primary font-medium">{currentPage}</span>
 
-      {/* Right Actions */}
-      <div className="ml-auto flex items-center gap-2">
-        {/* Date Range Picker (Static for demo) */}
-        <div className="flex border-[0.5px] border-border rounded-md overflow-hidden bg-main">
-          <div className="text-[11px] px-2.5 py-1.5 cursor-pointer text-text-secondary border-r-[0.5px] border-border transition-colors hover:bg-sb">Today</div>
-          <div className="text-[11px] px-2.5 py-1.5 cursor-pointer bg-text-primary text-sb transition-colors border-r-[0.5px] border-text-primary">7 days</div>
-          <div className="text-[11px] px-2.5 py-1.5 cursor-pointer text-text-secondary transition-colors hover:bg-sb">30 days</div>
+        {/* Right Actions */}
+        <div className="ml-auto flex items-center gap-2">
+          {/* New Bot Button — now functional */}
+          <button
+            onClick={() => setShowNewBotModal(true)}
+            className="px-3 py-1.5 rounded-md text-[12px] font-medium cursor-pointer border-[0.5px] border-border bg-text-primary text-sb hover:opacity-90 transition-opacity flex items-center gap-1.5"
+          >
+            <Plus size={13} />
+            New Bot
+          </button>
+
+          {/* Bell — navigates to inbox where messages live */}
+          <button
+            onClick={() => navigate('/dashboard/inbox')}
+            title="View Inbox"
+            className="w-7 h-7 rounded-md border-[0.5px] border-border bg-main flex items-center justify-center cursor-pointer relative hover:bg-white transition-colors"
+          >
+            <Bell size={13} className="text-text-secondary" />
+          </button>
+
+          {/* Avatar — clicking opens sidebar user menu (sidebar handles logout) */}
+          <div
+            title={user?.user_metadata?.full_name || user?.email}
+            className="w-7 h-7 rounded-full bg-text-primary text-[11px] font-semibold text-sb flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
+          >
+            {userInitials}
+          </div>
         </div>
+      </header>
 
-        <button className="px-3 py-1.5 rounded-md text-[12px] font-medium cursor-pointer border-[0.5px] border-border bg-text-primary text-sb hover:opacity-90 transition-opacity">
-          + New Bot
-        </button>
+      {/* New Bot Modal */}
+      <AnimatePresence>
+        {showNewBotModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowNewBotModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0, y: 10 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 10 }}
+              transition={{ duration: 0.2 }}
+              className="bg-white rounded-[20px] shadow-2xl w-full max-w-[440px] p-8 relative"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                onClick={() => setShowNewBotModal(false)}
+                className="absolute top-4 right-4 p-1.5 text-text-light hover:text-text-primary hover:bg-main rounded-lg transition-all"
+              >
+                <X size={16} />
+              </button>
 
-        <div className="w-7 h-7 rounded-md border-[0.5px] border-border bg-main flex items-center justify-center cursor-pointer relative hover:bg-white transition-colors">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="#706e68">
-            <path d="M8 1a5 5 0 015 5v2.5l1.5 2H1.5L3 8.5V6a5 5 0 015-5zm0 13.5a1.5 1.5 0 001.5-1.5h-3A1.5 1.5 0 008 14.5z"/>
-          </svg>
-          <div className="w-[5px] h-[5px] rounded-full bg-accent-red-text absolute top-1.5 right-1.5" />
-        </div>
+              <div className="mb-6">
+                <h2 className="text-[20px] font-bold text-text-primary tracking-tight mb-1">
+                  Create AI Agent
+                </h2>
+                <p className="text-[13px] text-text-muted font-medium">
+                  Deploy a new autonomous sales agent to handle conversations.
+                </p>
+              </div>
 
-        <div className="w-7 h-7 rounded-full bg-text-primary text-[11px] font-semibold text-sb flex items-center justify-center cursor-pointer">
-          R
-        </div>
-      </div>
-    </header>
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-[0.14em] ml-0.5">
+                    Agent Name
+                  </label>
+                  <input
+                    type="text"
+                    value={botName}
+                    onChange={(e) => setBotName(e.target.value)}
+                    placeholder="e.g. Sales Assistant, Support Bot"
+                    autoFocus
+                    onKeyDown={(e) => e.key === 'Enter' && handleCreateBot()}
+                    className="w-full bg-main/30 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-medium text-text-primary placeholder:text-text-light focus:outline-none focus:border-text-primary focus:bg-white transition-all"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-[0.14em] ml-0.5">
+                    Personality / Role <span className="normal-case font-normal">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={botPersonality}
+                    onChange={(e) => setBotPersonality(e.target.value)}
+                    placeholder="e.g. Friendly SaaS sales representative"
+                    className="w-full bg-main/30 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-medium text-text-primary placeholder:text-text-light focus:outline-none focus:border-text-primary focus:bg-white transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-3 mt-8">
+                <button
+                  onClick={() => setShowNewBotModal(false)}
+                  className="flex-1 py-2.5 bg-white border-[0.5px] border-border text-text-primary text-[13px] font-bold rounded-[10px] hover:bg-main transition-all"
+                >
+                  Cancel
+                </button>
+                <motion.button
+                  whileHover={{ scale: isCreating ? 1 : 1.01 }}
+                  whileTap={{ scale: isCreating ? 1 : 0.99 }}
+                  onClick={handleCreateBot}
+                  disabled={isCreating || !botName.trim()}
+                  className="flex-1 py-2.5 bg-text-primary text-shell text-[13px] font-bold rounded-[10px] flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 hover:bg-[#2a2a2a] transition-all"
+                >
+                  {isCreating ? (
+                    <><Loader2 size={15} className="animate-spin" /> Creating…</>
+                  ) : (
+                    <>Deploy Agent</>
+                  )}
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

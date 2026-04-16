@@ -354,8 +354,12 @@ function MessagesArea({ conversationId, isAITyping, messagesEndRef }) {
       </div>
 
       {isLoading && (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 size={20} className="animate-spin text-text-light" />
+        <div className="space-y-4 py-4">
+          {[{ side: 'end', w: 'w-48' }, { side: 'start', w: 'w-64' }, { side: 'end', w: 'w-36' }, { side: 'start', w: 'w-56' }].map((item, i) => (
+            <div key={i} className={`flex justify-${item.side}`}>
+              <div className={`${item.w} h-10 bg-[#e8e5de] animate-pulse rounded-[14px]`} />
+            </div>
+          ))}
         </div>
       )}
 

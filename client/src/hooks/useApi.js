@@ -142,6 +142,24 @@ export function useInviteMember() {
   });
 }
 
+export function useRemoveMember() {
+  const queryClient = useQueryClient();
+  const workspaceId = localStorage.getItem("workspaceId");
+
+  return useMutation({
+    mutationFn: async (memberId) => {
+      await api.delete(`/api/workspaces/${workspaceId}/members/${memberId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+      toast.success("Member removed from workspace.");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to remove member.");
+    },
+  });
+}
+
 // =============================================================================
 // Bots
 // =============================================================================
