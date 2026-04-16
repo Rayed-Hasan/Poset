@@ -34,6 +34,24 @@ export const authLimiter = rateLimit({
 });
 
 /**
+ * Registration limiter for trial abuse prevention.
+ * Max 3 account registrations from one IP per 24 hours.
+ */
+export const registerLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000, // 24 hours
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      error:
+        "Too many accounts created from this location. Try again tomorrow or contact support.",
+      code: "RATE_LIMITED",
+    });
+  },
+});
+
+/**
  * Message endpoint limiter — 30 requests per minute.
  * Prevents abuse of the AI chat endpoint specifically.
  */

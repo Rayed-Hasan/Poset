@@ -2,6 +2,7 @@
 // Error Handler Middleware + AppError Class
 // =============================================================================
 import { logger } from "../lib/logger.js";
+import { captureException } from "../lib/sentry.js";
 
 
 /**
@@ -48,6 +49,24 @@ export function globalErrorHandler(err, req, res, _next) {
     message: err.message,
     stack: process.env.NODE_ENV === "development" ? err.stack : undefined,
   }, `[api-error] ${err.message}`);
+
+  if (statusCode >= 500 || !err.isOperational) {
+    captureException(err, {
+      tags: {
+        layer: "globalErrorHandler",
+        method: req.method,
+        route: req.path,
+        statusCode,
+        errorCode: err.code || "UNKNOWN",
+      },
+      user: req.user?.id ? { id: req.user.id } : undefined,
+      extra: {
+        requestId,
+        params: req.params,
+        query: req.query,
+      },
+    });
+  }
 
   // Known operational error
   if (err.isOperational) {

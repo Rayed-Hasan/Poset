@@ -30,6 +30,7 @@ import reportRoutes from "./routes/reports.js";
 import widgetRoutes from "./routes/widget.js";
 import publicRoutes from "./routes/public.js";
 import healthRoutes from "./routes/health.js";
+import authRoutes from "./routes/auth.js";
 
 
 // =============================================================================
@@ -137,6 +138,7 @@ app.use("/api/reports", reportRoutes);
 
 // Public API
 app.use("/api/widget", widgetRoutes);
+app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1", publicRoutes);
 
 

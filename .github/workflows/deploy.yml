@@ -1,37 +1,69 @@
 # =============================================================================
 # Velora Deploy Pipeline
-# Deploys to Railway (backend) on merge to main after CI passes.
+# Manual backend deploy to Oracle Cloud VM.
 # =============================================================================
 
 name: Deploy
 
 on:
-  push:
-    branches: [main]
+  # Manual trigger only while the product is still in active development.
+  workflow_dispatch:
 
 jobs:
   deploy-backend:
-    name: Deploy Backend to Railway
+    name: Deploy Backend to Oracle Cloud
     runs-on: ubuntu-latest
     needs: []
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate deploy secret
+      - name: Validate Oracle deploy secrets
         shell: bash
         env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+          ORACLE_USER: ${{ secrets.ORACLE_USER }}
+          ORACLE_SSH_PRIVATE_KEY: ${{ secrets.ORACLE_SSH_PRIVATE_KEY }}
+          ORACLE_APP_DIR: ${{ secrets.ORACLE_APP_DIR }}
+          ORACLE_ENV_FILE: ${{ secrets.ORACLE_ENV_FILE }}
         run: |
-          if [ -z "$RAILWAY_TOKEN" ]; then
-            echo "::error::Missing required GitHub Actions secret: RAILWAY_TOKEN"
+          missing=()
+          [ -z "$ORACLE_HOST" ] && missing+=("ORACLE_HOST")
+          [ -z "$ORACLE_USER" ] && missing+=("ORACLE_USER")
+          [ -z "$ORACLE_SSH_PRIVATE_KEY" ] && missing+=("ORACLE_SSH_PRIVATE_KEY")
+          [ -z "$ORACLE_APP_DIR" ] && missing+=("ORACLE_APP_DIR")
+
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing required GitHub Actions secrets: ${missing[*]}"
             exit 1
           fi
 
-      - name: Install Railway CLI
-        run: npm install -g @railway/cli
-
-      - name: Deploy to Railway
-        run: railway up --service velora-api
+      - name: Configure SSH
+        shell: bash
         env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+          ORACLE_SSH_PRIVATE_KEY: ${{ secrets.ORACLE_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$ORACLE_SSH_PRIVATE_KEY" > ~/.ssh/oracle_key
+          chmod 600 ~/.ssh/oracle_key
+          ssh-keyscan -H "$ORACLE_HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy on Oracle VM (Docker)
+        shell: bash
+        env:
+          ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+          ORACLE_USER: ${{ secrets.ORACLE_USER }}
+          ORACLE_APP_DIR: ${{ secrets.ORACLE_APP_DIR }}
+          ORACLE_ENV_FILE: ${{ secrets.ORACLE_ENV_FILE }}
+        run: |
+          ENV_FILE="${ORACLE_ENV_FILE:-/etc/velora/server.env}"
+          ssh -i ~/.ssh/oracle_key "$ORACLE_USER@$ORACLE_HOST" "
+            set -e
+            cd \"$ORACLE_APP_DIR\"
+            git fetch --all
+            git reset --hard origin/main
+            docker build -t velora-backend:latest -f Dockerfile .
+            docker rm -f velora-backend || true
+            docker run -d --name velora-backend --restart unless-stopped --env-file \"$ENV_FILE\" -p 5000:5000 velora-backend:latest
+          "

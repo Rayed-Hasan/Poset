@@ -16,17 +16,6 @@ const DEFAULT_OPENROUTER_MODEL = "openai/gpt-4o-mini";
 const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
 
 function resolveProviderConfig() {
-  const openaiApiKey = process.env.OPENAI_API_KEY;
-  if (openaiApiKey) {
-    return {
-      name: "openai",
-      apiUrl: OPENAI_API_URL,
-      apiKey: openaiApiKey,
-      defaultModel: DEFAULT_OPENAI_MODEL,
-      normalizeModel: (model) => model.replace(/^openai\//, "") || DEFAULT_OPENAI_MODEL,
-    };
-  }
-
   const openrouterApiKey = process.env.OPENROUTER_API_KEY;
   if (openrouterApiKey) {
     return {
@@ -35,6 +24,17 @@ function resolveProviderConfig() {
       apiKey: openrouterApiKey,
       defaultModel: DEFAULT_OPENROUTER_MODEL,
       normalizeModel: (model) => model || DEFAULT_OPENROUTER_MODEL,
+    };
+  }
+
+  const openaiApiKey = process.env.OPENAI_API_KEY;
+  if (openaiApiKey) {
+    return {
+      name: "openai",
+      apiUrl: OPENAI_API_URL,
+      apiKey: openaiApiKey,
+      defaultModel: DEFAULT_OPENAI_MODEL,
+      normalizeModel: (model) => (model || DEFAULT_OPENAI_MODEL).replace(/^openai\//, ""),
     };
   }
 
@@ -67,8 +67,19 @@ export async function callLLM(messages, options = {}) {
     jsonMode = false,
   } = options;
 
+  const normalizedModel = provider.normalizeModel(model);
+
+  // OpenAI direct API does not accept cross-provider model IDs like anthropic/*.
+  if (provider.name === "openai" && normalizedModel.includes("/")) {
+    throw new AppError(
+      "Model/provider mismatch. Configure OPENROUTER_API_KEY to use non-OpenAI models (e.g., anthropic/claude-3.5-sonnet).",
+      500,
+      "MODEL_PROVIDER_MISMATCH"
+    );
+  }
+
   const body = {
-    model: provider.normalizeModel(model),
+    model: normalizedModel,
     messages,
     max_tokens: maxTokens,
     temperature,
