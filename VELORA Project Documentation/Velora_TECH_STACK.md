@@ -109,13 +109,13 @@ Response sent via Meta WhatsApp Cloud API
 
 | Component | Technology | Detail |
 |---|---|---|
-| Hosting — Backend | Railway / Render | Container-based, auto-deploy from GitHub |
+| Hosting — Backend | Oracle Cloud (OCI) | Container/VM-based, auto-deploy from GitHub |
 | Hosting — Frontend | Vercel | Edge-optimized React hosting |
 | CDN | Cloudflare | Widget JS delivery, DDoS protection |
 | Domain / DNS | Cloudflare DNS | — |
 | CI/CD | GitHub Actions | Lint → Test → Build → Deploy pipeline |
 | Container | Docker | Local dev parity |
-| Secrets Management | Railway / Render env vars | Never committed to repo |
+| Secrets Management | Oracle env vars / OCI Vault | Never committed to repo |
 | Monitoring | Betterstack / UptimeRobot | Uptime monitoring, alerting |
 | Error Tracking | Sentry | Frontend + backend error capture |
 | Logging | Console + Betterstack Logs | Structured JSON logs |
@@ -155,7 +155,7 @@ Response sent via Meta WhatsApp Cloud API
 | OpenRouter / GPT-4o-mini | Cost pressure or capability need | Fine-tuned open-source model |
 | Supabase pgvector | >10M embeddings, performance degradation | Dedicated Qdrant or Weaviate cluster |
 | Redis (Upstash) | High queue volume | Self-hosted Redis on dedicated instance |
-| Railway/Render | $10K MRR+ | AWS ECS / Kubernetes |
+| Oracle Cloud (OCI) | $10K MRR+ | AWS ECS / Kubernetes |
 | Single-region | Latency complaints from specific regions | Multi-region Supabase + CDN routing |
 
 ---

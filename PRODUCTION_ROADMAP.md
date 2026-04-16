@@ -1245,16 +1245,15 @@ logger.error({
          
          - name: Deploy to production
            run: |
-             # Deploy using Railway/Render/your platform
-             # Example for Railway:
-             curl -X POST https://api.railway.app/deploy \
-               -H "Authorization: Bearer ${{ secrets.RAILWAY_TOKEN }}"
+             # Deploy using Oracle Cloud (example)
+             ssh -i ~/.ssh/oracle_key ${{ secrets.ORACLE_USER }}@${{ secrets.ORACLE_HOST }} \
+               "cd ${{ secrets.ORACLE_APP_DIR }} && git pull && docker compose up -d --build"
    ```
 
 5. **Tasks:**
    - [ ] Create `.github/workflows/ci.yml`
    - [ ] Create `.github/workflows/cd.yml`
-   - [ ] Add GitHub secrets: `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `DOCKER_REGISTRY`, `RAILWAY_TOKEN`
+    - [ ] Add GitHub secrets: `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `DOCKER_REGISTRY`, `ORACLE_HOST`, `ORACLE_USER`, `ORACLE_SSH_PRIVATE_KEY`, `ORACLE_APP_DIR`, `ORACLE_ENV_FILE` (optional)
    - [ ] Test: Push to PR branch, verify CI runs
    - [ ] Test: Merge to main, verify CD deploys
 
@@ -1304,7 +1303,7 @@ logger.error({
    
    ## Rollback Procedure
    1. Identify issue in Sentry/logs
-   2. Run: `railway down` (or platform-specific)
+  2. Run: `docker compose down && docker compose up -d` (on Oracle VM)
    3. Previous version auto-serves traffic
    
    ## Post-Deployment
@@ -1528,7 +1527,7 @@ docs/runbooks/
 5. Check external API status (OpenRouter, Supabase)
 
 ### Remediation
-- Restart deployment: `railway down && railway up`
+- Restart deployment: `docker compose down && docker compose up -d` (on Oracle VM)
 - Or manual scale down/up if auto-restart fails
 
 ## Slow Response Times (p95 > 2s)
@@ -1557,7 +1556,7 @@ docs/runbooks/
 - Logs show "JavaScript heap out of memory"
 
 ### Fix
-1. Restart: `railway down && railway up`
+1. Restart: `docker compose down && docker compose up -d` (on Oracle VM)
 2. Analyze: `--inspect` flag to profile
 3. Check for memory leaks in workers
 4. Increase container memory allocation
@@ -1652,9 +1651,9 @@ docs/runbooks/
    ## Service Recovery
    
    ### Complete Outage
-   1. Check infrastructure alerts (Railway, Vercel, Cloudflare)
-   2. Restart deployment: `railway restart`
-   3. If persists, redeploy from main: `railway deploy`
+  1. Check infrastructure alerts (Oracle Cloud, Vercel, Cloudflare)
+  2. Restart deployment: `docker compose restart` (on Oracle VM)
+  3. If persists, redeploy from main: `git pull && docker compose up -d --build` (on Oracle VM)
    
    ### Partial Outage (some endpoints slow)
    1. Scale horizontally: Add more replicas
@@ -1905,7 +1904,7 @@ docker build -t velora:latest .
 docker run -p 5000:5000 --env-file .env velora:latest
 \`\`\`
 
-### To Production (Railway/Render)
+### To Production (Oracle Cloud + Vercel)
 1. Push to `main` branch
 2. CI/CD pipeline runs tests
 3. Docker image built and pushed
@@ -1976,7 +1975,7 @@ See full runbooks: [docs/RUNBOOKS/](./docs/runbooks/)
 | **Async** | BullMQ + Redis |
 | **Testing** | Vitest, Supertest, @testing-library |
 | **Monitoring** | Sentry, Pino, Custom metrics |
-| **Deployment** | Docker, GitHub Actions, Railway/Render |
+| **Deployment** | Docker, GitHub Actions, Oracle Cloud + Vercel |
 
 ---
 

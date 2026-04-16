@@ -30,26 +30,25 @@ All merges to `main` trigger automatic deployment.
 3. PR reviewed and approved
 4. Merge to main
 5. GitHub Actions CD runs:
-   - Backend: docker build → push to Railway
+   - Backend: docker build → deploy to Oracle Cloud VM
    - Frontend: vercel build → deploy to Vercel edge
 6. Smoke tests run automatically (Playwright)
 7. Monitor Sentry + Betterstack for 15 minutes post-deploy
 ```
 
-### 2.2 Manual Backend Deploy (Railway)
+### 2.2 Manual Backend Deploy (Oracle Cloud)
 
 ```bash
-# Install Railway CLI
-npm install -g @railway/cli
+# SSH to Oracle VM
+ssh <oracle-user>@<oracle-vm-public-ip>
 
-# Login
-railway login
+# Deploy latest backend
+cd /opt/velora
+git pull origin main
+docker compose up -d --build
 
-# Deploy from local
-railway up --service velora-backend
-
-# Check logs
-railway logs --service velora-backend --tail
+# Check backend logs
+docker compose logs -f backend
 ```
 
 ### 2.3 Manual Frontend Deploy (Vercel)
@@ -146,7 +145,7 @@ curl https://api.velora.app/
 # Supabase dashboard → Project → Health
 
 # Check Redis
-railway run redis-cli -u $REDIS_URL ping
+redis-cli -u $REDIS_URL ping
 # Expected: PONG
 
 # Check WhatsApp webhook
@@ -177,7 +176,7 @@ curl -X POST https://api.velora.app/api/v1/knowledge/reprocess/:documentId \
   -H "Authorization: Bearer <admin_token>"
 
 # Option 2: Direct BullMQ
-railway run node -e "
+node -e "
 const { Queue } = require('bullmq');
 const q = new Queue('documents', { connection: { url: process.env.REDIS_URL } });
 q.add('process-document', { documentId: 'uuid-here' });
@@ -188,7 +187,7 @@ q.add('process-document', { documentId: 'uuid-here' });
 
 ```bash
 # Check queue status
-railway run node -e "
+node -e "
 const { Queue } = require('bullmq');
 const q = new Queue('documents', { connection: { url: process.env.REDIS_URL } });
 q.getJobCounts().then(console.log);
@@ -242,14 +241,14 @@ WHERE workspace_id = 'uuid' AND type = 'whatsapp';
    - If customer-facing: update status page
 
 3. DIAGNOSE
-   a. Check Railway logs: railway logs --tail
+   a. Check Oracle VM logs: docker compose logs -f backend
    b. Check Sentry: recent exceptions?
    c. Check Supabase dashboard: DB healthy?
    d. Check Upstash Redis: connected?
    e. Check OpenRouter status: status.openrouter.ai
 
 4. MITIGATE
-   - Recent deploy? → railway rollback --service velora-backend
+   - Recent deploy? → `git checkout <last-known-good-tag> && docker compose up -d --build`
    - DB issue? → Supabase support ticket + fail to maintenance mode
    - OpenRouter down? → Switch to direct OpenAI API (env var change)
 

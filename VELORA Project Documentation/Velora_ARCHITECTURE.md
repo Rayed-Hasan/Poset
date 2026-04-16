@@ -25,7 +25,7 @@
               └────────────────────────┼───────────────────────┘
                                        │  HTTPS / WSS
                           ┌────────────▼────────────┐
-                          │     Railway / Render     │
+                          │    Oracle Cloud (OCI)    │
                           │   Node.js + Express API  │
                           │                          │
                           │  ┌──────────────────────┐│
@@ -182,7 +182,7 @@ PR reviewed + merged to main
         │
         ▼
 GitHub Actions — CD
-  ├── Backend: Deploy to Railway (container)
+        ├── Backend: Deploy to Oracle Cloud (container/VM)
   └── Frontend: Deploy to Vercel (edge)
         │
         ▼

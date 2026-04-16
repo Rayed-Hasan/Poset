@@ -135,7 +135,7 @@ Month:  1────2────3    4────5────6    7───
 6. **Database** — All Supabase tables, RLS policies, migrations
 7. **Billing** — Stripe subscriptions, plan enforcement, invoice history
 8. **Auth** — Supabase Auth, JWT, Google OAuth, workspace-scoped sessions
-9. **CI/CD** — GitHub Actions pipeline, Railway + Vercel deployment
+9. **CI/CD** — GitHub Actions pipeline, Oracle Cloud + Vercel deployment
 
 ### 2.2 Out of Scope — MVP
 

@@ -176,7 +176,7 @@
 
 - [~] GitHub repo setup with branch protection
 - [x] GitHub Actions CI: lint → test → build
-- [~] GitHub Actions CD: auto-deploy to Railway (backend) + Vercel (frontend)
+- [~] GitHub Actions CD: auto-deploy to Oracle Cloud (backend) + Vercel (frontend)
 - [ ] Docker Compose for local dev (Supabase + Redis)
 - [ ] Sentry integration (frontend + backend)
 - [ ] Betterstack uptime monitoring

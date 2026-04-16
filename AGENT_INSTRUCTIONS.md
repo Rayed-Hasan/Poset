@@ -60,7 +60,7 @@ npm install compression
 ### Deployment & Docker
 - Docker (local)
 - GitHub Actions (CI/CD)
-- Railway/Render (hosting)
+- Oracle Cloud (backend hosting)
 
 ---
 

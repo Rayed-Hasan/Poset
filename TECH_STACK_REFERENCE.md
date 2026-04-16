@@ -60,7 +60,7 @@ npm install --save-dev k6
 | **Embeddings** | OpenAI API | text-embedding-ada-002 | $0.02 per 1M tokens |
 | **Error Tracking** | Sentry | Error tracking, APM | $29/mo starter |
 | **Monitoring** | Healthchecks.io | Uptime monitoring | $5/mo starter |
-| **Hosting - Backend** | Railway/Render | Node.js server | $5-25/mo |
+| **Hosting - Backend** | Oracle Cloud (OCI) | Node.js server | $0-25/mo |
 | **Hosting - Frontend** | Vercel | React SPA | $0-20/mo |
 | **CDN** | Cloudflare | DDoS protection, CDN | $20/mo starter |
 | **Email** | Resend | Transactional emails | $1 per 1000 |

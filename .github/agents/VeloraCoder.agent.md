@@ -43,7 +43,7 @@ You do not write generic code. Every line you write is specific to Velora's stac
 - **Payments:** Stripe Subscriptions API
 - **Messaging:** Meta WhatsApp Cloud API
 - **CDN:** Cloudflare (widget delivery)
-- **Hosting:** Railway (backend) + Vercel (frontend)
+- **Hosting:** Oracle Cloud (backend) + Vercel (frontend)
 
 ### Folder Structure
 ```

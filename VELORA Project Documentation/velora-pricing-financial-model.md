@@ -25,7 +25,7 @@ OpenRouter (GPT-4o-mini):
 
 Supabase (prorated per user):                                  $0.30
 Redis / BullMQ (Upstash, prorated):                            $0.10
-Hosting / Railway (prorated per user):                         $0.40
+Hosting / Oracle Cloud (prorated per user):                    $0.20
 Knowledge Base embeddings (50 docs × 2K tokens, one-time):     $0.002
 
 TOTAL COST PER FREE USER PER MONTH:                           ~$0.95
@@ -58,7 +58,7 @@ This is what Intercom, Crisp, and Plain all do. Demo = trust. Trial = conversion
 | Service | Plan | Monthly Cost (INR) | Notes |
 |---------|------|--------------------|-------|
 | **Supabase** | Pro | ₹2,075 ($25) | 8GB DB, 250GB bandwidth, pgvector included |
-| **Railway** | Hobby/Pro | ₹1,660 ($20) | Node.js backend + workers |
+| **Oracle Cloud (OCI)** | Always Free / Pay-as-you-go | ₹0-₹1,250 ($0-15) | Node.js backend + workers |
 | **Upstash Redis** | Pay-as-you-go | ₹415 ($5) | BullMQ queues, session cache |
 | **Domain (.ai or .com)** | Annual ÷ 12 | ₹125 ($1.5) | ~₹1,500/year |
 | **Cloudflare** | Free | ₹0 | CDN, DDoS, DNS |
@@ -396,7 +396,7 @@ This is actually a trust signal, not a weakness. It says: "we're a real business
 | Overage pricing | ₹3/100 msgs (Growth) | Captures heavy users, feels fair |
 | WhatsApp cost | Passed to customer | Within Meta's free tier for most SMBs |
 | Payment processor | Razorpay | 2% fee, INR native, UPI support |
-| Hosting | Railway or Render | $20-30/month, scales cleanly |
+| Hosting | Oracle Cloud (OCI) | $0-20/month, scales cleanly |
 | Database | Supabase Pro ($25) | Handles first 100+ customers easily |
 
 ---
@@ -440,4 +440,4 @@ confidence, clarity, and "we don't need to shout."
 
 ---
 
-*Numbers in this model are based on current OpenRouter, Meta, Supabase, Railway, and Razorpay public pricing as of 2025. Re-validate before launch as API pricing changes.*
+*Numbers in this model are based on current OpenRouter, Meta, Supabase, Oracle Cloud, and Razorpay public pricing as of 2025. Re-validate before launch as API pricing changes.*
