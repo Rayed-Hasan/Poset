@@ -20,16 +20,16 @@ const Footer = () => {
               />
             </Link>
             <p className="text-[#5f584d] text-[15px] leading-[1.8] max-w-sm">
-              AI-powered support for the businesses that keep the world running.
+              Built for the businesses that keep the world running.
             </p>
             <div className="flex items-center gap-5 mt-8">
-              <a href="#" className="text-[#756d5f] hover:text-[#161512] transition-colors">
+              <Link to="/blog" aria-label="Velora blog" className="text-[#756d5f] hover:text-[#161512] transition-colors">
                 <Share2 size={20} />
-              </a>
-              <a href="#" className="text-[#756d5f] hover:text-[#161512] transition-colors">
+              </Link>
+              <Link to="/roadmap" aria-label="Velora roadmap" className="text-[#756d5f] hover:text-[#161512] transition-colors">
                 <Globe size={20} />
-              </a>
-              <a href="#" className="text-[#756d5f] hover:text-[#161512] transition-colors">
+              </Link>
+              <a href="mailto:velora4services@gmail.com" aria-label="Email Velora" className="text-[#756d5f] hover:text-[#161512] transition-colors">
                 <MessageCircle size={20} />
               </a>
             </div>
@@ -39,20 +39,20 @@ const Footer = () => {
           <div>
             <h4 className="text-[#161512] text-[12px] font-semibold tracking-[0.08em] uppercase mb-6">Product</h4>
             <ul className="space-y-4">
-              <li><a href="#features" className="text-[#5f584d] hover:text-[#161512] transition-colors">Features</a></li>
+              <li><Link to="/features" className="text-[#5f584d] hover:text-[#161512] transition-colors">Features</Link></li>
               <li><Link to="/pricing" className="text-[#5f584d] hover:text-[#161512] transition-colors">Pricing</Link></li>
-              <li><a href="#" className="text-[#5f584d] hover:text-[#161512] transition-colors">Roadmap</a></li>
-              <li><a href="#" className="text-[#5f584d] hover:text-[#161512] transition-colors">Changelog</a></li>
+              <li><Link to="/roadmap" className="text-[#5f584d] hover:text-[#161512] transition-colors">Roadmap</Link></li>
+              <li><Link to="/faq" className="text-[#5f584d] hover:text-[#161512] transition-colors">FAQ</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-[#161512] text-[12px] font-semibold tracking-[0.08em] uppercase mb-6">Company</h4>
             <ul className="space-y-4">
-              <li><a href="#about" className="text-[#5f584d] hover:text-[#161512] transition-colors">About</a></li>
-              <li><a href="#" className="text-[#5f584d] hover:text-[#161512] transition-colors">Blog</a></li>
-              <li><a href="#" className="text-[#5f584d] hover:text-[#161512] transition-colors">Careers</a></li>
-              <li><a href="#" className="text-[#5f584d] hover:text-[#161512] transition-colors">Contact</a></li>
+              <li><Link to="/about" className="text-[#5f584d] hover:text-[#161512] transition-colors">About</Link></li>
+              <li><Link to="/blog" className="text-[#5f584d] hover:text-[#161512] transition-colors">Blog</Link></li>
+              <li><Link to="/careers" className="text-[#5f584d] hover:text-[#161512] transition-colors">Careers</Link></li>
+              <li><a href="mailto:velora4services@gmail.com" className="text-[#5f584d] hover:text-[#161512] transition-colors">Contact</a></li>
             </ul>
           </div>
 
@@ -61,7 +61,7 @@ const Footer = () => {
             <ul className="space-y-4">
               <li><Link to="/legal/privacy" className="text-[#5f584d] hover:text-[#161512] transition-colors">Privacy Policy</Link></li>
               <li><Link to="/legal/terms" className="text-[#5f584d] hover:text-[#161512] transition-colors">Terms of Service</Link></li>
-              <li><a href="#" className="text-[#5f584d] hover:text-[#161512] transition-colors">Cookie Policy</a></li>
+              <li><Link to="/legal/cookie-policy" className="text-[#5f584d] hover:text-[#161512] transition-colors">Cookie Policy</Link></li>
             </ul>
           </div>
         </div>
@@ -73,8 +73,7 @@ const Footer = () => {
             © {currentYear} Velora Technologies. All rights reserved.
           </p>
           <div className="flex items-center gap-2 text-[#756d5f] text-[13px]">
-            <span>Made in India</span>
-            <span role="img" aria-label="India">🇮🇳</span>
+            <span>Built in India. Founded in Hyderabad. Serving businesses globally.</span>
           </div>
         </div>
       </div>

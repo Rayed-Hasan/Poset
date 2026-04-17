@@ -25,8 +25,42 @@ const AuthCallback = lazy(() => import('./pages/auth/AuthCallback'));
 // Public Landing & Legal
 const Landing = lazy(() => import('./pages/Landing'));
 const PricingPage = lazy(() => import('./pages/Pricing'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const FeaturesPage = lazy(() => import('./pages/FeaturesPage'));
+const BlogPage = lazy(() => import('./pages/BlogPage'));
+const CareersPage = lazy(() => import('./pages/CareersPage'));
+const RoadmapPage = lazy(() => import('./pages/RoadmapPage'));
+const FAQPage = lazy(() => import('./pages/FAQPage'));
 const PrivacyPolicy = lazy(() => import('./pages/legal/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/legal/TermsOfService'));
+const CookiePolicy = lazy(() => import('./pages/legal/CookiePolicy'));
+
+function RouteScrollManager() {
+  const location = useLocation();
+
+  useEffect(() => {
+    const { hash } = location;
+
+    if (!hash) {
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    const raf = window.requestAnimationFrame(() => {
+      const elementId = decodeURIComponent(hash.replace('#', ''));
+      const target = document.getElementById(elementId);
+      if (target) {
+        target.scrollIntoView({ block: 'start' });
+      }
+    });
+
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [location.pathname, location.hash]);
+
+  return null;
+}
 
 
 function RouteFallback() {
@@ -137,6 +171,7 @@ function App() {
   return (
     <BrowserRouter>
       <AuthInitializer>
+        <RouteScrollManager />
         <Routes>
           {/* Auth Routes — only accessible when logged out */}
           <Route path="/login" element={<GuestRoute>{withSuspense(<Login />)}</GuestRoute>} />
@@ -149,9 +184,16 @@ function App() {
           {/* Redirect root to dashboard */}
           {/* Public Routes */}
           <Route path="/" element={withSuspense(<Landing />)} />
+          <Route path="/about" element={withSuspense(<AboutPage />)} />
+          <Route path="/features" element={withSuspense(<FeaturesPage />)} />
+          <Route path="/blog" element={withSuspense(<BlogPage />)} />
+          <Route path="/careers" element={withSuspense(<CareersPage />)} />
+          <Route path="/roadmap" element={withSuspense(<RoadmapPage />)} />
+          <Route path="/faq" element={withSuspense(<FAQPage />)} />
           <Route path="/pricing" element={withSuspense(<PricingPage />)} />
           <Route path="/legal/privacy" element={withSuspense(<PrivacyPolicy />)} />
           <Route path="/legal/terms" element={withSuspense(<TermsOfService />)} />
+          <Route path="/legal/cookie-policy" element={withSuspense(<CookiePolicy />)} />
 
           
           {/* Dashboard Routes — protected */}

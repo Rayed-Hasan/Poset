@@ -7,17 +7,17 @@ const HowItWorks = () => {
     {
       icon: <Plug size={24} />,
       title: 'Connect Your Channels',
-      desc: 'Link your WhatsApp Business account or paste your website URL. Velora handles the webhooks, verification, and setup.'
+      desc: 'Link your WhatsApp Business account, Instagram business page, or embed our web chat widget. Setup takes about 5 minutes.'
     },
     {
       icon: <BookOpen size={24} />,
       title: 'Train Your AI',
-      desc: 'Upload your knowledge base: product docs, FAQs, pricing, policies. Velora processes and embeds everything automatically.'
+      desc: 'Upload your FAQs and product docs, or paste a URL. Velora reads, embeds, and remembers your content automatically.'
     },
     {
       icon: <Rocket size={24} />,
-      title: 'Go Live',
-      desc: 'Activate your AI agent. It starts handling conversations immediately. You monitor, refine, and scale from the dashboard.'
+      title: 'Let It Run',
+      desc: 'Your AI handles conversations 24/7. When something needs a human, it escalates with full context attached.'
     }
   ];
 
@@ -30,14 +30,14 @@ const HowItWorks = () => {
             whileInView={{ opacity: 1 }}
             className="text-[#756d5f] font-semibold tracking-[0.16em] text-[11px] uppercase mb-4"
           >
-            The Process
+            How It Works
           </motion.p>
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             className="text-[2rem] md:text-[2.8rem] font-semibold text-[#161512] mb-6 tracking-[-0.02em]"
           >
-            Up and running in 3 steps.
+            One platform. Every channel. Full automation.
           </motion.h2>
         </div>
 

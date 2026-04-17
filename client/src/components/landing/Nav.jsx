@@ -9,10 +9,11 @@ const Nav = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { label: 'Features', href: '#features' },
-    { label: 'How It Works', href: '#how-it-works' },
-    { label: 'Use Cases', href: '#use-cases' },
-    { label: 'Pricing', href: '/pricing', external: true },
+    { label: 'Features', to: '/features' },
+    { label: 'How It Works', to: '/#how-it-works' },
+    { label: 'Roadmap', to: '/roadmap' },
+    { label: 'Pricing', to: '/pricing' },
+    { label: 'FAQ', to: '/faq' },
   ];
 
   useEffect(() => {
@@ -42,13 +43,13 @@ const Nav = () => {
 
         <div className="hidden md:flex items-center gap-8">
           {navLinks.map((item) => (
-            <a
+            <Link
               key={item.label}
-              href={item.href}
+              to={item.to}
               className="text-[13px] font-semibold tracking-[0.02em] text-[#5d564b] hover:text-[#161512] transition-colors"
             >
               {item.label}
-            </a>
+            </Link>
           ))}
         </div>
 
@@ -86,14 +87,14 @@ const Nav = () => {
           >
             <div className="px-6 py-8 flex flex-col gap-6">
               {navLinks.map((item) => (
-                <a
+                <Link
                   key={item.label}
-                  href={item.href}
+                  to={item.to}
                   className="text-base font-semibold text-[#5d564b] hover:text-[#161512] transition"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   {item.label}
-                </a>
+                </Link>
               ))}
               <hr className="border-[#d9d0c2]" />
               <Link to="/login" className="text-base font-semibold text-[#5d564b] hover:text-[#161512] transition" onClick={() => setIsMobileMenuOpen(false)}>

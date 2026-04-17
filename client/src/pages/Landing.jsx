@@ -21,25 +21,98 @@ const Landing = () => {
   return (
     <div className="relative w-full min-h-screen bg-[#f6f1e8] text-[#161512] font-inter antialiased scroll-smooth">
       <Helmet>
-        <title>Velora - AI Customer Support & WhatsApp Sales Automation</title>
+        <title>Velora — AI Customer Support &amp; Sales Automation for WhatsApp, Instagram &amp; Web</title>
         <meta
           name="description"
-          content="Give your small business an AI support agent and WhatsApp sales bot that works 24/7. Resolve 70% of tickets automatically. Starter includes a 7-day free trial - no credit card required."
+          content="Velora gives your business an AI agent that handles WhatsApp, Instagram DMs, and web chat — 24/7. Resolve 70% of tickets automatically. Start free on the Starter plan."
         />
-        <meta property="og:title" content="Velora - AI Customer Support & WhatsApp Sales Automation" />
+        <meta property="og:title" content="Velora — AI Customer Support &amp; Sales Automation for WhatsApp, Instagram &amp; Web" />
         <meta
           property="og:description"
-          content="The AI-powered support and sales platform built for small businesses. WhatsApp-native. India pricing. Starter includes a 7-day free trial."
+          content="One AI. Every conversation. Every channel you're already on. WhatsApp, Instagram DMs, and web chat — automation, lead qualification, and 24/7 support."
         />
         <meta property="og:type" content="website" />
         <meta property="og:image" content="/og-velora.png" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Velora - AI Support + WhatsApp Sales Bot" />
+        <meta name="twitter:title" content="Velora — AI Support + WhatsApp &amp; Instagram Automation" />
         <meta
           name="twitter:description"
-          content="Automate 70% of support tickets. Close deals on WhatsApp. Built for SMBs. From INR 999/month."
+          content="Resolve 70% of support tickets automatically. Capture and qualify leads on WhatsApp and Instagram. Starter plan: 7-day free trial, no credit card."
         />
         <link rel="canonical" href="https://velora.ai/" />
+        <script type="application/ld+json">
+          {JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'SoftwareApplication',
+            name: 'Velora',
+            applicationCategory: 'BusinessApplication',
+            description:
+              'AI-powered customer support and sales automation for WhatsApp, Instagram DMs, and web chat. For businesses of any size.',
+            offers: [
+              {
+                '@type': 'Offer',
+                name: 'Starter',
+                price: '999',
+                priceCurrency: 'INR',
+                description: '7-day free trial included — no credit card required',
+              },
+              {
+                '@type': 'Offer',
+                name: 'Growth',
+                price: '2499',
+                priceCurrency: 'INR',
+              },
+              {
+                '@type': 'Offer',
+                name: 'Scale',
+                price: '5999',
+                priceCurrency: 'INR',
+              },
+            ],
+            operatingSystem: 'Web',
+            url: 'https://velora.ai',
+          })}
+        </script>
+        <script type="application/ld+json">
+          {JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: [
+              {
+                '@type': 'Question',
+                name: 'Do I need a WhatsApp Business API account to use Velora?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'Yes — but we walk you through every step. Most businesses get approved within 48 hours.',
+                },
+              },
+              {
+                '@type': 'Question',
+                name: 'Does Velora work with Instagram?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'Yes. Velora connects to your Instagram Business Account and automates DM replies, lead qualification, and smart escalation.',
+                },
+              },
+              {
+                '@type': 'Question',
+                name: 'Can I try Velora before paying?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'Yes — on the Starter plan. Starter includes a 7-day free trial with full access and no credit card required. Growth and Scale plans start after checkout.',
+                },
+              },
+              {
+                '@type': 'Question',
+                name: 'How is Velora different from Intercom or Freshdesk?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'Velora is built to go live in minutes, with WhatsApp and Instagram included from day one, starting at ₹999/month.',
+                },
+              },
+            ],
+          })}
+        </script>
       </Helmet>
 
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">

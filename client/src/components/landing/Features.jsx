@@ -1,44 +1,39 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { BrainCircuit, Zap, MessageCircle, BarChart3, Users, Plug } from 'lucide-react';
 
 const Features = () => {
-  const featuredCards = [
+  const features = [
     {
-      icon: <BrainCircuit size={28} className="text-[#161512]" />,
-      title: 'Train It Once. Use It Forever.',
-      body: 'Upload your product docs, FAQs, pricing pages, or URLs. Velora reads, remembers, and answers using your real business context.',
-      tags: ['PDF Upload', 'URL Scraping', 'Plain Text', 'Auto-Updates'],
-      type: 'knowledge',
+      title: 'AI Support Agent',
+      body: 'Handles up to 70% of tickets automatically and escalates only when needed.',
     },
     {
-      icon: <Zap size={28} className="text-[#161512]" />,
-      title: 'Resolve 70% of Tickets Without a Human.',
-      body: 'Velora handles routine support instantly and escalates uncertain cases with full context, so your team never starts from zero.',
-      type: 'support',
-    },
-  ];
-
-  const compactCards = [
-    {
-      icon: <MessageCircle size={20} className="text-[#161512]" />,
-      title: 'Close Deals on WhatsApp. Automatically.',
-      body: 'Qualify leads through AI conversations and send follow-ups without manual effort.',
+      title: 'WhatsApp Automation',
+      body: 'Capture, qualify, and follow up with leads through WhatsApp conversations.',
     },
     {
-      icon: <BarChart3 size={20} className="text-[#161512]" />,
-      title: 'Know Exactly What is Working.',
-      body: 'Track deflection, CSAT, response times, and revenue attribution in one dashboard.',
+      title: 'Instagram DM Automation',
+      body: 'Reply to DMs, route leads, and avoid missed opportunities on Instagram.',
     },
     {
-      icon: <Users size={20} className="text-[#161512]" />,
-      title: 'Built for Teams',
-      body: 'Roles and permissions keep multi-user workflows clean, secure, and accountable.',
+      title: 'Knowledge Base',
+      body: 'Train once with docs and URLs so answers stay accurate and consistent.',
     },
     {
-      icon: <Plug size={20} className="text-[#161512]" />,
-      title: 'Integrates in Minutes',
-      body: 'Connect your channels and deploy quickly without custom engineering for day one.',
+      title: 'Sales Automation Engine',
+      body: 'Trigger Slack alerts, emails, and webhook workflows using visual logic.',
+    },
+    {
+      title: 'Analytics Dashboard',
+      body: 'Track AI deflection, response quality, CSAT, and lead performance in real time.',
+    },
+    {
+      title: 'Web Chat Widget',
+      body: 'Embed on any site in minutes and run the same AI across every channel.',
+    },
+    {
+      title: 'Multi-Team Roles',
+      body: 'Support owners, admins, and agents with clear role-based access and routing.',
     },
   ];
 
@@ -65,17 +60,23 @@ const Features = () => {
             whileInView={{ opacity: 1 }}
             className="text-[#756d5f] font-semibold tracking-[0.16em] text-[11px] uppercase mb-4"
           >
-            What Velora Does
+            Features
           </motion.p>
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             className="text-[2rem] md:text-[2.8rem] font-semibold text-[#161512] max-w-4xl mx-auto leading-[1.2] tracking-[-0.02em]"
           >
-            Everything your support and sales team needs.
-            <br />
-            <span className="text-[#5f584d]">Nothing they do not.</span>
+            Everything your support and sales operation needs.
           </motion.h2>
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="mx-auto mt-6 max-w-3xl text-[16px] leading-[1.8] text-[#5f584d]"
+          >
+            No add-ons. No per-feature pricing. Every capability is real and usable from day one.
+          </motion.p>
         </div>
 
         <motion.div
@@ -83,73 +84,24 @@ const Features = () => {
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true }}
-          className="grid grid-cols-1 md:grid-cols-6 gap-6"
+          className="grid grid-cols-1 gap-5 md:grid-cols-2"
         >
-          {featuredCards.map((feature) => (
+          {features.map((feature) => (
             <motion.div
               key={feature.title}
               variants={itemVariants}
               whileHover={{ y: -4 }}
-              className="md:col-span-3 rounded-[26px] border border-[#d8cfbf] bg-[#fffdf8] p-8 transition-all"
+              className="rounded-3xl border border-[#d8cfbf] bg-[#fffdf8] p-7 transition-all"
             >
-              <div className="mb-6 inline-flex rounded-2xl border border-[#d2c8b8] bg-[#f3ecdf] p-3">
-                {feature.icon}
+              <div className="mb-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#d3c9ba] bg-[#f6f1e8] text-[13px] font-semibold text-[#161512]">
+                ✓
               </div>
 
-              <h3 className="text-[1.55rem] font-semibold text-[#161512] tracking-[-0.02em] leading-[1.25] mb-3">
+              <h3 className="text-[1.25rem] font-semibold text-[#161512] tracking-[-0.01em] leading-[1.35] mb-2.5">
                 {feature.title}
               </h3>
 
-              <p className="text-[#5f584d] leading-[1.75] text-[15px] mb-6">
-                {feature.body}
-              </p>
-
-              {feature.type === 'knowledge' && (
-                <div className="mt-auto flex flex-wrap gap-2.5">
-                  {feature.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full border border-[#d3c9ba] bg-[#f6f1e8] px-3 py-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase text-[#4f493f]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {feature.type === 'support' && (
-                <div className="mt-auto space-y-3 rounded-2xl border border-[#d8cfbf] bg-[#f8f3ea] p-4">
-                  <div className="flex gap-2">
-                    <div className="w-6 h-6 rounded-full bg-[#e7dece] border border-[#cfc5b5]" />
-                    <div className="flex-1 rounded-lg rounded-tl-none bg-[#efe6d8] p-2.5 text-[11px] text-[#4f493f]">
-                      Where is my order #1234?
-                    </div>
-                  </div>
-                  <div className="flex gap-2 flex-row-reverse">
-                    <div className="w-6 h-6 rounded-full bg-[#161512] text-[#f6f1e8] text-[10px] font-semibold flex items-center justify-center">V</div>
-                    <div className="flex-1 rounded-lg rounded-tr-none bg-[#161512] p-2.5 text-[11px] text-[#f6f1e8]">
-                      Hi! Your order is currently in transit. Expected delivery: Tuesday.
-                    </div>
-                  </div>
-                </div>
-              )}
-            </motion.div>
-          ))}
-
-          {compactCards.map((feature) => (
-            <motion.div
-              key={feature.title}
-              variants={itemVariants}
-              whileHover={{ y: -4 }}
-              className="md:col-span-2 rounded-[22px] border border-[#d8cfbf] bg-[#fffdf8] p-6 transition-all"
-            >
-              <div className="mb-4 inline-flex rounded-xl border border-[#d2c8b8] bg-[#f3ecdf] p-2.5">
-                {feature.icon}
-              </div>
-              <h3 className="text-[1.08rem] font-semibold text-[#161512] mb-2.5 leading-[1.35]">
-                {feature.title}
-              </h3>
-              <p className="text-[#5f584d] text-[14px] leading-[1.75]">
+              <p className="text-[#5f584d] leading-[1.75] text-[15px]">
                 {feature.body}
               </p>
             </motion.div>

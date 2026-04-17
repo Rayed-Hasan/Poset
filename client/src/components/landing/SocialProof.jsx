@@ -2,36 +2,52 @@ import React from 'react';
 import { motion } from 'framer-motion';
 
 const SocialProof = () => {
-  const industries = [
-    'E-Commerce',
-    'SaaS',
-    'Agencies',
-    'Local Services',
-    'Hospitality',
+  const testimonials = [
+    {
+      quote: 'Placeholder: customer quote from a solo founder or freelancer.',
+      label: 'Solo Founder / Freelancer',
+    },
+    {
+      quote: 'Placeholder: customer quote from a growing mid-size business.',
+      label: 'Mid-Size Business',
+    },
+    {
+      quote: 'Placeholder: customer quote from an agency or enterprise team.',
+      label: 'Agency / Enterprise',
+    },
   ];
 
   return (
-    <section className="relative z-10 py-10 border-y border-[#d9d0c2] bg-[#f1eadf]">
+    <section className="relative z-10 border-y border-[#d9d0c2] bg-[#f1eadf] px-6 py-20">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-10">
+        <div className="mx-auto max-w-3xl text-center">
           <p className="text-[#756d5f] text-[11px] font-semibold tracking-[0.16em] uppercase">
-            Trusted by teams across
+            Social Proof
           </p>
+          <h2 className="mt-4 text-[2rem] md:text-[2.6rem] font-semibold tracking-[-0.02em] text-[#161512]">
+            Built for businesses of every size.
+          </h2>
+          <p className="mt-4 text-[16px] leading-[1.8] text-[#5f584d]">
+            From solo founders to established teams, Velora scales with you.
+          </p>
+        </div>
 
-          <div className="flex w-full md:w-auto overflow-x-auto md:overflow-visible justify-start md:justify-center items-center gap-3 pb-2 md:pb-0 scrollbar-hide">
-            {industries.map((name, idx) => (
-              <motion.div
-                key={name}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.1 }}
-                viewport={{ once: true }}
-                className="shrink-0 px-4 py-2 rounded-full border border-[#d2c9ba] bg-[#fffdf8] text-[#201d17] text-[13px] font-semibold hover:border-[#bcae9a] transition-all cursor-default"
-              >
-                {name}
-              </motion.div>
-            ))}
-          </div>
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
+          {testimonials.map((item, idx) => (
+            <motion.div
+              key={item.label}
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.08 }}
+              viewport={{ once: true }}
+              className="rounded-2xl border border-[#d2c9ba] bg-[#fffdf8] p-6"
+            >
+              <p className="text-[14px] leading-[1.8] text-[#5f584d]">{item.quote}</p>
+              <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#756d5f]">
+                {item.label}
+              </p>
+            </motion.div>
+          ))}
         </div>
       </div>
     </section>

@@ -43,29 +43,45 @@ const FAQItem = ({ question, answer }) => {
 const FAQ = () => {
   const faqs = [
     {
-      question: 'Do I need a WhatsApp Business API account?',
-      answer: 'Yes — but we walk you through the Meta verification process during onboarding. Most businesses are approved within 48 hours.'
+      question: 'Do I need a WhatsApp Business API account to use Velora?',
+      answer:
+        'Yes — but we walk you through every step. Most businesses get approved within 48 hours, and we handle the technical setup guidance for you. If you get stuck, reach out and our team will help.',
+    },
+    {
+      question: 'What about Instagram? Do I need a business account?',
+      answer:
+        "Yes. You'll need an Instagram Business Account connected to a Facebook Page. If you already run ads or have a business profile, you're likely already set. Setup takes under 10 minutes.",
+    },
+    {
+      question: "Will my customers know they're talking to an AI?",
+      answer:
+        "Only if you want them to. You configure your AI persona — its name, its tone, and how it introduces itself. You can set it up as \"Aria from [Your Business]\" or any name and voice that fits your brand. You're always in control.",
+    },
+    {
+      question: "What happens when the AI doesn't know the answer?",
+      answer:
+        'Velora escalates the conversation to your team automatically — with the full chat history attached. Your agent never has to ask "can you repeat your issue?" They pick up exactly where the AI left off.',
     },
     {
       question: 'Can Velora handle multiple languages?',
-      answer: 'Yes. The AI responds in the same language your customer writes in — no configuration needed.'
+      answer:
+        'Yes. The AI detects the language your customer is writing in and responds in the same language — no manual configuration needed. This works across 90+ languages including Arabic, Spanish, French, Portuguese, and many more.',
     },
     {
-      question: 'What happens when the AI doesn\'t know the answer?',
-      answer: 'Velora escalates to your human agents automatically, passing the full conversation context so they can pick up exactly where the AI left off.'
+      question: 'Is my customer data secure?',
+      answer:
+        "All data is encrypted at rest (AES-256) and in transit (TLS 1.3). Your customer conversations are never used to train AI models without your explicit consent. Each business's data is completely isolated — no cross-account visibility, ever.",
     },
     {
-      question: 'Is my customer data safe?',
-      answer: 'All data is encrypted at rest (AES-256) and in transit (TLS 1.3). We never train our models on your customer conversations. Each business\'s data is fully isolated.'
+      question: 'How is Velora different from Intercom or Freshdesk?',
+      answer:
+        "Those tools are built for enterprise ops teams with large budgets and months of setup time. Velora is built to be up and running in minutes — with WhatsApp and Instagram built in from day one, not as expensive add-ons. Our entry plan starts at ₹999/month. Intercom starts at ₹6,200+.",
     },
     {
-      question: 'Can I try it without a credit card?',
-      answer: 'Yes. Starter includes a 7-day free trial with full features and no credit card required. Growth and Scale start after checkout.'
+      question: 'Can I try Velora before paying?',
+      answer:
+        'Yes — on the Starter plan. Starter includes a 7-day free trial with full access and no credit card required. You get the real product, not a limited demo. Growth and Scale plans start after checkout, but you can cancel any monthly plan before the next billing cycle.',
     },
-    {
-      question: 'How is Velora different from Intercom or Zendesk?',
-      answer: 'Those tools are built for enterprise budgets. Velora is built for small businesses that need WhatsApp-native automation, AI included, and predictable India-first pricing.'
-    }
   ];
 
   return (

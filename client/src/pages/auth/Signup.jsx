@@ -70,6 +70,7 @@ export default function Signup() {
   const [company, setCompany] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [searchParams] = useSearchParams();
@@ -366,13 +367,51 @@ export default function Signup() {
                 )}
               </div>
 
+              {/* Terms & Conditions checkbox */}
+              <div className="flex items-start gap-3 px-0.5">
+                <div className="relative flex items-center justify-center mt-0.5">
+                  <input
+                    id="terms-accept"
+                    type="checkbox"
+                    checked={termsAccepted}
+                    onChange={(e) => setTermsAccepted(e.target.checked)}
+                    disabled={isLoading}
+                    className="w-4 h-4 rounded border-border accent-text-primary cursor-pointer shrink-0 disabled:opacity-50"
+                  />
+                </div>
+                <label
+                  htmlFor="terms-accept"
+                  className="text-[12px] text-text-secondary leading-relaxed cursor-pointer select-none"
+                >
+                  I agree to Velora&apos;s{' '}
+                  <Link
+                    to="/legal/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-text-primary font-semibold underline underline-offset-2 hover:opacity-80"
+                  >
+                    Terms of Service
+                  </Link>{' '}
+                  and{' '}
+                  <Link
+                    to="/legal/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-text-primary font-semibold underline underline-offset-2 hover:opacity-80"
+                  >
+                    Privacy Policy
+                  </Link>
+                  . I understand my data is processed per Velora&apos;s privacy practices.
+                </label>
+              </div>
+
               {/* Submit */}
               <motion.button
-                whileHover={{ scale: isLoading ? 1 : 1.01 }}
-                whileTap={{ scale: isLoading ? 1 : 0.99 }}
+                whileHover={{ scale: isLoading || !termsAccepted ? 1 : 1.01 }}
+                whileTap={{ scale: isLoading || !termsAccepted ? 1 : 0.99 }}
                 type="submit"
-                disabled={isLoading}
-                className="w-full mt-2 py-[13px] bg-text-primary text-shell text-[14px] font-bold rounded-[12px] transition-all flex items-center justify-center gap-2.5 shadow-lg disabled:opacity-60 hover:bg-[#2a2a2a]"
+                disabled={isLoading || !termsAccepted}
+                className="w-full mt-2 py-[13px] bg-text-primary text-shell text-[14px] font-bold rounded-[12px] transition-all flex items-center justify-center gap-2.5 shadow-lg disabled:opacity-60 hover:bg-[#2a2a2a] disabled:cursor-not-allowed"
               >
                 {isLoading ? (
                   <><Loader2 size={17} className="animate-spin" /> Creating Account…</>
@@ -386,7 +425,8 @@ export default function Signup() {
             <div className="mt-5 flex items-start gap-2.5 p-3.5 bg-accent-green-bg/40 border-[0.5px] border-accent-green-text/10 rounded-xl">
               <Shield size={13} className="text-accent-green-text shrink-0 mt-0.5" />
               <p className="text-[11px] text-text-secondary leading-relaxed font-medium">
-                By joining, you agree to our Terms of Service. Your data is protected with end-to-end encryption.
+                Your data is protected with AES-256 encryption. We never sell your data or use
+                your conversations to train AI without consent.
               </p>
             </div>
 

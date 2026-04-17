@@ -1,14 +1,15 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { VeloraLogoIcon } from '../VeloraLogo';
 
 const Hero = () => {
+  const navigate = useNavigate();
+
   const containerVariants = {
     hidden: {},
     visible: {
-      transition: {
-        staggerChildren: 0.12,
-      },
+      transition: { staggerChildren: 0.12 },
     },
   };
 
@@ -22,9 +23,9 @@ const Hero = () => {
   };
 
   const trustPoints = [
-    'Starter plan: 7-day trial, no card required',
-    '5-minute setup',
-    'WhatsApp-native from day one',
+    'Starter plan: 7-day free trial',
+    'No credit card required',
+    'Setup in 5 minutes',
   ];
 
   return (
@@ -60,33 +61,34 @@ const Hero = () => {
             <span className="relative flex h-2.5 w-2.5 items-center justify-center">
               <VeloraLogoIcon size={10} className="text-[#5f584d]" />
             </span>
-            Built for Real Business Conversations
+            WhatsApp · Instagram · Web · All in One AI
           </motion.div>
 
           <motion.h1
             variants={itemVariants}
             className="mt-8 text-[2.5rem] sm:text-[3.3rem] lg:text-[4.3rem] font-semibold tracking-[-0.04em] leading-[1.06] text-[#161512]"
           >
-            AI support that sounds
+            One AI. Every conversation.
             <br />
-            like your own team.
+            <span className="text-[#5f584d]">Every channel you're already on.</span>
           </motion.h1>
 
           <motion.p
             variants={itemVariants}
             className="mt-6 max-w-xl text-[16px] sm:text-[18px] leading-[1.8] text-[#5f584d]"
           >
-            Velora gives small businesses an AI-powered support agent and WhatsApp sales bot
-            that works 24/7, so your team handles fewer tickets and closes more deals.
+            Velora connects to WhatsApp, Instagram DMs, and your website — then handles
+            support, qualifies leads, and follows up automatically. Your team only steps in
+            for the conversations that actually need them.
           </motion.p>
 
           <motion.div variants={itemVariants} className="mt-10 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <a
-              href="#waitlist"
+            <button
+              onClick={() => navigate('/signup')}
               className="inline-flex items-center justify-center rounded-full border border-[#161512] bg-[#161512] px-7 py-3 text-[14px] font-semibold text-[#f6f1e8] transition hover:bg-[#2a261f]"
             >
-              Join the Waitlist
-            </a>
+              Start free on Starter →
+            </button>
             <a
               href="#how-it-works"
               className="inline-flex items-center justify-center rounded-full border border-[#d1c8ba] bg-[#fffdf8] px-7 py-3 text-[14px] font-semibold text-[#161512] transition hover:border-[#b9ae9d]"
@@ -118,7 +120,7 @@ const Hero = () => {
             <div className="rounded-[22px] border border-[#d8d0c2] bg-[#f7f2e9] p-2">
               <motion.img
                 src="/dashboard-mockup.png"
-                alt="Velora dashboard preview"
+                alt="Velora dashboard — AI support for WhatsApp, Instagram and web"
                 className="hero-dashboard w-full rounded-[14px] border border-[#d8d0c2]"
                 loading="eager"
                 whileHover={{ filter: 'brightness(1.04)' }}

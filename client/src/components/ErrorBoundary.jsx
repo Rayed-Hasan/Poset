@@ -9,6 +9,17 @@
 import { Component } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 
+const CHUNK_RETRY_KEY = "velora.chunk-retry-once";
+
+function isRecoverableChunkError(error) {
+  const message = String(error?.message || "").toLowerCase();
+  return (
+    message.includes("chunkloaderror") ||
+    message.includes("loading chunk") ||
+    message.includes("failed to fetch dynamically imported module")
+  );
+}
+
 function reportClientCrash(error, errorInfo) {
   const payload = {
     message: error?.message || "Unknown React render error",
@@ -45,16 +56,31 @@ export default class ErrorBoundary extends Component {
     this.state = { hasError: false, error: null };
   }
 
+  componentDidMount() {
+    sessionStorage.removeItem(CHUNK_RETRY_KEY);
+  }
+
   static getDerivedStateFromError(error) {
     return { hasError: true, error };
   }
 
   componentDidCatch(error, errorInfo) {
     console.error("[ErrorBoundary] Caught error:", error, errorInfo);
+
+    if (isRecoverableChunkError(error)) {
+      const hasRetried = sessionStorage.getItem(CHUNK_RETRY_KEY) === "1";
+      if (!hasRetried) {
+        sessionStorage.setItem(CHUNK_RETRY_KEY, "1");
+        window.location.reload();
+        return;
+      }
+    }
+
     reportClientCrash(error, errorInfo);
   }
 
   handleReload = () => {
+    sessionStorage.removeItem(CHUNK_RETRY_KEY);
     this.setState({ hasError: false, error: null });
     window.location.reload();
   };
@@ -88,7 +114,7 @@ export default class ErrorBoundary extends Component {
               className="inline-flex items-center gap-2 px-6 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl hover:bg-[#2a2a2a] transition-all shadow-lg active:scale-[0.98]"
             >
               <RefreshCw size={16} />
-              Reload Dashboard
+              Reload Page
             </button>
           </div>
         </div>
