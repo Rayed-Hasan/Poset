@@ -54,8 +54,8 @@ export default function Header({ onMenuClick }) {
         </button>
 
         {/* Breadcrumbs */}
-        <span className="hidden sm:inline text-[12px] text-[#aaa]">Velora</span>
-        <span className="hidden sm:inline text-[12px] text-[#ccc]">/</span>
+        <span className="hidden sm:inline text-[12px] text-text-muted">Velora</span>
+        <span className="hidden sm:inline text-[12px] text-text-light">/</span>
         <span className="text-[12px] text-text-primary font-medium">{currentPage}</span>
 
         {/* Right Actions */}
@@ -73,7 +73,7 @@ export default function Header({ onMenuClick }) {
           <button
             onClick={toggleTheme}
             title={theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}
-            className="w-7 h-7 rounded-md border-[0.5px] border-border bg-main flex items-center justify-center cursor-pointer hover:bg-white transition-colors"
+            className="w-7 h-7 rounded-md border-[0.5px] border-border bg-main flex items-center justify-center cursor-pointer hover:bg-sb transition-colors"
           >
             {theme === 'dark' ? <Sun size={13} className="text-text-secondary" /> : <Moon size={13} className="text-text-secondary" />}
           </button>
@@ -82,7 +82,7 @@ export default function Header({ onMenuClick }) {
           <button
             onClick={() => navigate('/dashboard/inbox')}
             title="View Inbox"
-            className="w-7 h-7 rounded-md border-[0.5px] border-border bg-main flex items-center justify-center cursor-pointer relative hover:bg-white transition-colors"
+            className="w-7 h-7 rounded-md border-[0.5px] border-border bg-main flex items-center justify-center cursor-pointer relative hover:bg-sb transition-colors"
           >
             <Bell size={13} className="text-text-secondary" />
           </button>
@@ -112,7 +112,7 @@ export default function Header({ onMenuClick }) {
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 10 }}
               transition={{ duration: 0.2 }}
-              className="bg-white rounded-[20px] shadow-2xl w-full max-w-[440px] p-8 relative"
+              className="bg-main rounded-[20px] shadow-2xl w-full max-w-[440px] p-8 relative"
               onClick={(e) => e.stopPropagation()}
             >
               <button
@@ -143,7 +143,7 @@ export default function Header({ onMenuClick }) {
                     placeholder="e.g. Sales Assistant, Support Bot"
                     autoFocus
                     onKeyDown={(e) => e.key === 'Enter' && handleCreateBot()}
-                    className="w-full bg-main/30 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-medium text-text-primary placeholder:text-text-light focus:outline-none focus:border-text-primary focus:bg-white transition-all"
+                    className="w-full bg-main/30 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-medium text-text-primary placeholder:text-text-light focus:outline-none focus:border-text-primary focus:bg-main transition-all"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -155,7 +155,7 @@ export default function Header({ onMenuClick }) {
                     value={botPersonality}
                     onChange={(e) => setBotPersonality(e.target.value)}
                     placeholder="e.g. Friendly SaaS sales representative"
-                    className="w-full bg-main/30 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-medium text-text-primary placeholder:text-text-light focus:outline-none focus:border-text-primary focus:bg-white transition-all"
+                    className="w-full bg-main/30 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-medium text-text-primary placeholder:text-text-light focus:outline-none focus:border-text-primary focus:bg-main transition-all"
                   />
                 </div>
               </div>
@@ -163,7 +163,7 @@ export default function Header({ onMenuClick }) {
               <div className="flex gap-3 mt-8">
                 <button
                   onClick={() => setShowNewBotModal(false)}
-                  className="flex-1 py-2.5 bg-white border-[0.5px] border-border text-text-primary text-[13px] font-bold rounded-[10px] hover:bg-main transition-all"
+                  className="flex-1 py-2.5 bg-main border-[0.5px] border-border text-text-primary text-[13px] font-bold rounded-[10px] hover:bg-sb transition-all"
                 >
                   Cancel
                 </button>
@@ -172,7 +172,7 @@ export default function Header({ onMenuClick }) {
                   whileTap={{ scale: isCreating ? 1 : 0.99 }}
                   onClick={handleCreateBot}
                   disabled={isCreating || !botName.trim()}
-                  className="flex-1 py-2.5 bg-text-primary text-shell text-[13px] font-bold rounded-[10px] flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 hover:bg-[#2a2a2a] transition-all"
+                  className="flex-1 py-2.5 bg-text-primary text-shell text-[13px] font-bold rounded-[10px] flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 hover:opacity-90 transition-all"
                 >
                   {isCreating ? (
                     <><Loader2 size={15} className="animate-spin" /> Creating…</>

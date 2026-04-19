@@ -20,7 +20,7 @@ export default function Layout() {
   }, [location.pathname]);
 
   return (
-    <div className="flex w-full h-full bg-shell overflow-hidden relative">
+    <div className="dashboard-theme flex w-full h-full bg-shell overflow-hidden relative">
       <CommandPalette />
       
       {/* Sidebar - Desktop */}

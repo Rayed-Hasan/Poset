@@ -12,9 +12,9 @@
   --color-sb: #f0ede6;
   --color-border: #dddbd4;
   --color-text-primary: #1a1a1a;
-  --color-text-secondary: #706e68;
-  --color-text-muted: #aaa8a0;
-  --color-text-light: #c8c5bc;
+  --color-text-secondary: #615c53;
+  --color-text-muted: #7a756a;
+  --color-text-light: #8e887d;
 
   --color-accent-purp-bg: #eeedfe;
   --color-accent-purp-text: #534ab7;
@@ -41,9 +41,9 @@
   --color-sb: #1a1a1a;
   --color-border: #2d2d2d;
   --color-text-primary: #f0f0f0;
-  --color-text-secondary: #a0a0a0;
-  --color-text-muted: #707070;
-  --color-text-light: #4a4a4a;
+  --color-text-secondary: #c2c2c2;
+  --color-text-muted: #a0a0a0;
+  --color-text-light: #7d7d7d;
 
   --color-accent-purp-bg: #1a1a3a;
   --color-accent-purp-text: #a7a1ff;
@@ -61,6 +61,59 @@
 
   background-color: var(--color-main);
   color: var(--color-text-primary);
+}
+
+.dashboard-theme {
+  background-image: none;
+  background-repeat: no-repeat;
+}
+
+/*
+  Dashboard-only dark mode compatibility layer.
+  Many dashboard views still use fixed light utility classes (e.g., bg-white,
+  gray text tokens). This keeps those utilities readable in dark mode without
+  changing public marketing/auth pages.
+*/
+.dark .dashboard-theme [class~="bg-white"] {
+  background-color: var(--color-sb) !important;
+}
+
+.dark .dashboard-theme [class*="bg-white/"] {
+  background-color: color-mix(in srgb, var(--color-sb) 84%, transparent) !important;
+}
+
+.dark .dashboard-theme [class*="hover:bg-white"]:hover {
+  background-color: var(--color-main) !important;
+}
+
+.dark .dashboard-theme [class*="focus:bg-white"]:focus {
+  background-color: var(--color-main) !important;
+}
+
+.dark .dashboard-theme [class*="bg-gray-100"] {
+  background-color: var(--color-shell) !important;
+}
+
+.dark .dashboard-theme [class*="bg-gray-200"] {
+  background-color: var(--color-border) !important;
+}
+
+.dark .dashboard-theme [class*="text-gray-800"] {
+  color: var(--color-text-primary) !important;
+}
+
+.dark .dashboard-theme [class*="text-gray-700"],
+.dark .dashboard-theme [class*="text-gray-500"],
+.dark .dashboard-theme [class*="text-gray-400"] {
+  color: var(--color-text-secondary) !important;
+}
+
+.dark .dashboard-theme [class*="border-gray-200"] {
+  border-color: var(--color-border) !important;
+}
+
+.dark .dashboard-theme [class*="hover:bg-[#2a2a2a]"]:hover {
+  background-color: var(--color-text-secondary) !important;
 }
 
 @layer base {

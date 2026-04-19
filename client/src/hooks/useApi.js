@@ -6,6 +6,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import toast from "react-hot-toast";
+import { useAuthStore } from "../store/authStore";
 
 export function useApi() {
   return api;
@@ -63,6 +64,33 @@ export function useBotPerformance() {
       return res.data?.data || [];
     },
     staleTime: 60_000,
+    retry: 1,
+  });
+}
+
+export function useDashboardTimeseries(metric = "conversations", rangeDays = 30) {
+  const normalizedMetric = typeof metric === "string" ? metric : "conversations";
+  const normalizedRange = Number.isInteger(rangeDays) ? rangeDays : 30;
+
+  return useQuery({
+    queryKey: ["dashboard-timeseries", normalizedMetric, normalizedRange],
+    queryFn: async () => {
+      const res = await api.get("/api/dashboard/timeseries", {
+        params: {
+          metric: normalizedMetric,
+          range_days: normalizedRange,
+        },
+      });
+
+      return (
+        res.data?.data || {
+          metric: normalizedMetric,
+          range_days: normalizedRange,
+          series: [],
+        }
+      );
+    },
+    staleTime: 30_000,
     retry: 1,
   });
 }
@@ -899,7 +927,8 @@ export function useVerifyPayment() {
       const res = await api.post("/api/billing/verify", paymentData);
       return res.data?.data;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      await useAuthStore.getState().loadWorkspaces();
       queryClient.invalidateQueries({ queryKey: ["workspace"] });
       toast.success("Plan upgraded successfully! 🎉");
     },

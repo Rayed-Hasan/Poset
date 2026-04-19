@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   Loader2,
 } from 'lucide-react';
+import ConfigurableAnalyticsGraph from '../../components/dashboard/ConfigurableAnalyticsGraph';
 
 const STARTER_MESSAGE_LIMIT = 1000;
 
@@ -35,7 +36,7 @@ export default function StarterOverview() {
 
   return (
     <div className="animate-fade-in-up pb-12">
-      <div className="mb-8 rounded-2xl border border-border bg-gradient-to-br from-white to-main/40 p-7">
+      <div className="mb-8 rounded-2xl border border-border bg-gradient-to-br from-main to-sb p-7">
         <div className="flex items-start justify-between gap-6">
           <div>
             <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-accent-amb-bg px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-accent-amb-text">
@@ -84,6 +85,10 @@ export default function StarterOverview() {
           value={isLoading ? '...' : `${deflectionRate}%`}
           subtitle="Auto-resolved conversations"
         />
+      </div>
+
+      <div className="mb-6">
+        <ConfigurableAnalyticsGraph />
       </div>
 
       <div className="grid grid-cols-2 gap-4">

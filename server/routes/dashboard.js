@@ -290,8 +290,145 @@ router.get(
 );
 
 // =============================================================================
+// GET /api/dashboard/timeseries — Daily metric series for configurable graphs
+// =============================================================================
+router.get(
+  "/timeseries",
+  verifyJWT,
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const workspaceId = req.workspaceId;
+      const rangeDays = parseRangeDays(req.query?.range_days);
+      const requestedMetric = typeof req.query?.metric === "string" ? req.query.metric : "conversations";
+      const metric = normalizeTimeseriesMetric(requestedMetric);
+
+      const { startIso, bucketKeys } = createDateBuckets(rangeDays);
+      const buckets = new Map(bucketKeys.map((key) => [key, 0]));
+
+      if (metric === "conversations") {
+        const { data, error } = await supabaseAdmin
+          .from("conversations")
+          .select("created_at")
+          .eq("workspace_id", workspaceId)
+          .gte("created_at", startIso)
+          .order("created_at", { ascending: true });
+
+        if (error) throw error;
+
+        for (const row of data || []) {
+          const key = row?.created_at?.slice(0, 10);
+          if (buckets.has(key)) {
+            buckets.set(key, (buckets.get(key) || 0) + 1);
+          }
+        }
+      } else {
+        const { data, error } = await supabaseAdmin
+          .from("leads")
+          .select("created_at, status, score")
+          .eq("workspace_id", workspaceId)
+          .gte("created_at", startIso)
+          .order("created_at", { ascending: true });
+
+        if (error) throw error;
+
+        for (const row of data || []) {
+          const key = row?.created_at?.slice(0, 10);
+          if (!buckets.has(key)) continue;
+
+          const status = row?.status || "";
+          const score = Number(row?.score) || 0;
+
+          const qualifiesForMetric =
+            metric === "leads"
+              ? true
+              : metric === "qualified_leads"
+                ? ["qualified", "proposal", "converted"].includes(status)
+                : metric === "converted_leads"
+                  ? status === "converted"
+                  : metric === "hot_leads"
+                    ? score >= 70
+                    : false;
+
+          if (qualifiesForMetric) {
+            buckets.set(key, (buckets.get(key) || 0) + 1);
+          }
+        }
+      }
+
+      const series = bucketKeys.map((date) => ({
+        date,
+        label: formatBucketLabel(date),
+        value: buckets.get(date) || 0,
+      }));
+
+      return res.status(200).json({
+        data: {
+          metric,
+          requested_metric: requestedMetric,
+          range_days: rangeDays,
+          series,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
 // Helpers
 // =============================================================================
+
+function parseRangeDays(rawRangeDays) {
+  const parsed = Number.parseInt(rawRangeDays, 10);
+  if (!Number.isInteger(parsed)) return 30;
+  if (parsed < 1) return 1;
+  if (parsed > 365) return 365;
+  return parsed;
+}
+
+function normalizeTimeseriesMetric(metric) {
+  switch (metric) {
+    case "crm":
+      return "leads";
+    case "sales":
+      return "converted_leads";
+    case "conversations":
+    case "leads":
+    case "qualified_leads":
+    case "converted_leads":
+    case "hot_leads":
+      return metric;
+    default:
+      return "conversations";
+  }
+}
+
+function createDateBuckets(rangeDays) {
+  const end = new Date();
+  end.setHours(0, 0, 0, 0);
+
+  const start = new Date(end);
+  start.setDate(start.getDate() - (rangeDays - 1));
+
+  const bucketKeys = [];
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    bucketKeys.push(cursor.toISOString().slice(0, 10));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  return {
+    startIso: start.toISOString(),
+    bucketKeys,
+  };
+}
+
+function formatBucketLabel(dateKey) {
+  const date = new Date(`${dateKey}T00:00:00.000Z`);
+  return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+}
 
 function getMonthStart() {
   const now = new Date();

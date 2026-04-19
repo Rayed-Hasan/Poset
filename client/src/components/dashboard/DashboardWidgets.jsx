@@ -13,7 +13,7 @@ export function KPICard({ label, value, trend, trendValue, icon: Icon, onClick }
       <div className="flex items-center justify-between mb-3">
         <span className="text-[11px] text-text-muted font-medium tracking-[.02em] uppercase">{label}</span>
         <div className="w-[22px] h-[22px] rounded-[5px] bg-sb flex items-center justify-center group-hover:bg-text-primary transition-colors">
-          <Icon className="w-3 h-3 text-text-secondary group-hover:text-white transition-colors" strokeWidth={2.5} />
+          <Icon className="w-3 h-3 text-text-secondary group-hover:text-shell transition-colors" strokeWidth={2.5} />
         </div>
       </div>
       <div className="text-[28px] font-fira font-semibold text-text-primary tracking-[-1.2px] leading-none mb-2 tabular-nums">

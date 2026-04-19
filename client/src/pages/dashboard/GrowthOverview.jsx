@@ -14,6 +14,7 @@ import {
   Loader2,
   GitBranch,
 } from 'lucide-react';
+import ConfigurableAnalyticsGraph from '../../components/dashboard/ConfigurableAnalyticsGraph';
 
 export default function GrowthOverview() {
   const { data: stats, isLoading: statsLoading } = useDashboardStats(90);
@@ -92,6 +93,10 @@ export default function GrowthOverview() {
           value={statsLoading ? '...' : resolutionTime}
           subtitle="Average response latency"
         />
+      </div>
+
+      <div className="mb-6">
+        <ConfigurableAnalyticsGraph />
       </div>
 
       <div className="grid grid-cols-2 gap-4">

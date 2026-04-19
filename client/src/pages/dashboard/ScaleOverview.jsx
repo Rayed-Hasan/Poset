@@ -19,6 +19,7 @@ import {
   IndianRupee,
   Gauge,
 } from 'lucide-react';
+import ConfigurableAnalyticsGraph from '../../components/dashboard/ConfigurableAnalyticsGraph';
 
 export default function ScaleOverview() {
   const { data: stats, isLoading: statsLoading } = useDashboardStats(90);
@@ -89,6 +90,10 @@ export default function ScaleOverview() {
           label="Hot Leads"
           value={statsLoading ? '...' : (kpis.hot_leads ?? 0).toLocaleString()}
         />
+      </div>
+
+      <div className="mb-6">
+        <ConfigurableAnalyticsGraph />
       </div>
 
       <div className="mb-4 grid grid-cols-3 gap-4">

@@ -21,7 +21,7 @@ const initialNodes = [
       triggerType: 'onLeadScoreIncreased',
     },
     position: { x: 250, y: 25 },
-    className: 'bg-white border-2 border-indigo-500 rounded-lg p-4 font-bold text-sm shadow-md',
+    className: 'bg-main border-2 border-indigo-500 rounded-lg p-4 font-bold text-sm text-text-primary shadow-md',
   },
 ];
 
@@ -47,7 +47,7 @@ function buildNodeByType(type, sequence) {
         },
       },
       position,
-      className: 'bg-yellow-50 border-2 border-yellow-500 rounded-lg p-4 font-bold text-sm shadow-md',
+      className: 'bg-yellow-50 border-2 border-yellow-500 rounded-lg p-4 font-bold text-sm text-yellow-900 shadow-md',
     };
   }
 
@@ -60,7 +60,7 @@ function buildNodeByType(type, sequence) {
       actionConfig: {},
     },
     position,
-    className: 'bg-purple-50 border-2 border-purple-500 rounded-lg p-4 font-bold text-sm shadow-md',
+    className: 'bg-purple-50 border-2 border-purple-500 rounded-lg p-4 font-bold text-sm text-purple-900 shadow-md',
   };
 }
 
@@ -80,11 +80,11 @@ export default function AutomationBuilder({ onSave, onCancel, isSaving = false }
   }, [nodes, setNodes]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-gray-100 flex flex-col">
-      <div className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-6 shadow-sm">
-        <h2 className="font-bold text-gray-800">Workflow Builder</h2>
+    <div className="fixed inset-0 z-50 bg-shell flex flex-col">
+      <div className="h-14 bg-main border-b border-border flex items-center justify-between px-6 shadow-sm">
+        <h2 className="font-bold text-text-primary">Workflow Builder</h2>
         <div className="flex items-center gap-3">
-          <button onClick={onCancel} className="text-gray-500 hover:text-gray-700 font-medium text-sm">Cancel</button>
+          <button onClick={onCancel} className="text-text-secondary hover:text-text-primary font-medium text-sm">Cancel</button>
           <button
             onClick={() => onSave(nodes, edges)}
             disabled={isSaving}
@@ -103,9 +103,9 @@ export default function AutomationBuilder({ onSave, onCancel, isSaving = false }
           onConnect={onConnect}
           fitView
         >
-          <Panel position="top-left" className="bg-white p-4 rounded-xl shadow-lg border border-gray-200 flex gap-2">
+          <Panel position="top-left" className="bg-main p-4 rounded-xl shadow-lg border border-border flex gap-2">
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Add Nodes</span>
+              <span className="text-xs font-bold text-text-muted uppercase tracking-widest mb-1">Add Nodes</span>
               <button 
                 onClick={() => addNode('condition')}
                 className="bg-yellow-100 text-yellow-800 px-3 py-1.5 rounded-md text-xs font-bold border border-yellow-200 hover:bg-yellow-200"

@@ -219,14 +219,14 @@ export default function WidgetPreview({ embedSnippet }) {
                               <Bot size={18} />
                            </div>
                            <div>
-                              <p className="text-[12px] font-bold text-white leading-tight">Velora Assistant</p>
+                              <p className="text-[12px] font-bold text-shell leading-tight">Velora Assistant</p>
                               <div className="flex items-center gap-1">
                                  <span className="w-1 h-1 bg-accent-green-text rounded-full" />
-                                 <p className="text-[9px] font-bold text-white/50 uppercase tracking-tighter">AI Online</p>
+                                 <p className="text-[9px] font-bold text-shell/60 uppercase tracking-tighter">AI Online</p>
                               </div>
                            </div>
                         </div>
-                        <button onClick={() => setIsOpen(false)} className="text-white/40 hover:text-white transition-colors">
+                        <button onClick={() => setIsOpen(false)} className="text-shell/50 hover:text-shell transition-colors">
                            <X size={16} />
                         </button>
                      </div>
@@ -243,7 +243,7 @@ export default function WidgetPreview({ embedSnippet }) {
                               </div>
                               <div className={cn(
                                 "p-3 rounded-2xl text-[11px] font-medium leading-relaxed shadow-xs",
-                                msg.role === 'assistant' ? "bg-white border-[0.5px] border-border text-text-primary rounded-tl-none" : "bg-text-primary text-white rounded-tr-none"
+                                msg.role === 'assistant' ? "bg-white border-[0.5px] border-border text-text-primary rounded-tl-none" : "bg-text-primary text-shell rounded-tr-none"
                               )}>
                                  {msg.text}
                               </div>
@@ -258,7 +258,7 @@ export default function WidgetPreview({ embedSnippet }) {
                            placeholder="Type a message..." 
                            className="flex-1 bg-main px-3 py-2 rounded-xl text-[11px] font-medium focus:outline-none"
                         />
-                        <button className="w-8 h-8 bg-text-primary text-white rounded-lg flex items-center justify-center">
+                        <button className="w-8 h-8 bg-text-primary text-shell rounded-lg flex items-center justify-center">
                            <Send size={14} />
                         </button>
                      </div>
@@ -276,7 +276,7 @@ export default function WidgetPreview({ embedSnippet }) {
                   <AnimatePresence mode="wait">
                     {isOpen ? (
                       <motion.div key="close" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}>
-                        <X size={24} className="text-white" />
+                                    <X size={24} className="text-shell" />
                       </motion.div>
                     ) : (
                       <motion.div key="msg" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }} transition={{ duration: 0.2 }}>

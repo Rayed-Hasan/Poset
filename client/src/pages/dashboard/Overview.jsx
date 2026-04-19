@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { KPICard, InboxRow, LeadRow } from '../../components/dashboard/DashboardWidgets';
 import OnboardingChecklist from '../../components/dashboard/OnboardingChecklist';
+import ConfigurableAnalyticsGraph from '../../components/dashboard/ConfigurableAnalyticsGraph';
 
 export default function Overview() {
   const user = useAuthStore((s) => s.user);
@@ -230,6 +231,10 @@ export default function Overview() {
           </div>
 
         </div>
+      </div>
+
+      <div className="mb-3.5">
+        <ConfigurableAnalyticsGraph />
       </div>
 
       {/* Bottom Grid Row */}

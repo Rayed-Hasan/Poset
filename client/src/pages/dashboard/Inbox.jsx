@@ -96,7 +96,7 @@ export default function Inbox() {
               <input 
                 type="text" 
                 placeholder="Search messages..." 
-                className="pl-9 pr-3 py-1.5 w-full bg-white border-[0.5px] border-border rounded-[8px] text-[12px] focus:outline-none focus:border-text-primary transition-all text-text-primary placeholder-text-light"
+                className="pl-9 pr-3 py-1.5 w-full bg-white border-[0.5px] border-border rounded-[8px] text-[12px] focus:outline-none focus:border-text-primary transition-all text-text-primary placeholder:text-text-light"
               />
             </div>
             <button className="p-2 border-[0.5px] border-border rounded-[8px] text-text-secondary hover:bg-main hover:border-text-muted transition-all active:scale-95 bg-white shadow-sm">
@@ -286,7 +286,7 @@ export default function Inbox() {
                         }
                       }}
                       className={cn(
-                        "w-full border-[0.5px] rounded-[10px] pl-4 pr-12 py-3 text-[12.5px] focus:outline-none transition-all placeholder-text-light group-hover:bg-main",
+                        "w-full border-[0.5px] rounded-[10px] pl-4 pr-12 py-3 text-[12.5px] focus:outline-none transition-all placeholder:text-text-light group-hover:bg-main",
                         isManualTakeover 
                           ? "bg-white border-accent-amb-text/30 text-text-primary focus:border-accent-amb-text shadow-sm" 
                           : "bg-main/50 border-border text-text-primary disabled:cursor-not-allowed"
