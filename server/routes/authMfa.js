@@ -1,11 +1,12 @@
 import express from 'express';
-import { authenticator } from 'otplib';
+import { OTP } from 'otplib';
 import qrcode from 'qrcode';
 import { supabaseAdmin } from '../supabaseClient.js';
 import { verifyJWT } from '../middleware/auth.js';
 import { logger } from '../lib/logger.js';
 
 const router = express.Router();
+const totp = new OTP({ strategy: 'totp' });
 
 // TOTP Issuer name for authenticator apps
 const ISSUER = 'Velora';
@@ -53,8 +54,12 @@ router.post('/enroll/start', verifyJWT, async (req, res) => {
         }
 
         // Generate a new secret
-        const secret = authenticator.generateSecret();
-        const otpauth = authenticator.keyuri(userEmail, ISSUER, secret);
+        const secret = totp.generateSecret();
+        const otpauth = totp.generateURI({
+            issuer: ISSUER,
+            label: userEmail,
+            secret
+        });
         const qrCodeUrl = await qrcode.toDataURL(otpauth);
 
         // Store the unverified secret in the database
@@ -107,12 +112,12 @@ router.post('/enroll/verify', verifyJWT, async (req, res) => {
         }
 
         // Verify the code
-        const isValid = authenticator.verify({
+        const verification = totp.verifySync({
             token: code,
             secret: factor.secret_encrypted // TODO: Decrypt
         });
 
-        if (!isValid) {
+        if (!verification.valid) {
             return res.status(400).json({ error: 'Invalid verification code' });
         }
 
@@ -158,12 +163,12 @@ router.post('/challenge/verify', verifyJWT, async (req, res) => {
         }
 
         // Verify the code
-        const isValid = authenticator.verify({
+        const verification = totp.verifySync({
             token: code,
             secret: factor.secret_encrypted // TODO: Decrypt
         });
 
-        if (!isValid) {
+        if (!verification.valid) {
             return res.status(400).json({ error: 'Invalid verification code' });
         }
 

@@ -16,7 +16,7 @@ import { Router } from "express";
 import multer from "multer";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace } from "../middleware/auth.js";
-import { validateBody, validateParams } from "../middleware/validate.js";
+import { validateBody, validateParams, validateQuery } from "../middleware/validate.js";
 import { UUIDParamSchema, BotIdParamSchema } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { scrapeURL } from "../services/knowledge/parser.js";

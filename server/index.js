@@ -118,10 +118,10 @@ const server = app.listen(PORT, () => {
     {
       environment: NODE_ENV,
       port: Number(PORT),
-      supabaseUrl: SUPABASE_URL,
+      supabaseUrl: process.env.SUPABASE_URL,
       whatsappEnabled: Boolean(optional.WHATSAPP_VERIFY_TOKEN),
       razorpayEnabled: Boolean(optional.RAZORPAY_KEY_ID),
-      adminClientEnabled: Boolean(critical.SUPABASE_SERVICE_ROLE_KEY),
+      adminClientEnabled: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
       sentryEnabled,
       llmProvider,
     },
