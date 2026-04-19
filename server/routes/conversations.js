@@ -11,6 +11,7 @@ import { UUIDParamSchema } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { z } from "zod";
 import { logger, getRequestId } from "../lib/logger.js";
+import { emitWebhookEvent } from "../services/webhookService.js";
 
 const router = Router();
 
@@ -171,6 +172,17 @@ router.patch(
 
       if (error || !convo) {
         throw new AppError("Failed to update conversation.", 500);
+      }
+
+      if (status === "resolved") {
+        emitWebhookEvent(req.workspaceId, "conversation_closed", {
+          conversation_id: convo.id,
+          bot_id: convo.bot_id,
+          channel: convo.channel,
+          visitor_id: convo.visitor_id,
+          lead_id: convo.lead_id,
+          resolved_at: convo.resolved_at,
+        });
       }
 
       return res.status(200).json({ data: convo });

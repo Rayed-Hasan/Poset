@@ -9,8 +9,9 @@ const definition = {
     description: "Production API for Velora multi-tenant AI sales and support platform.",
   },
   servers: [
-    { url: "http://localhost:5000", description: "Local" },
-    { url: "https://api.velora.app", description: "Production" },
+    { url: "http://localhost:5000/api/v1", description: "Local (v1)" },
+    { url: "https://api.velora.app/api/v1", description: "Production (v1)" },
+    { url: "http://localhost:5000/api", description: "Local (Legacy)" },
   ],
   components: {
     securitySchemes: {

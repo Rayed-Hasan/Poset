@@ -61,6 +61,7 @@ export const actionQueue = new Queue("automation-actions-queue", {
 
 export const usageResetQueue = new Queue("usage-reset", { connection });
 export const monthlyReportQueue = new Queue("monthly-reports", { connection });
+export const webhookQueue = new Queue("webhook-deliveries", { connection });
 
 /**
  * Schedule monthly usage reset at midnight UTC on the first day of each month.

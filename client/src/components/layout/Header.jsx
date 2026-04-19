@@ -1,14 +1,16 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { useCreateBot } from '../../hooks/useApi';
+import { useTheme } from '../../hooks/useTheme';
 import { useState } from 'react';
-import { Plus, X, Loader2, Bell } from 'lucide-react';
+import { Plus, X, Loader2, Bell, Menu, Sun, Moon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-export default function Header() {
+export default function Header({ onMenuClick }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const { theme, toggleTheme } = useTheme();
   const [showNewBotModal, setShowNewBotModal] = useState(false);
   const [botName, setBotName] = useState('');
   const [botPersonality, setBotPersonality] = useState('');
@@ -42,10 +44,18 @@ export default function Header() {
 
   return (
     <>
-      <header className="h-[50px] bg-sb border-b-[0.5px] border-border flex items-center px-6 gap-3 shrink-0">
+      <header className="h-[50px] bg-sb border-b-[0.5px] border-border flex items-center px-4 md:px-6 gap-3 shrink-0">
+        {/* Mobile Menu Toggle */}
+        <button
+          onClick={onMenuClick}
+          className="lg:hidden p-1.5 rounded-md hover:bg-main transition-colors text-text-secondary"
+        >
+          <Menu size={20} />
+        </button>
+
         {/* Breadcrumbs */}
-        <span className="text-[12px] text-[#aaa]">Velora</span>
-        <span className="text-[12px] text-[#ccc]">/</span>
+        <span className="hidden sm:inline text-[12px] text-[#aaa]">Velora</span>
+        <span className="hidden sm:inline text-[12px] text-[#ccc]">/</span>
         <span className="text-[12px] text-text-primary font-medium">{currentPage}</span>
 
         {/* Right Actions */}
@@ -53,10 +63,19 @@ export default function Header() {
           {/* New Bot Button — now functional */}
           <button
             onClick={() => setShowNewBotModal(true)}
-            className="px-3 py-1.5 rounded-md text-[12px] font-medium cursor-pointer border-[0.5px] border-border bg-text-primary text-sb hover:opacity-90 transition-opacity flex items-center gap-1.5"
+            className="hidden sm:flex px-3 py-1.5 rounded-md text-[12px] font-medium cursor-pointer border-[0.5px] border-border bg-text-primary text-shell hover:opacity-90 transition-opacity items-center gap-1.5"
           >
             <Plus size={13} />
             New Bot
+          </button>
+
+          {/* Theme Toggle */}
+          <button
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}
+            className="w-7 h-7 rounded-md border-[0.5px] border-border bg-main flex items-center justify-center cursor-pointer hover:bg-white transition-colors"
+          >
+            {theme === 'dark' ? <Sun size={13} className="text-text-secondary" /> : <Moon size={13} className="text-text-secondary" />}
           </button>
 
           {/* Bell — navigates to inbox where messages live */}

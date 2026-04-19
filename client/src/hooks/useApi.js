@@ -172,6 +172,91 @@ export function useRemoveMember() {
   });
 }
 
+export function useUpdateMemberRole() {
+  const queryClient = useQueryClient();
+  const workspaceId = localStorage.getItem("workspaceId");
+
+  return useMutation({
+    mutationFn: async ({ memberId, role }) => {
+      await api.patch(`/api/workspaces/${workspaceId}/members/${memberId}`, { role });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+      toast.success("Member role updated.");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to update role.");
+    },
+  });
+}
+
+export function useWorkspaceInvites() {
+  const workspaceId = localStorage.getItem("workspaceId");
+
+  return useQuery({
+    queryKey: ["workspace-invites", workspaceId],
+    queryFn: async () => {
+      const res = await api.get(`/api/workspaces/${workspaceId}/invites`);
+      return res.data?.data || [];
+    },
+    enabled: !!workspaceId,
+    staleTime: 60_000,
+    retry: 1,
+  });
+}
+
+export function useCreateWorkspaceInvite() {
+  const queryClient = useQueryClient();
+  const workspaceId = localStorage.getItem("workspaceId");
+
+  return useMutation({
+    mutationFn: async (inviteData) => {
+      const res = await api.post(`/api/workspaces/${workspaceId}/invites`, inviteData);
+      return res.data?.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["workspace-invites"] });
+      toast.success("Invite link generated!");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to create invite link.");
+    },
+  });
+}
+
+export function useRevokeWorkspaceInvite() {
+  const queryClient = useQueryClient();
+  const workspaceId = localStorage.getItem("workspaceId");
+
+  return useMutation({
+    mutationFn: async (inviteId) => {
+      await api.delete(`/api/workspaces/${workspaceId}/invites/${inviteId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["workspace-invites"] });
+      toast.success("Invite link revoked.");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to revoke invite.");
+    },
+  });
+}
+
+export function useAcceptWorkspaceInvite() {
+  return useMutation({
+    mutationFn: async (token) => {
+      const res = await api.post(`/api/workspaces/invites/${token}/accept`);
+      return res.data;
+    },
+    onSuccess: () => {
+      toast.success("Successfully joined workspace!");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to join workspace. Link may be expired or invalid.");
+    },
+  });
+}
+
 // =============================================================================
 // Bots
 // =============================================================================

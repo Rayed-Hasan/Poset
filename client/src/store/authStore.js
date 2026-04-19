@@ -59,10 +59,14 @@ export const useAuthStore = create((set, get) => ({
   workspaceSyncFallback: false,
   loading: true,
   initialized: false,
+  mfaEnabled: false,
+  mfaVerified: false,
 
   // --- Setters ---
   setUser: (user) => set({ user }),
   setSession: (session) => set({ session }),
+  setMfaEnabled: (mfaEnabled) => set({ mfaEnabled }),
+  setMfaVerified: (mfaVerified) => set({ mfaVerified }),
   setWorkspace: (workspace) => {
     if (workspace?.id) {
       localStorage.setItem("workspaceId", workspace.id);
@@ -205,6 +209,28 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
+  // --- Check MFA Status ---
+  checkMfaStatus: async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return false;
+
+      // We'll use the user's token to check their MFA status
+      // The middleware or a dedicated endpoint can return this
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api/v1"}/auth/mfa/status`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (!res.ok) return false;
+      const { enabled } = await res.json();
+      set({ mfaEnabled: enabled });
+      return enabled;
+    } catch (err) {
+      console.error("[authStore] MFA status check failed:", err);
+      return false;
+    }
+  },
+
   // --- Login ---
   login: async (email, password) => {
     const { data, error } = await supabase.auth.signInWithPassword({
@@ -220,9 +246,17 @@ export const useAuthStore = create((set, get) => ({
     });
 
     localStorage.setItem("token", data.session.access_token);
-    await get().loadWorkspaces();
+    
+    // Check if MFA is enabled for this user
+    // Since we don't have the status endpoint yet, we'll try a simple fetch or assume based on user metadata if we store it there
+    // For now, let's use a dedicated check
+    const mfaEnabled = await get().checkMfaStatus();
+    
+    if (!mfaEnabled) {
+        await get().loadWorkspaces();
+    }
 
-    return data;
+    return { ...data, mfaEnabled };
   },
 
   // --- Google OAuth Login ---

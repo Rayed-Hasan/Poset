@@ -220,50 +220,37 @@ WHERE workspace_id = 'uuid' AND type = 'whatsapp';
 
 ## 6. Incident Response Procedure
 
+For detailed procedures, see [INCIDENT_RESPONSE.md](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/runbooks/INCIDENT_RESPONSE.md).
+
 ### Severity Levels
 
 | Level | Definition | Response Time |
 |---|---|---|
-| SEV-1 | Full outage — no users can use product | Immediate (< 15 min) |
-| SEV-2 | Major feature broken (WhatsApp, billing) | < 1 hour |
-| SEV-3 | Partial degradation (slow, minor feature broken) | < 4 hours |
-| SEV-4 | Minor issue — cosmetic, logging, edge case | Next business day |
+| P0 (Critical) | Core service down, data loss, or major security breach. | Immediate (24/7) |
+| P1 (High) | Major feature broken, significant performance degradation. | < 2 hours |
+| P2 (Medium) | Minor feature broken, intermittent issues. | 1 business day |
+| P3 (Low) | UI bugs, documentation errors. | 3 business days |
 
-### SEV-1 Incident Runbook
+### Incident Response Steps
 
-```
-1. DETECT
-   - Betterstack alert fires OR customer reports down
-   - Confirm: curl https://api.velora.app/ → not 200?
-
-2. COMMUNICATE (within 5 min)
-   - Post in #incidents Slack channel
-   - If customer-facing: update status page
-
-3. DIAGNOSE
-   a. Check Oracle VM logs: docker compose logs -f backend
-   b. Check Sentry: recent exceptions?
-   c. Check Supabase dashboard: DB healthy?
-   d. Check Upstash Redis: connected?
-   e. Check OpenRouter status: status.openrouter.ai
-
-4. MITIGATE
-   - Recent deploy? → `git checkout <last-known-good-tag> && docker compose up -d --build`
-   - DB issue? → Supabase support ticket + fail to maintenance mode
-   - OpenRouter down? → Switch to direct OpenAI API (env var change)
-
-5. RESOLVE
-   - Confirm curl returns 200
-   - Send 10 test messages end-to-end
-   - Confirm WhatsApp webhook receiving
-
-6. POST-MORTEM (within 24h)
-   - Root cause documented
-   - Timeline of events
-   - Action items to prevent recurrence
-```
+1. **DETECT**: Alert fires (Betterstack/Sentry) or customer report.
+2. **TRIAGE**: Confirm severity and assign roles (Incident Commander, Ops Lead, etc.).
+3. **COMMUNICATE**: Post in #incidents Slack; update status page for P0/P1.
+4. **MITIGATE**: Follow specific runbook (see Section 7) or roll back.
+5. **RESOLVE**: Verify fix and confirm system stability.
+6. **POST-MORTEM**: Document root cause and action items within 24h.
 
 ---
+
+## 7. Operational Runbooks
+
+Detailed guides for specific failure scenarios:
+
+- **Database Outage**: [DATABASE_DOWN.md](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/runbooks/DATABASE_DOWN.md) (Supabase triage & mitigation)
+- **Redis/Queue Issues**: [REDIS_DOWN.md](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/runbooks/REDIS_DOWN.md) (BullMQ & rate-limit degradation)
+- **Webhook Failures**: [WEBHOOK_PROVIDER_ISSUES.md](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/runbooks/WEBHOOK_PROVIDER_ISSUES.md) (Meta/Razorpay signature issues)
+- **LLM/AI Outage**: [LLM_OUTAGE.md](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/runbooks/LLM_OUTAGE.md) (OpenRouter failures & fallbacks)
+- **Security Incident**: [SECURITY_INCIDENT.md](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/runbooks/SECURITY_INCIDENT.md) (Token leaks & notification steps)
 
 ---
 

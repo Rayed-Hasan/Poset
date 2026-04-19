@@ -18,15 +18,14 @@
 - [x] 404 route handler
 - [x] Health check route `GET /`
 - [x] `POST /api/message` — RAG chat endpoint (complete rewrite done ✓)
-- [~] `POST /knowledge` — add knowledge base entry (auth protection needed)
+- [x] Knowledge ingestion — `POST /api/knowledge/*` (auth + workspace scoped; see `routes/knowledge.js`)
 - [x] `GET /api/knowledge/:botId` — list knowledge entries
 - [x] `DELETE /api/knowledge/:id` — remove entry
-- [ ] Conversation history storage (`POST /api/conversations`)
-- [ ] Message storage (`POST /api/conversations/:id/messages`)
-- [~] Lead creation endpoint (`POST /api/leads`)
+- [x] Conversations & messages — persisted via `message` routes, widget, and webhooks (`GET/PATCH /api/conversations`, `GET .../messages`; no separate `POST /api/conversations` surface)
+- [x] Lead records — created/updated by AI pipeline and CRM flows (`GET`/`PATCH /api/leads`; no standalone `POST /api/leads` in current API)
 - [x] Lead listing endpoint (`GET /api/leads`)
 - [x] Lead update endpoint (`PATCH /api/leads/:id`)
-- [~] Input validation (Zod) on all routes
+- [x] Input validation (Zod) on routes (ongoing coverage for new endpoints)
 - [x] Rate limiting middleware (express-rate-limit)
 - [x] CORS configuration (env-based origin)
 
@@ -73,7 +72,7 @@
 - [x] Forgot password flow
 - [x] Create workspace wizard
 - [ ] Plan selection page
-- [~] Stripe checkout integration
+- [~] Billing checkout — Razorpay in codebase (`routes/billing.js`); Stripe item TBD if migrating
 - [~] Post-signup onboarding checklist widget
 - [x] Protected route wrapper (redirect to login if no session)
 
@@ -195,4 +194,4 @@
 - [x] Integration tests: WhatsApp webhook handler
 - [x] E2E: signup → create bot → send test message
 - [x] E2E: WhatsApp connection flow
-- [ ] Load test: 100 concurrent conversations
+- [ ] Load test: 100 concurrent conversations — smoke script `server/tests/load/smoke.k6.js` (`npm run load:smoke`, requires k6 CLI)

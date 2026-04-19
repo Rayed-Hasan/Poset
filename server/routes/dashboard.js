@@ -7,6 +7,7 @@ import { Router } from "express";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace } from "../middleware/auth.js";
 import { AppError } from "../middleware/errorHandler.js";
+import { cacheFetch } from "../lib/cache.js";
 
 const router = Router();
 
@@ -21,255 +22,116 @@ router.get(
     try {
       const wsId = req.workspaceId;
       const { startIso, rangeDays, windowLabel } = resolveMetricsWindow(req.query?.range_days);
-      const todayStartIso = getDayStart();
+      const cacheKey = `ws:${wsId}:stats:${rangeDays || 'month'}`;
 
-      // Run all queries in parallel for speed
-      const [
-        convoResult,
-        openConvoResult,
-        resolvedResult,
-        leadResult,
-        hotLeadResult,
-        convertedLeadResult,
-        todayConvoResult,
-        todayOpenConvoResult,
-        todayResolvedConvoResult,
-        webConvoResult,
-        whatsappConvoResult,
-        instagramConvoResult,
-        recentConvosResult,
-        recentLeadsResult,
-        automationRunsResult,
-        automationSuccessResult,
-      ] = await Promise.all([
-        // Total conversations in selected window
-        supabaseAdmin
-          .from("conversations")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .gte("started_at", startIso),
+      const dashboardData = await cacheFetch(cacheKey, 60, async () => {
+          // Use RPC for efficiency
+          const { data: stats, error } = await supabaseAdmin.rpc('dashboard_stats', {
+              p_workspace_id: wsId,
+              p_start_iso: startIso
+          });
 
-        // Open conversations in selected window
-        supabaseAdmin
-          .from("conversations")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .eq("status", "active")
-          .gte("started_at", startIso),
+          if (error) throw error;
 
-        // Resolved conversations in selected window
-        supabaseAdmin
-          .from("conversations")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .eq("status", "resolved")
-          .gte("started_at", startIso),
+          // Parallelize the non-RPC queries
+          const [recentConvosResult, recentLeadsResult, recentMessagesResult, intentDataResult] = await Promise.all([
+              supabaseAdmin
+                .from("conversations")
+                .select(`
+                  id, channel, status, sales_stage, last_message_at, visitor_id,
+                  leads ( id, name, email, phone, score )
+                `)
+                .eq("workspace_id", wsId)
+                .eq("status", "active")
+                .order("last_message_at", { ascending: false })
+                .limit(5),
 
-        // Total leads in selected window
-        supabaseAdmin
-          .from("leads")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .gte("created_at", startIso),
+              supabaseAdmin
+                .from("leads")
+                .select("id, name, email, channel, status, score, query_summary, created_at")
+                .eq("workspace_id", wsId)
+                .order("created_at", { ascending: false })
+                .limit(5),
 
-        // Hot leads (score >= 70) in selected window
-        supabaseAdmin
-          .from("leads")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .gte("score", 70)
-          .gte("created_at", startIso),
+              supabaseAdmin
+                .from("messages")
+                .select("created_at, role")
+                .eq("workspace_id", wsId)
+                .order("created_at", { ascending: false })
+                .limit(100),
 
-        // Converted leads in selected window
-        supabaseAdmin
-          .from("leads")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .eq("status", "converted")
-          .gte("created_at", startIso),
+              supabaseAdmin
+                .from("messages")
+                .select("intent")
+                .eq("workspace_id", wsId)
+                .eq("role", "user")
+                .not("intent", "is", null)
+          ]);
 
-        // Today's total conversations
-        supabaseAdmin
-          .from("conversations")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .gte("started_at", todayStartIso),
-
-        // Today's open conversations
-        supabaseAdmin
-          .from("conversations")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .eq("status", "active")
-          .gte("started_at", todayStartIso),
-
-        // Today's resolved conversations
-        supabaseAdmin
-          .from("conversations")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .eq("status", "resolved")
-          .gte("started_at", todayStartIso),
-
-        // Channel split (window)
-        supabaseAdmin
-          .from("conversations")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .eq("channel", "web_widget")
-          .gte("started_at", startIso),
-
-        supabaseAdmin
-          .from("conversations")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .eq("channel", "whatsapp")
-          .gte("started_at", startIso),
-
-        supabaseAdmin
-          .from("conversations")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .eq("channel", "instagram")
-          .gte("started_at", startIso),
-
-        // Recent active conversations (for Live Inbox widget)
-        supabaseAdmin
-          .from("conversations")
-          .select(`
-            id, channel, status, sales_stage, last_message_at, visitor_id,
-            leads ( id, name, email, phone, score )
-          `)
-          .eq("workspace_id", wsId)
-          .eq("status", "active")
-          .order("last_message_at", { ascending: false })
-          .limit(5),
-
-        // Recent leads (for sidebar widget)
-        supabaseAdmin
-          .from("leads")
-          .select("id, name, email, channel, status, score, query_summary, created_at")
-          .eq("workspace_id", wsId)
-          .order("created_at", { ascending: false })
-          .limit(5),
-
-        // Automation runs in selected window
-        supabaseAdmin
-          .from("automation_logs")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .gte("created_at", startIso),
-
-        // Automation success in selected window
-        supabaseAdmin
-          .from("automation_logs")
-          .select("id", { count: "exact", head: true })
-          .eq("workspace_id", wsId)
-          .eq("status", "success")
-          .gte("created_at", startIso),
-      ]);
-
-      const totalConvos = convoResult.count ?? 0;
-      const openConvos = openConvoResult.count ?? 0;
-      const resolvedConvos = resolvedResult.count ?? 0;
-      const resolutionRate =
-        totalConvos > 0
-          ? Math.round((resolvedConvos / totalConvos) * 100)
-          : 0;
-
-      const convertedLeads = convertedLeadResult.count ?? 0;
-      const totalLeads = leadResult.count ?? 0;
-      const leadConversionRate =
-        totalLeads > 0
-          ? Math.round((convertedLeads / totalLeads) * 100)
-          : 0;
-
-      // Calculate Avg Response Time (last 50 messages)
-      const { data: recentMessages } = await supabaseAdmin
-        .from("messages")
-        .select("created_at, role")
-        .eq("workspace_id", wsId)
-        .order("created_at", { ascending: false })
-        .limit(100);
-
-      let totalResponseTime = 0;
-      let responseCount = 0;
-
-      if (recentMessages && recentMessages.length > 1) {
-        for (let i = 0; i < recentMessages.length - 1; i++) {
-          const current = recentMessages[i];
-          const prev = recentMessages[i + 1];
-          if (current.role === "assistant" && prev.role === "user") {
-            const diff = new Date(current.created_at) - new Date(prev.created_at);
-            totalResponseTime += diff;
-            responseCount++;
+          // Calculate Avg Response Time
+          let totalResponseTime = 0;
+          let responseCount = 0;
+          const recentMessages = recentMessagesResult.data || [];
+          if (recentMessages.length > 1) {
+            for (let i = 0; i < recentMessages.length - 1; i++) {
+              const current = recentMessages[i];
+              const prev = recentMessages[i + 1];
+              if (current.role === "assistant" && prev.role === "user") {
+                const diff = new Date(current.created_at) - new Date(prev.created_at);
+                totalResponseTime += diff;
+                responseCount++;
+              }
+            }
           }
-        }
-      }
 
-      const avgResponseText = responseCount > 0 
-        ? `${(totalResponseTime / responseCount / 1000).toFixed(1)}s`
-        : "—";
+          const avgResponseText = responseCount > 0 
+            ? `${(totalResponseTime / responseCount / 1000).toFixed(1)}s`
+            : "—";
 
-      // Intent Breakdown
-      const { data: intentData } = await supabaseAdmin
-        .from("messages")
-        .select("intent")
-        .eq("workspace_id", wsId)
-        .eq("role", "user")
-        .not("intent", "is", null);
+          // Intent Breakdown
+          const intentCounts = (intentDataResult.data || []).reduce((acc, m) => {
+            acc[m.intent] = (acc[m.intent] || 0) + 1;
+            return acc;
+          }, {});
 
-      const intentCounts = (intentData || []).reduce((acc, m) => {
-        acc[m.intent] = (acc[m.intent] || 0) + 1;
-        return acc;
-      }, {});
+          const totalIntents = Object.values(intentCounts).reduce((a, b) => a + b, 0);
+          const intentBreakdown = Object.entries(intentCounts).map(([lbl, count]) => ({
+            lbl: lbl.replace(/_/g, ' '),
+            pct: `${Math.round((count / totalIntents) * 100)}%`
+          })).sort((a, b) => parseInt(b.pct) - parseInt(a.pct)).slice(0, 4);
 
-      const totalIntents = Object.values(intentCounts).reduce((a, b) => a + b, 0);
-      const intentBreakdown = Object.entries(intentCounts).map(([lbl, count]) => ({
-        lbl: lbl.replace(/_/g, ' '),
-        pct: `${Math.round((count / totalIntents) * 100)}%`
-      })).sort((a, b) => parseInt(b.pct) - parseInt(a.pct)).slice(0, 4);
-
-      const totalAutomationRuns = automationRunsResult.count ?? 0;
-      const automationSuccessRuns = automationSuccessResult.count ?? 0;
-
-      return res.status(200).json({
-        data: {
-          window: {
-            label: windowLabel,
-            range_days: rangeDays,
-            start: startIso,
-          },
-          kpis: {
-            conversations: totalConvos,
-            open_conversations: openConvos,
-            resolved_conversations: resolvedConvos,
-            today_conversations: todayConvoResult.count ?? 0,
-            today_open: todayOpenConvoResult.count ?? 0,
-            today_resolved: todayResolvedConvoResult.count ?? 0,
-            leads: totalLeads,
-            resolution_rate: resolutionRate,
-            deflection_rate: resolutionRate,
-            csat_score: null,
-            hot_leads: hotLeadResult.count ?? 0,
-            converted_leads: convertedLeads,
-            lead_conversion_rate: leadConversionRate,
-            avg_response_time: avgResponseText,
-            automation_runs: totalAutomationRuns,
-            automation_success_rate: totalAutomationRuns > 0
-              ? Math.round((automationSuccessRuns / totalAutomationRuns) * 100)
-              : 0,
-          },
-          channels: {
-            web_widget: webConvoResult.count ?? 0,
-            whatsapp: whatsappConvoResult.count ?? 0,
-            instagram: instagramConvoResult.count ?? 0,
-          },
-          intent_breakdown: intentBreakdown,
-          recent_conversations: recentConvosResult.data ?? [],
-          recent_leads: recentLeadsResult.data ?? [],
-        },
+          return {
+            window: { label: windowLabel, range_days: rangeDays, start: startIso },
+            kpis: {
+              conversations: stats.total_convos,
+              open_conversations: stats.open_convos,
+              resolved_conversations: stats.resolved_convos,
+              today_conversations: stats.today_convos,
+              today_open: stats.today_open,
+              today_resolved: stats.today_resolved,
+              leads: stats.total_leads,
+              resolution_rate: stats.total_convos > 0 ? Math.round((stats.resolved_convos / stats.total_convos) * 100) : 0,
+              deflection_rate: stats.total_convos > 0 ? Math.round((stats.resolved_convos / stats.total_convos) * 100) : 0,
+              csat_score: null,
+              hot_leads: stats.hot_leads,
+              converted_leads: stats.converted_leads,
+              lead_conversion_rate: stats.total_leads > 0 ? Math.round((stats.converted_leads / stats.total_leads) * 100) : 0,
+              avg_response_time: avgResponseText,
+              automation_runs: stats.total_automation_runs,
+              automation_success_rate: stats.total_automation_runs > 0 ? Math.round((stats.automation_success_runs / stats.total_automation_runs) * 100) : 0,
+            },
+            channels: {
+              web_widget: stats.web_convos,
+              whatsapp: stats.wa_convos,
+              instagram: stats.ig_convos,
+            },
+            intent_breakdown: intentBreakdown,
+            recent_conversations: recentConvosResult.data ?? [],
+            recent_leads: recentLeadsResult.data ?? [],
+          };
       });
+
+      return res.status(200).json({ data: dashboardData });
     } catch (err) {
       next(err);
     }
@@ -287,58 +149,53 @@ router.get(
     try {
       const wsId = req.workspaceId;
       const { startIso, rangeDays, windowLabel } = resolveMetricsWindow(req.query?.range_days);
+      const cacheKey = `ws:${wsId}:funnel:${rangeDays || 'month'}`;
 
-      // Count leads per status stage
-      const stages = ["new", "contacted", "qualified", "proposal", "converted", "lost"];
+      const funnelData = await cacheFetch(cacheKey, 120, async () => {
+          // Use RPC
+          const { data: stats, error } = await supabaseAdmin.rpc('dashboard_funnel', {
+              p_workspace_id: wsId,
+              p_start_iso: startIso
+          });
 
-      const stageCounts = await Promise.all(
-        stages.map(async (stage) => {
-          const { count } = await supabaseAdmin
-            .from("leads")
-            .select("id", { count: "exact", head: true })
-            .eq("workspace_id", wsId)
-            .eq("status", stage)
-            .gte("created_at", startIso);
+          if (error) throw error;
 
-          return { stage, count: count ?? 0 };
-        })
-      );
+          const stages = ["new", "contacted", "qualified", "proposal", "converted", "lost"];
+          const countsMap = (stats.stages || []).reduce((acc, s) => {
+              acc[s.stage] = s.count;
+              return acc;
+          }, {});
 
-      // Total for conversion rate calculation
-      const total = stageCounts.reduce((sum, s) => sum + s.count, 0);
-      const funnel = stageCounts.map((s) => ({
-        ...s,
-        percentage: total > 0 ? Math.round((s.count / total) * 100) : 0,
-      }));
+          const total = stats.total_leads || 0;
+          const funnel = stages.map(stage => ({
+              stage,
+              count: countsMap[stage] || 0,
+              percentage: total > 0 ? Math.round(((countsMap[stage] || 0) / total) * 100) : 0
+          }));
 
-      // Calculate stage-to-stage conversion rates
-      const conversions = [];
-      const funnelStages = ["new", "contacted", "qualified", "proposal", "converted"];
-      for (let i = 0; i < funnelStages.length - 1; i++) {
-        const fromStage = stageCounts.find((s) => s.stage === funnelStages[i]);
-        const toStage = stageCounts.find((s) => s.stage === funnelStages[i + 1]);
+          // Calculate stage-to-stage conversion rates
+          const conversions = [];
+          const funnelStages = ["new", "contacted", "qualified", "proposal", "converted"];
+          for (let i = 0; i < funnelStages.length - 1; i++) {
+            const fromCount = countsMap[funnelStages[i]] || 0;
+            const toCount = countsMap[funnelStages[i + 1]] || 0;
 
-        conversions.push({
-          from: funnelStages[i],
-          to: funnelStages[i + 1],
-          rate: fromStage?.count > 0
-            ? Math.round(((toStage?.count ?? 0) / fromStage.count) * 100)
-            : 0,
-        });
-      }
+            conversions.push({
+              from: funnelStages[i],
+              to: funnelStages[i + 1],
+              rate: fromCount > 0 ? Math.round((toCount / fromCount) * 100) : 0,
+            });
+          }
 
-      return res.status(200).json({
-        data: {
-          window: {
-            label: windowLabel,
-            range_days: rangeDays,
-            start: startIso,
-          },
-          funnel,
-          conversions,
-          total_leads: total,
-        },
+          return {
+            window: { label: windowLabel, range_days: rangeDays, start: startIso },
+            funnel,
+            conversions,
+            total_leads: total,
+          };
       });
+
+      return res.status(200).json({ data: funnelData });
     } catch (err) {
       next(err);
     }
@@ -355,98 +212,18 @@ router.get(
   async (req, res, next) => {
     try {
       const wsId = req.workspaceId;
+      const { startIso } = resolveMetricsWindow(req.query?.range_days);
+      const cacheKey = `ws:${wsId}:bot-perf`;
 
-      // Get all bots for this workspace
-      const { data: bots, error: botsErr } = await supabaseAdmin
-        .from("bots")
-        .select("id, name, is_active")
-        .eq("workspace_id", wsId)
-        .order("created_at", { ascending: true });
+      const botMetrics = await cacheFetch(cacheKey, 300, async () => {
+          const { data, error } = await supabaseAdmin.rpc('dashboard_bot_performance', {
+              p_workspace_id: wsId,
+              p_start_iso: startIso
+          });
 
-      if (botsErr) {
-        throw new AppError("Failed to fetch bots.", 500);
-      }
-
-      const botMetrics = await Promise.all(
-        (bots ?? []).map(async (bot) => {
-          const [totalConvos, resolvedConvos, webConvos, waConvos, igConvos, totalLeads, msgCount] =
-            await Promise.all([
-              // Total conversations
-              supabaseAdmin
-                .from("conversations")
-                .select("id", { count: "exact", head: true })
-                .eq("workspace_id", wsId)
-                .eq("bot_id", bot.id),
-
-              // Resolved conversations
-              supabaseAdmin
-                .from("conversations")
-                .select("id", { count: "exact", head: true })
-                .eq("workspace_id", wsId)
-                .eq("bot_id", bot.id)
-                .eq("status", "resolved"),
-
-              // Web widget conversations
-              supabaseAdmin
-                .from("conversations")
-                .select("id", { count: "exact", head: true })
-                .eq("workspace_id", wsId)
-                .eq("bot_id", bot.id)
-                .eq("channel", "web_widget"),
-
-              // WhatsApp conversations
-              supabaseAdmin
-                .from("conversations")
-                .select("id", { count: "exact", head: true })
-                .eq("workspace_id", wsId)
-                .eq("bot_id", bot.id)
-                .eq("channel", "whatsapp"),
-
-              // Instagram conversations
-              supabaseAdmin
-                .from("conversations")
-                .select("id", { count: "exact", head: true })
-                .eq("workspace_id", wsId)
-                .eq("bot_id", bot.id)
-                .eq("channel", "instagram"),
-
-              // Leads generated
-              supabaseAdmin
-                .from("leads")
-                .select("id", { count: "exact", head: true })
-                .eq("workspace_id", wsId)
-                .eq("bot_id", bot.id),
-
-              // Total messages
-              supabaseAdmin
-                .from("messages")
-                .select("id", { count: "exact", head: true })
-                .eq("workspace_id", wsId),
-            ]);
-
-          const totalConvoCount = totalConvos.count ?? 0;
-          const resolvedCount = resolvedConvos.count ?? 0;
-
-          return {
-            bot_id: bot.id,
-            bot_name: bot.name,
-            is_active: bot.is_active,
-            total_conversations: totalConvoCount,
-            resolution_rate: totalConvoCount > 0
-              ? Math.round((resolvedCount / totalConvoCount) * 100)
-              : 0,
-            channels: {
-              web_widget: webConvos.count ?? 0,
-              whatsapp: waConvos.count ?? 0,
-              instagram: igConvos.count ?? 0,
-            },
-            leads_generated: totalLeads.count ?? 0,
-            avg_messages_per_convo: totalConvoCount > 0
-              ? Math.round((msgCount.count ?? 0) / totalConvoCount)
-              : 0,
-          };
-        })
-      );
+          if (error) throw error;
+          return data;
+      });
 
       return res.status(200).json({ data: botMetrics });
     } catch (err) {

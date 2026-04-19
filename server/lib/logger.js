@@ -7,9 +7,26 @@ const logLevel = process.env.LOG_LEVEL || 'info';
  * Centrally configured Pino logger instance.
  * - Pretty-printing enabled in development environment.
  * - Standard JSON format for production for easy log management.
+ * - Redacts sensitive headers and fields.
  */
 export const logger = pino({
   level: logLevel,
+  redact: {
+    paths: [
+      'req.headers.authorization',
+      'req.headers["x-bot-api-key"]',
+      'req.headers.cookie',
+      'req.headers["set-cookie"]',
+      'res.headers["set-cookie"]',
+      'password',
+      'apiKey',
+      'api_key',
+      'token',
+      'accessToken',
+      'refreshToken',
+    ],
+    remove: true, // Completely remove redacted keys from logs
+  },
   transport: process.env.NODE_ENV === 'development'
     ? {
         target: 'pino-pretty',

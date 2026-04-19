@@ -21,6 +21,8 @@ const CreateWorkspace = lazy(() => import('./pages/auth/CreateWorkspace'));
 const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
 const AuthCallback = lazy(() => import('./pages/auth/AuthCallback'));
+const MfaSetup = lazy(() => import('./pages/auth/MfaSetup'));
+const MfaChallenge = lazy(() => import('./pages/auth/MfaChallenge'));
 
 // Public Landing & Legal
 const Landing = lazy(() => import('./pages/Landing'));
@@ -81,7 +83,7 @@ function withSuspense(element) {
 // =============================================================================
 
 function ProtectedRoute({ children }) {
-  const { user, loading, workspaces, initialized } = useAuthStore();
+  const { user, loading, workspaces, initialized, mfaEnabled, mfaVerified } = useAuthStore();
   const location = useLocation();
 
   if (loading || !initialized) {
@@ -99,6 +101,11 @@ function ProtectedRoute({ children }) {
 
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // If MFA is enabled but not verified in this session, redirect to challenge
+  if (mfaEnabled && !mfaVerified && location.pathname !== '/auth/mfa/challenge') {
+    return <Navigate to="/auth/mfa/challenge" state={{ from: location }} replace />;
   }
 
   // If user is logged in but has no workspaces, force them to onboarding
@@ -180,6 +187,8 @@ function App() {
           <Route path="/forgot-password" element={<GuestRoute>{withSuspense(<ForgotPassword />)}</GuestRoute>} />
           <Route path="/auth/reset-password" element={withSuspense(<ResetPassword />)} />
           <Route path="/auth/callback" element={withSuspense(<AuthCallback />)} />
+          <Route path="/auth/mfa/setup" element={<ProtectedRoute>{withSuspense(<MfaSetup />)}</ProtectedRoute>} />
+          <Route path="/auth/mfa/challenge" element={withSuspense(<MfaChallenge />)} />
           <Route path="/onboarding" element={<ProtectedRoute>{withSuspense(<CreateWorkspace />)}</ProtectedRoute>} />
 
           {/* Redirect root to dashboard */}

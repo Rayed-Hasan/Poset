@@ -18,8 +18,15 @@ const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_KE
 const supabaseServiceKey =
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
 
+const isProduction = process.env.NODE_ENV === "production";
+
 if (!supabaseUrl || !supabaseAnonKey) {
   logger.fatal("FATAL: SUPABASE_URL and SUPABASE_ANON_KEY (or SUPABASE_KEY) are required.");
+  process.exit(1);
+}
+
+if (isProduction && !supabaseServiceKey) {
+  logger.fatal("FATAL: SUPABASE_SERVICE_ROLE_KEY is required in production environment.");
   process.exit(1);
 }
 
@@ -27,7 +34,6 @@ if (!supabaseUrl || !supabaseAnonKey) {
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 // Admin client — bypasses RLS (for server-side operations like stats, webhooks)
-// Falls back to anon key if service_role key is not configured
 export const supabaseAdmin = createClient(
   supabaseUrl,
   supabaseServiceKey || supabaseAnonKey,

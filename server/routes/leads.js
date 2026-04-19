@@ -12,6 +12,8 @@ import { UUIDParamSchema } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { z } from "zod";
 import { logger, getRequestId } from "../lib/logger.js";
+import { sanitizePostgrestOrSearch } from "../lib/postgrestFilters.js";
+import { cacheFetch } from "../lib/cache.js";
 
 const router = Router();
 const requireCrmPlan = requirePlanAtLeast("growth", { featureName: "CRM" });
@@ -72,9 +74,12 @@ router.get(
       if (status) query = query.eq("status", status);
       if (channel) query = query.eq("channel", channel);
       if (search) {
-        query = query.or(
-          `name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`
-        );
+        const safe = sanitizePostgrestOrSearch(search);
+        if (safe.length > 0) {
+          query = query.or(
+            `name.ilike.%${safe}%,email.ilike.%${safe}%,phone.ilike.%${safe}%`
+          );
+        }
       }
 
       const { data, error, count } = await query;
@@ -125,9 +130,12 @@ router.get(
       if (status) query = query.eq("status", status);
       if (channel) query = query.eq("channel", channel);
       if (search) {
-        query = query.or(
-          `name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`
-        );
+        const safe = sanitizePostgrestOrSearch(search);
+        if (safe.length > 0) {
+          query = query.or(
+            `name.ilike.%${safe}%,email.ilike.%${safe}%,phone.ilike.%${safe}%`
+          );
+        }
       }
 
       const { data: leads, error } = await query;
@@ -193,41 +201,18 @@ router.get(
   async (req, res, next) => {
     try {
       const wsId = req.workspaceId;
-      const stages = ["new", "contacted", "qualified", "proposal", "converted", "lost"];
+      const cacheKey = `ws:${wsId}:pipeline`;
 
-      const pipeline = await Promise.all(
-        stages.map(async (stage) => {
-          const { count } = await supabaseAdmin
-            .from("leads")
-            .select("id", { count: "exact", head: true })
-            .eq("workspace_id", wsId)
-            .eq("status", stage);
+      const pipelineData = await cacheFetch(cacheKey, 120, async () => {
+          const { data, error } = await supabaseAdmin.rpc('lead_pipeline_stats', {
+              p_workspace_id: wsId
+          });
 
-          // Get top 3 leads in each stage for preview
-          const { data: topLeads } = await supabaseAdmin
-            .from("leads")
-            .select("id, name, email, score, created_at")
-            .eq("workspace_id", wsId)
-            .eq("status", stage)
-            .order("score", { ascending: false })
-            .limit(3);
-
-          return {
-            stage,
-            count: count ?? 0,
-            top_leads: topLeads ?? [],
-          };
-        })
-      );
-
-      const totalValue = pipeline.reduce((sum, s) => sum + s.count, 0);
-
-      return res.status(200).json({
-        data: {
-          pipeline,
-          total: totalValue,
-        },
+          if (error) throw error;
+          return data;
       });
+
+      return res.status(200).json({ data: pipelineData });
     } catch (err) {
       next(err);
     }

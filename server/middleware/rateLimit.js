@@ -141,3 +141,17 @@ export const webhookLimiter = createLimiter({
   },
 });
 
+/**
+ * Public unauthenticated JSON endpoints (waitlist, client error reports).
+ * Stricter than the default API limiter to reduce abuse.
+ */
+export const publicApiLimiter = createLimiter({
+  windowMs: 60 * 1000,
+  max: 30,
+  prefix: "rl:public:",
+  message: {
+    error: "Too many requests on public endpoints. Please try again later.",
+    code: "RATE_LIMITED",
+  },
+});
+

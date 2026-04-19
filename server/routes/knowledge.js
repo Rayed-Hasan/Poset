@@ -172,7 +172,7 @@ router.post(
           workspace_id: req.workspaceId,
           source_type: sourceType,
           source_url: tmpPath, // Using source_url / source_value interchangeably as per DB schema
-          file_name: req.file.originalname,
+          file_name: sanitizePlainText(req.file.originalname, { maxLength: 255 }),
           status: "pending",
         })
         .select()
@@ -398,15 +398,24 @@ router.post(
 );
 
 // =============================================================================
-// GET /api/knowledge/:botId — List knowledge documents for a bot
+// GET /api/knowledge/:botId — List knowledge documents for a bot (with pagination)
 // =============================================================================
+const KnowledgeListQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 router.get(
   "/:botId",
   verifyJWT,
   requireWorkspace,
   validateParams(BotIdParamSchema),
+  validateQuery(KnowledgeListQuery),
   async (req, res, next) => {
     try {
+      const { page, limit } = req.query;
+      const offset = (page - 1) * limit;
+
       const { data: bot } = await supabaseAdmin
         .from("bots")
         .select("id")
@@ -418,18 +427,24 @@ router.get(
         throw new AppError("Bot not found in this workspace.", 404, "BOT_NOT_FOUND");
       }
 
-      const { data, error } = await supabaseAdmin
+      const { data, error, count } = await supabaseAdmin
         .from("knowledge_base_documents")
-        .select("id, source_type, source_url, file_name, status, chunk_count, error_message, created_at")
+        .select("id, source_type, source_url, file_name, status, chunk_count, error_message, created_at", { count: "exact" })
         .eq("bot_id", req.params.botId)
         .eq("workspace_id", req.workspaceId)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .range(offset, offset + limit - 1);
 
       if (error) {
         throw new AppError("Failed to retrieve documents.", 500);
       }
 
-      return res.status(200).json({ data: data ?? [] });
+      return res.status(200).json({
+        data: data ?? [],
+        total: count ?? 0,
+        page,
+        limit,
+      });
     } catch (err) {
       next(err);
     }

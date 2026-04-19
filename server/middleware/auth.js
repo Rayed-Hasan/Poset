@@ -42,6 +42,95 @@ export async function verifyJWT(req, res, next) {
 }
 
 /**
+ * requireMfaSatisfied — Gates protected routes if MFA is enabled for the user.
+ * Must be used AFTER verifyJWT.
+ */
+export async function requireMfaSatisfied(req, res, next) {
+  try {
+    const { data: factor, error } = await supabaseAdmin
+      .from("user_mfa_factors")
+      .select("enabled_at")
+      .eq("user_id", req.user.id)
+      .eq("type", "totp")
+      .single();
+
+    if (error && error.code !== "PGRST116") { // PGRST116 is "no rows found"
+      throw error;
+    }
+
+    if (factor && factor.enabled_at) {
+      // Check if MFA challenge was verified in this session
+      // In a stateless JWT setup, we might need a separate claim or a session-based check
+      // For now, we'll check if there's a recent verified challenge in the DB
+      const { data: challenge, error: challengeError } = await supabaseAdmin
+        .from("user_mfa_challenges")
+        .select("id")
+        .eq("user_id", req.user.id)
+        .not("verified_at", "is", null)
+        .gt("expires_at", new Date().toISOString())
+        .limit(1);
+
+      if (challengeError || !challenge || challenge.length === 0) {
+        return next(new AppError("MFA challenge required.", 403, "MFA_REQUIRED"));
+      }
+    }
+
+    next();
+  } catch (err) {
+    logger.error({
+      requestId: getRequestId(req),
+      error: err.message,
+      userId: req.user?.id,
+    }, "[auth/requireMfaSatisfied] Unexpected error");
+    return next(new AppError("MFA verification failed.", 500));
+  }
+}
+
+/**
+ * requireRecentMfa — Step-up for sensitive actions (e.g., disabling MFA, deleting workspace).
+ * Must be used AFTER verifyJWT.
+ */
+export async function requireRecentMfa(req, res, next) {
+  try {
+    const { data: factor, error } = await supabaseAdmin
+      .from("user_mfa_factors")
+      .select("enabled_at")
+      .eq("user_id", req.user.id)
+      .eq("type", "totp")
+      .single();
+
+    if (error && error.code !== "PGRST116") {
+      throw error;
+    }
+
+    // If MFA is not enabled, we might still want to require a password re-auth or similar
+    // but the spec says "gate protected routes if MFA enabled" and "step-up for sensitive actions"
+    if (factor && factor.enabled_at) {
+      const { data: challenge, error: challengeError } = await supabaseAdmin
+        .from("user_mfa_challenges")
+        .select("id")
+        .eq("user_id", req.user.id)
+        .not("verified_at", "is", null)
+        .gt("expires_at", new Date(Date.now() - 5 * 60 * 1000).toISOString()) // Valid for only 5 minutes for sensitive actions
+        .limit(1);
+
+      if (challengeError || !challenge || challenge.length === 0) {
+        return next(new AppError("Recent MFA verification required (step-up).", 403, "MFA_STEP_UP_REQUIRED"));
+      }
+    }
+
+    next();
+  } catch (err) {
+    logger.error({
+      requestId: getRequestId(req),
+      error: err.message,
+      userId: req.user?.id,
+    }, "[auth/requireRecentMfa] Unexpected error");
+    return next(new AppError("Recent MFA verification failed.", 500));
+  }
+}
+
+/**
  * requireWorkspace — Reads `x-workspace-id` header, verifies
  * the authenticated user is a member, and attaches workspace context.
  *

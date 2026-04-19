@@ -9,6 +9,7 @@ import { cn } from '../../lib/utils';
 import { 
   useWorkspace, useUpdateWorkspace, useDeleteWorkspace,
   useWorkspaceMembers, useInviteMember, useRemoveMember,
+  useUpdateMemberRole, useWorkspaceInvites, useCreateWorkspaceInvite, useRevokeWorkspaceInvite,
   useBots, useUpdateBot
 } from '../../hooks/useApi';
 import { api } from '../../lib/api';
@@ -226,12 +227,21 @@ export default function Settings() {
 // Team Members Sub-Tab
 // =============================================================================
 function TeamMembersTab() {
-  const { data: members = [], isLoading } = useWorkspaceMembers();
+  const { data: members = [], isLoading: membersLoading } = useWorkspaceMembers();
+  const { data: invites = [], isLoading: invitesLoading } = useWorkspaceInvites();
   const { mutate: inviteMember, isPending: isInviting } = useInviteMember();
+  const { mutate: createInvite, isPending: isCreatingInvite } = useCreateWorkspaceInvite();
+  const { mutate: revokeInvite } = useRevokeWorkspaceInvite();
   const { mutate: removeMember } = useRemoveMember();
+  const { mutate: updateRole } = useUpdateMemberRole();
+  
   const [showInvite, setShowInvite] = useState(false);
+  const [showInviteLink, setShowInviteLink] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('member');
+  
+  const [inviteLinkRole, setInviteLinkRole] = useState('member');
+  const [generatedInvite, setGeneratedInvite] = useState(null);
 
   const handleInvite = () => {
     if (!inviteEmail) return;
@@ -241,8 +251,22 @@ function TeamMembersTab() {
     );
   };
 
+  const handleCreateInviteLink = () => {
+    createInvite(
+      { role: inviteLinkRole, expires_in_days: 7, max_uses: 5 },
+      { onSuccess: (data) => { setGeneratedInvite(data); } }
+    );
+  };
+
+  const copyInviteLink = () => {
+    if (!generatedInvite?.invite_url) return;
+    navigator.clipboard.writeText(generatedInvite.invite_url);
+    toast.success('Invite link copied!');
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      {/* Current Members */}
       <div className="bg-white border-[0.5px] border-border rounded-[14px] shadow-sm overflow-hidden">
         <div className="p-6 border-b-[0.5px] border-sb bg-main/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -252,14 +276,23 @@ function TeamMembersTab() {
                <p className="text-[12.5px] text-text-muted font-medium">Manage access and roles for your agents.</p>
              </div>
           </div>
-          <button 
-            onClick={() => setShowInvite(!showInvite)}
-            className="px-4 py-2 bg-text-primary text-shell text-[12px] font-bold rounded-xl flex items-center gap-2"
-          >
-            <UserPlus size={14} /> Add User
-          </button>
+          <div className="flex gap-2">
+            <button 
+              onClick={() => { setShowInvite(!showInvite); setShowInviteLink(false); }}
+              className="px-4 py-2 bg-main border border-border text-text-primary text-[12px] font-bold rounded-xl flex items-center gap-2 hover:bg-white transition-all"
+            >
+              <UserPlus size={14} /> Direct Add
+            </button>
+            <button 
+              onClick={() => { setShowInviteLink(!showInviteLink); setShowInvite(false); setGeneratedInvite(null); }}
+              className="px-4 py-2 bg-text-primary text-shell text-[12px] font-bold rounded-xl flex items-center gap-2"
+            >
+              <Plus size={14} /> Invite Link
+            </button>
+          </div>
         </div>
 
+        {/* Direct Add Form */}
         <AnimatePresence>
           {showInvite && (
             <motion.div 
@@ -276,23 +309,72 @@ function TeamMembersTab() {
                   <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className="w-full bg-white border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold focus:border-text-primary">
                     <option value="member">Member</option>
                     <option value="admin">Admin</option>
-                    <option value="viewer">Viewer</option>
                   </select>
                 </div>
                 <button 
                   onClick={handleInvite} disabled={isInviting || !inviteEmail}
                   className="px-5 py-2.5 bg-text-primary text-shell text-[13px] font-bold rounded-[10px] h-10 disabled:opacity-50"
                 >
-                  {isInviting ? <Loader2 size={16} className="animate-spin" /> : 'Send Invite'}
+                  {isInviting ? <Loader2 size={16} className="animate-spin" /> : 'Add Now'}
                 </button>
               </div>
-              <p className="text-[11px] text-text-muted mt-3">User must already have a Velora account to be added to the workspace.</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Invite Link Form */}
+        <AnimatePresence>
+          {showInviteLink && (
+            <motion.div 
+              initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+              className="px-6 py-5 bg-main/20 border-b-[0.5px] border-border overflow-hidden"
+            >
+              {!generatedInvite ? (
+                <div className="flex gap-4 items-end">
+                  <div className="flex-1 space-y-1.5">
+                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Invite Role</label>
+                    <p className="text-[12px] text-text-muted font-medium mb-1">Anyone with this link can join as:</p>
+                    <div className="flex gap-2">
+                      <button 
+                        onClick={() => setInviteLinkRole('member')}
+                        className={cn("px-4 py-2 rounded-lg text-[12px] font-bold border transition-all", inviteLinkRole === 'member' ? "bg-white border-text-primary text-text-primary shadow-sm" : "bg-white/50 border-border text-text-muted")}
+                      >Member</button>
+                      <button 
+                        onClick={() => setInviteLinkRole('admin')}
+                        className={cn("px-4 py-2 rounded-lg text-[12px] font-bold border transition-all", inviteLinkRole === 'admin' ? "bg-white border-text-primary text-text-primary shadow-sm" : "bg-white/50 border-border text-text-muted")}
+                      >Admin</button>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={handleCreateInviteLink} disabled={isCreatingInvite}
+                    className="px-5 py-2.5 bg-text-primary text-shell text-[13px] font-bold rounded-[10px] h-10 disabled:opacity-50"
+                  >
+                    {isCreatingInvite ? <Loader2 size={16} className="animate-spin" /> : 'Generate Link'}
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="p-4 bg-white border border-border rounded-xl flex items-center justify-between gap-4">
+                    <div className="flex-1 truncate">
+                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mb-1">Your Invite Link</p>
+                      <p className="text-[13px] font-mono font-medium text-text-primary truncate">{generatedInvite.invite_url}</p>
+                    </div>
+                    <button 
+                      onClick={copyInviteLink}
+                      className="p-2 bg-main hover:bg-white border border-border rounded-lg text-text-primary transition-all"
+                    >
+                      <Copy size={16} />
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-text-muted font-medium">This link expires in 7 days and can be used up to 5 times.</p>
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
 
         <div className="p-0">
-          {isLoading ? (
+          {membersLoading ? (
              <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-text-light" /></div>
           ) : (
             <div className="divide-y-[0.5px] divide-border">
@@ -308,12 +390,17 @@ function TeamMembersTab() {
                      </div>
                    </div>
                    <div className="flex items-center gap-4">
-                     <span className={cn(
-                       "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
-                       m.role === 'admin' ? "bg-accent-purp-bg text-accent-purp-text" : "bg-main text-text-secondary"
-                     )}>
-                       {m.role}
-                     </span>
+                     <select 
+                        value={m.role}
+                        onChange={(e) => updateRole({ memberId: m.id, role: e.target.value })}
+                        className={cn(
+                          "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border-none focus:ring-0 cursor-pointer bg-transparent",
+                          m.role === 'admin' ? "text-accent-purp-text" : "text-text-secondary"
+                        )}
+                     >
+                       <option value="member">Member</option>
+                       <option value="admin">Admin</option>
+                     </select>
                       <button
                         onClick={() => {
                           if (window.confirm(`Remove ${m.users?.full_name || m.users?.email} from this workspace?`)) {
@@ -332,6 +419,39 @@ function TeamMembersTab() {
           )}
         </div>
       </div>
+
+      {/* Active Invites */}
+      {invites.length > 0 && (
+        <div className="bg-white border-[0.5px] border-border rounded-[14px] shadow-sm overflow-hidden">
+          <div className="p-5 border-b-[0.5px] border-sb bg-main/5 flex items-center gap-3">
+            <Mail size={18} className="text-text-muted" />
+            <div>
+              <h3 className="text-[14px] font-bold text-text-primary">Active Invite Links</h3>
+              <p className="text-[11.5px] text-text-muted font-medium">Unused or multi-use links currently active.</p>
+            </div>
+          </div>
+          <div className="divide-y-[0.5px] divide-border">
+            {invites.map(invite => (
+              <div key={invite.id} className="p-4 flex items-center justify-between hover:bg-main/5 transition-colors">
+                <div>
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <span className="text-[12px] font-bold text-text-primary">Link for {invite.role}</span>
+                    <span className="text-[10px] font-bold text-text-muted bg-main px-1.5 py-0.5 rounded uppercase">{invite.used_count}/{invite.max_uses} used</span>
+                  </div>
+                  <p className="text-[11px] text-text-muted font-medium">Expires {new Date(invite.expires_at).toLocaleDateString()}</p>
+                </div>
+                <button 
+                  onClick={() => revokeInvite(invite.id)}
+                  className="p-2 text-text-light hover:text-accent-red-text transition-all"
+                  title="Revoke Link"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

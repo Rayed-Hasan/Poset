@@ -81,17 +81,17 @@ export default function Overview() {
       <OnboardingChecklist />
 
       {/* KPI Row */}
-      <div className="grid grid-cols-4 gap-2.5 mb-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-2.5 mb-5">
         {kpis.map((kpi, idx) => (
           <KPICard key={idx} {...kpi} />
         ))}
       </div>
 
       {/* Main Grid Row */}
-      <div className="grid grid-cols-5 gap-3.5 mb-3.5">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-3.5 mb-3.5">
         
         {/* Live Inbox / 3 columns */}
-        <div className="col-span-3 bg-white border-[0.5px] border-border rounded-[10px] overflow-hidden flex flex-col">
+        <div className="lg:col-span-3 bg-white border-[0.5px] border-border rounded-[10px] overflow-hidden flex flex-col">
           <div className="px-4 py-3.5 border-b-[0.5px] border-sb flex items-center justify-between bg-main/30">
             <div>
               <div className="text-[13px] font-semibold text-text-primary leading-none mb-1 flex items-center gap-1.5">
@@ -165,7 +165,7 @@ export default function Overview() {
         </div>
 
         {/* 2 columns Right Sidebar */}
-        <div className="col-span-2 flex flex-col gap-3.5">
+        <div className="lg:col-span-2 flex flex-col gap-3.5">
           {/* Recent Leads */}
           <div className="bg-white border-[0.5px] border-border rounded-[10px] overflow-hidden">
             <div className="px-4 py-3.5 border-b-[0.5px] border-sb flex items-center justify-between">
@@ -233,7 +233,7 @@ export default function Overview() {
       </div>
 
       {/* Bottom Grid Row */}
-      <div className="grid grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
         <div className="bg-white border-[0.5px] border-border rounded-[14px] overflow-hidden shadow-sm">
           <div className="px-4 py-3.5 border-b-[0.5px] border-sb flex items-center gap-2 bg-main/30">
             <Target className="w-4 h-4 text-text-secondary" />

@@ -34,6 +34,35 @@
   --animate-spring: 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
+.dark {
+  /* Dashboard Dark Theme Overrides */
+  --color-shell: #0a0a0a;
+  --color-main: #0f0f0f;
+  --color-sb: #1a1a1a;
+  --color-border: #2d2d2d;
+  --color-text-primary: #f0f0f0;
+  --color-text-secondary: #a0a0a0;
+  --color-text-muted: #707070;
+  --color-text-light: #4a4a4a;
+
+  --color-accent-purp-bg: #1a1a3a;
+  --color-accent-purp-text: #a7a1ff;
+  --color-accent-green-bg: #0d2a1a;
+  --color-accent-green-text: #4ade80;
+  --color-accent-red-bg: #2a0d0d;
+  --color-accent-red-text: #f87171;
+  --color-accent-amb-bg: #2a1a0d;
+  --color-accent-amb-text: #fbbf24;
+
+  /* Glassmorphism & 3D Dark */
+  --glass-dark: rgba(0, 0, 0, 0.4);
+  --glass-darker: rgba(0, 0, 0, 0.6);
+  --glass-light: rgba(255, 255, 255, 0.05);
+
+  background-color: var(--color-main);
+  color: var(--color-text-primary);
+}
+
 @layer base {
   html,
   body,

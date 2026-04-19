@@ -92,6 +92,9 @@ jobs:
           VITE_SUPABASE_ANON_KEY: placeholder
           VITE_RAZORPAY_KEY_ID: rzp_test_placeholder
 
+      - name: Run tests
+        run: npm test
+
   docker-build:
     name: Docker Build Check
     runs-on: ubuntu-latest

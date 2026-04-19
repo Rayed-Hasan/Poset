@@ -18,10 +18,10 @@
   - [✅] Vitest configured and running
   - [✅] 50+ unit tests written
   - [✅] npm test passes all tests
-  - [ ] Coverage report generated (≥ 80%)
+  - [ ] Coverage report generated (≥ 80%) — run `npm run test:coverage:full` (thresholds in `server/vitest.config.js`)
   
 - [ ] Phase 1B: Dependencies Fixed
-  - [ ] Express downgraded to 4.18.2
+  - [✅] Express 5.x pinned in `server/package.json` (validated with test suite; do not downgrade without re-verification)
   - [✅] Supabase, Zod, BullMQ updated
   - [✅] Sentry/Pino/Helmet installed
   - [✅] .env.example updated
@@ -59,14 +59,14 @@
 
 ### Phase 3: Security Hardening
 - [ ] Phase 3A: Input Sanitization
-  - [ ] XSS payloads sanitized
-  - [ ] Prompt injection blocked
-  - [ ] Tests verify sanitization
+  - [✅] XSS-oriented sanitization (`server/lib/sanitizer.js`, widget/bot prompts)
+  - [✅] Prompt-injection pattern blocking on persona and webhook text paths
+  - [✅] Unit tests: `sanitizer.test.js`, `postgrestFilters.test.js` (CRM search `.or()` hardening)
   
 - [ ] Phase 3B: Webhook Security
   - [✅] Webhook signatures verified
   - [✅] Rate limiting on webhooks
-  - [ ] Duplicate webhooks rejected
+  - [✅] Duplicate webhooks rejected (`server/routes/webhooks.js` + `lib/webhookDedup.js`)
   
 - [ ] Phase 3C: API Key Rotation
   - [ ] API key rotation endpoint works
@@ -190,12 +190,12 @@
 - [✅] Unit tests passing: `npm test -- --include '**/*.test.js'`
 - [✅] Integration tests passing: `npm test -- --include '**/*.integration.test.js'`
 - [✅] E2E tests passing: `npm test -- --include '**/*.e2e.test.js'`
-- [ ] Load tests passing: `k6 run server/tests/load/api.load.test.js`
+- [ ] Load tests passing: `npm run load:smoke` (requires [k6](https://k6.io/docs/get-started/installation/) CLI; script: `server/tests/load/smoke.k6.js`)
 
 ### Specific Test Coverage
 - [✅] Auth tests (5+)
 - [✅] RBAC tests (6+)
-- [✅] Data isolation tests (4+)
+- [✅] Data isolation tests (6+ including IDOR `workspace_id` assertions in `multiTenant.test.js`)
 - [✅] Rate limiting tests (3+)
 - [✅] Message pipeline tests (5+)
 - [✅] Knowledge base tests (6+)
@@ -214,7 +214,7 @@
 
 ### Security Implementation
 - [ ] XSS prevention test passing
-- [ ] SQL injection prevention verified
+- [✅] SQL / PostgREST injection prevention verified (parameterized Supabase queries; CRM `.or()` search sanitized — see `server/lib/postgrestFilters.js`)
 - [ ] Prompt injection prevention working
 - [✅] Webhook signature verification tested
 - [✅] Rate limiting enforced
@@ -312,7 +312,7 @@
 ## 📚 DOCUMENTATION VERIFICATION
 
 ### API Documentation
-- [ ] Swagger UI accessible at /api-docs
+- [ ] Swagger UI accessible at `/api-docs` in dev — **production:** disabled unless `ENABLE_API_DOCS=true` or `1` (see `server/app.js`, `server/.env.example`)
 - [ ] All 10 endpoints documented
 - [ ] Request/response examples included
 - [ ] Authentication requirements clear

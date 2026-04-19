@@ -4,9 +4,10 @@
 
 import { Router } from "express";
 import crypto from "crypto";
+import { z } from "zod";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace, requireRole } from "../middleware/auth.js";
-import { validateBody, validateParams } from "../middleware/validate.js";
+import { validateBody, validateParams, validateQuery } from "../middleware/validate.js";
 import {
   CreateBotSchema,
   UpdateBotSchema,
@@ -18,6 +19,7 @@ import { PLAN_LIMITS } from "./billing.js";
 import { normalizePlan } from "../middleware/planGuard.js";
 import { containsPromptInjection, sanitizePersonaPrompt, sanitizePlainText } from "../lib/sanitizer.js";
 import { logAuditEvent } from "../services/automation/auditService.js";
+import { emitWebhookEvent } from "../services/webhookService.js";
 
 const router = Router();
 
@@ -189,6 +191,12 @@ router.post(
         throw new AppError("Failed to create bot.", 500);
       }
 
+      emitWebhookEvent(req.workspaceId, 'bot_created', {
+        bot_id: bot.id,
+        name: bot.name,
+        created_at: bot.created_at,
+      });
+
       return res.status(201).json({ data: bot });
     } catch (err) {
       next(err);
@@ -197,25 +205,45 @@ router.post(
 );
 
 // =============================================================================
-// GET /api/bots — List bots for current workspace
+// GET /api/bots — List bots for current workspace (with pagination)
 // =============================================================================
-router.get("/", verifyJWT, requireWorkspace, async (req, res, next) => {
-  try {
-    const { data: bots, error } = await supabaseAdmin
-      .from("bots")
-      .select("*")
-      .eq("workspace_id", req.workspaceId)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      throw new AppError("Failed to retrieve bots.", 500);
-    }
-
-    return res.status(200).json({ data: bots ?? [] });
-  } catch (err) {
-    next(err);
-  }
+const BotListQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
+
+router.get(
+  "/",
+  verifyJWT,
+  requireWorkspace,
+  validateQuery(BotListQuery),
+  async (req, res, next) => {
+    try {
+      const { page, limit } = req.query;
+      const offset = (page - 1) * limit;
+
+      const { data: bots, error, count } = await supabaseAdmin
+        .from("bots")
+        .select("*", { count: "exact" })
+        .eq("workspace_id", req.workspaceId)
+        .order("created_at", { ascending: false })
+        .range(offset, offset + limit - 1);
+
+      if (error) {
+        throw new AppError("Failed to retrieve bots.", 500);
+      }
+
+      return res.status(200).json({
+        data: bots ?? [],
+        total: count ?? 0,
+        page,
+        limit,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 // =============================================================================
 // GET /api/bots/:id — Get bot detail
@@ -298,14 +326,11 @@ router.patch(
       if (error) {
         logger.error({
           requestId: getRequestId(req),
+          workspaceId: req.workspaceId,
           botId: req.params.id,
           error: error.message
         }, "[bots/update] Failed to update bot");
         throw new AppError("Failed to update bot.", 500);
-      }
-
-      if (!bot) {
-        throw new AppError("Bot not found.", 404, "NOT_FOUND");
       }
 
       return res.status(200).json({ data: bot });
@@ -359,7 +384,7 @@ router.delete(
 );
 
 // =============================================================================
-// POST /api/bots/:id/rotate-keys — Rotate bot API key (admin-only)
+// POST /api/bots/:id/rotate-keys — Rotate Bot API Key
 // =============================================================================
 router.post(
   "/:id/rotate-keys",
@@ -369,32 +394,31 @@ router.post(
   validateParams(UUIDParamSchema),
   async (req, res, next) => {
     try {
-      const { data: existingBot, error: fetchError } = await supabaseAdmin
-        .from("bots")
-        .select("id, api_key")
-        .eq("id", req.params.id)
-        .eq("workspace_id", req.workspaceId)
-        .single();
+      const newApiKey = `vlr_${crypto.randomBytes(24).toString("hex")}`;
+      const botId = req.params.id;
 
-      if (fetchError || !existingBot) {
-        throw new AppError("Bot not found.", 404, "NOT_FOUND");
-      }
-
-      const newApiKey = crypto.randomBytes(32).toString("hex");
-
-      const { data: updatedBot, error: updateError } = await supabaseAdmin
+      const { data: bot, error } = await supabaseAdmin
         .from("bots")
         .update({
           api_key: newApiKey,
           updated_at: new Date().toISOString(),
         })
-        .eq("id", req.params.id)
+        .eq("id", botId)
         .eq("workspace_id", req.workspaceId)
-        .select("id, api_key")
+        .select("id, name, api_key")
         .single();
 
-      if (updateError || !updatedBot) {
-        throw new AppError("Failed to rotate API key.", 500, "API_KEY_ROTATION_FAILED");
+      if (error || !bot) {
+        logger.error(
+          {
+            requestId: getRequestId(req),
+            workspaceId: req.workspaceId,
+            botId,
+            error: error?.message,
+          },
+          "[bots/rotate-keys] Key rotation failed"
+        );
+        throw new AppError("Failed to rotate API key.", 500);
       }
 
       await logAuditEvent({
@@ -402,17 +426,17 @@ router.post(
         userId: req.user.id,
         action: "bot.api_key_rotated",
         resourceType: "bot",
-        resourceId: req.params.id,
+        resourceId: botId,
         metadata: {
-          old_key_hash: hashApiKeyForAudit(existingBot.api_key),
-          new_key_hash: hashApiKeyForAudit(newApiKey),
+          bot_name: bot.name,
+          new_api_key_hash: hashApiKeyForAudit(newApiKey),
         },
         ipAddress: req.ip,
       });
 
       return res.status(200).json({
-        message: "API key rotated successfully.",
-        new_api_key: newApiKey,
+        message: "API key rotated successfully. Update your widget snippets immediately.",
+        data: { api_key: bot.api_key },
       });
     } catch (err) {
       next(err);

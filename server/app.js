@@ -10,7 +10,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import compression from "compression";
-import { apiLimiter } from "./middleware/rateLimit.js";
+import { apiLimiter, publicApiLimiter } from "./middleware/rateLimit.js";
 import { notFoundHandler, globalErrorHandler } from "./middleware/errorHandler.js";
 import { requestLogger } from "./middleware/requestLogger.js";
 
@@ -31,6 +31,8 @@ import widgetRoutes from "./routes/widget.js";
 import publicRoutes from "./routes/public.js";
 import healthRoutes from "./routes/health.js";
 import authRoutes from "./routes/auth.js";
+import authMfaRoutes from "./routes/authMfa.js";
+import { deprecationMiddleware } from "./middleware/deprecation.js";
 import { swaggerMiddleware, swaggerSetup, swaggerSpec } from "./lib/swagger.js";
 
 
@@ -43,7 +45,11 @@ const app = express();
 const {
   NODE_ENV = "development",
   ALLOWED_ORIGIN = "http://localhost:5173",
+  ENABLE_API_DOCS = "",
 } = process.env;
+
+const exposeApiDocs =
+  NODE_ENV !== "production" || ENABLE_API_DOCS === "true" || ENABLE_API_DOCS === "1";
 
 // --- Request logging (Production Grade) ---
 app.use(requestLogger);
@@ -51,7 +57,18 @@ app.use(requestLogger);
 // --- Security headers ---
 app.use(
   helmet({
-    contentSecurityPolicy: false, // Let frontend handle CSP
+    contentSecurityPolicy: NODE_ENV === "production" ? {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "https://*.supabase.co"],
+        connectSrc: ["'self'", "https://*.supabase.co", "https://*.openrouter.ai"],
+        imgSrc: ["'self'", "data:", "https://*.supabase.co"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        fontSrc: ["'self'", "data:"],
+        objectSrc: ["'none'"],
+        upgradeInsecureRequests: [],
+      },
+    } : false,
     crossOriginEmbedderPolicy: false,
   })
 );
@@ -103,11 +120,13 @@ app.use(compression({ threshold: 1024 }));
 // --- Health routes (unauthed + unthrottled) ---
 app.use("/health", healthRoutes);
 
-// --- API docs ---
-app.get("/api-docs.json", (_req, res) => {
-  res.status(200).json(swaggerSpec);
-});
-app.use("/api-docs", swaggerMiddleware, swaggerSetup);
+// --- API docs (disabled in production unless ENABLE_API_DOCS=true) ---
+if (exposeApiDocs) {
+  app.get("/api-docs.json", (_req, res) => {
+    res.status(200).json(swaggerSpec);
+  });
+  app.use("/api-docs", swaggerMiddleware, swaggerSetup);
+}
 
 // --- Global rate limiter ---
 app.use(apiLimiter);
@@ -129,25 +148,32 @@ app.get("/", (_req, res) => {
 // API Routes
 // =============================================================================
 
-// API Routes
-app.use("/api/workspaces", workspaceRoutes);
-app.use("/api/bots", botRoutes);
-app.use("/api/message", messageRoutes);
-app.use("/api/knowledge", knowledgeRoutes);
-app.use("/api/webhooks", webhookRoutes);
-app.use("/api/integrations", integrationRoutes);
-app.use("/api/dashboard", dashboardRoutes);
-app.use("/api/conversations", conversationRoutes);
-app.use("/api/leads", leadRoutes);
-app.use("/api/billing", billingRoutes);
-app.use("/api/automation", automationRoutes);
-app.use("/api/reports", reportRoutes);
+// Define canonical V1 routes
+const v1Router = express.Router();
 
-// Public API
-app.use("/api/widget", widgetRoutes);
-app.use("/api/v1/auth", authRoutes);
-app.use("/api/v1", publicRoutes);
+v1Router.use("/health", healthRoutes);
+v1Router.use("/auth", authRoutes);
+v1Router.use("/auth/mfa", authMfaRoutes);
+v1Router.use("/workspaces", workspaceRoutes);
+v1Router.use("/bots", botRoutes);
+v1Router.use("/message", messageRoutes);
+v1Router.use("/knowledge", knowledgeRoutes);
+v1Router.use("/webhooks", webhookRoutes);
+v1Router.use("/integrations", integrationRoutes);
+v1Router.use("/dashboard", dashboardRoutes);
+v1Router.use("/conversations", conversationRoutes);
+v1Router.use("/leads", leadRoutes);
+v1Router.use("/billing", billingRoutes);
+v1Router.use("/automation", automationRoutes);
+v1Router.use("/reports", reportRoutes);
+v1Router.use("/public", publicApiLimiter, publicRoutes);
+v1Router.use("/widget", publicApiLimiter, widgetRoutes);
 
+// Mount Canonical V1 API
+app.use("/api/v1", v1Router);
+
+// Mount Legacy API with Deprecation Headers
+app.use("/api", deprecationMiddleware, v1Router);
 
 // =============================================================================
 // Error Handling (must be AFTER all routes)

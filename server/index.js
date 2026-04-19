@@ -8,40 +8,53 @@
 import dotenv from "dotenv";
 dotenv.config();
 
+import { z } from "zod";
 import app from "./app.js";
 import { logger } from "./lib/logger.js";
 import { captureException, flushSentry, initSentry } from "./lib/sentry.js";
 
 // =============================================================================
-// Validate environment
+// Validate environment (Strict Zod Schema)
 // =============================================================================
 
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  PORT: z.coerce.number().int().min(1024).max(65535).default(5000),
+
+  // Critical Supabase Config
+  SUPABASE_URL: z.string().url(),
+  SUPABASE_ANON_KEY: z.string().min(20),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
+
+  // AI & LLM
+  OPENROUTER_API_KEY: z.string().min(10),
+
+  // Integration Secrets (Optional but recommended)
+  WHATSAPP_VERIFY_TOKEN: z.string().optional(),
+  WHATSAPP_WEBHOOK_SECRET: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
+  REDIS_URL: z.string().url().optional().or(z.string().startsWith("rediss://")).optional(),
+});
+
+try {
+  EnvSchema.parse(process.env);
+  logger.info("[env] Environment variables validated successfully");
+} catch (err) {
+  if (err instanceof z.ZodError) {
+    const missing = err.errors.map((e) => `${e.path.join(".")}: ${e.message}`);
+    logger.fatal({ missing }, "FATAL: Invalid environment configuration. Exiting.");
+  } else {
+    logger.fatal({ error: err.message }, "FATAL: Unexpected error during env validation.");
+  }
+  process.exit(1);
+}
+
 const {
-  OPENROUTER_API_KEY,
-  OPENAI_API_KEY,
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY,
-  SUPABASE_KEY,
-  SUPABASE_SERVICE_ROLE_KEY,
-  SUPABASE_SERVICE_KEY,
   PORT = 5000,
   NODE_ENV = "development",
-} = process.env;
-
-// Critical — app cannot function without these
-const critical = {
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY: SUPABASE_ANON_KEY || SUPABASE_KEY,
-  SUPABASE_SERVICE_ROLE_KEY: SUPABASE_SERVICE_ROLE_KEY || SUPABASE_SERVICE_KEY,
   OPENROUTER_API_KEY,
-};
-
-for (const [key, value] of Object.entries(critical)) {
-  if (!value) {
-    logger.fatal({ missingKey: key }, "FATAL: Required environment variable is not set. Exiting.");
-    process.exit(1);
-  }
-}
+  OPENAI_API_KEY,
+} = process.env;
 
 if (OPENROUTER_API_KEY && OPENAI_API_KEY) {
   logger.warn(
@@ -80,6 +93,8 @@ await import("./workers/usageResetWorker.js");
 logger.info("[BullMQ] Usage reset worker booted");
 await import("./workers/monthlyReportWorker.js");
 logger.info("[BullMQ] Monthly report worker booted");
+await import("./workers/webhookWorker.js");
+logger.info("[BullMQ] Webhook delivery worker booted");
 
 try {
   const {

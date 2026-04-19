@@ -203,5 +203,102 @@ describe('Multi-Tenant Isolation Tests', () => {
       }
     });
   });
+
+  describe('Resource fetch scoping (IDOR)', () => {
+    const LEAD_ID = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+    const CONVO_ID = 'b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22';
+
+    it('GET /api/leads/:id includes workspace_id in lead query', async () => {
+      mockUserAuth(USER_A);
+      mockMemberOf(WORKSPACE_A);
+      vi.mocked(supabaseAdmin.from).mockReturnValueOnce({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn().mockResolvedValue({
+          data: { id: WORKSPACE_A, plan: 'growth', name: 'WS' },
+          error: null,
+        }),
+      });
+
+      const leadEq = vi.fn().mockReturnThis();
+      const leadChain = {
+        select: vi.fn().mockReturnThis(),
+        eq: leadEq,
+        single: vi.fn().mockResolvedValue({
+          data: {
+            id: LEAD_ID,
+            workspace_id: WORKSPACE_A,
+            name: 'L',
+            email: 'a@b.co',
+          },
+          error: null,
+        }),
+      };
+      const subChain = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        order: vi.fn().mockResolvedValue({ data: [], error: null }),
+      };
+
+      vi.mocked(supabaseAdmin.from)
+        .mockReturnValueOnce(leadChain)
+        .mockReturnValueOnce(subChain)
+        .mockReturnValueOnce(subChain);
+
+      const res = await request(app)
+        .get(`/api/leads/${LEAD_ID}`)
+        .set({
+          authorization: 'Bearer token',
+          'x-workspace-id': WORKSPACE_A,
+        });
+
+      expect(res.status).toBe(200);
+      expect(leadEq).toHaveBeenCalledWith('id', LEAD_ID);
+      expect(leadEq).toHaveBeenCalledWith('workspace_id', WORKSPACE_A);
+    });
+
+    it('GET /api/conversations/:id/messages includes workspace_id on convo and messages', async () => {
+      mockUserAuth(USER_A);
+      mockMemberOf(WORKSPACE_A);
+
+      const convoEq = vi.fn().mockReturnThis();
+      const convoChain = {
+        select: vi.fn().mockReturnThis(),
+        eq: convoEq,
+        single: vi.fn().mockResolvedValue({
+          data: {
+            id: CONVO_ID,
+            channel: 'web_widget',
+            status: 'active',
+            sales_stage: 'awareness',
+            visitor_id: 'v1',
+            leads: null,
+          },
+          error: null,
+        }),
+      };
+      const msgEq = vi.fn().mockReturnThis();
+      const msgChain = {
+        select: vi.fn().mockReturnThis(),
+        eq: msgEq,
+        order: vi.fn().mockResolvedValue({ data: [], error: null }),
+      };
+
+      vi.mocked(supabaseAdmin.from).mockReturnValueOnce(convoChain).mockReturnValueOnce(msgChain);
+
+      const res = await request(app)
+        .get(`/api/conversations/${CONVO_ID}/messages`)
+        .set({
+          authorization: 'Bearer token',
+          'x-workspace-id': WORKSPACE_A,
+        });
+
+      expect(res.status).toBe(200);
+      expect(convoEq).toHaveBeenCalledWith('id', CONVO_ID);
+      expect(convoEq).toHaveBeenCalledWith('workspace_id', WORKSPACE_A);
+      expect(msgEq).toHaveBeenCalledWith('conversation_id', CONVO_ID);
+      expect(msgEq).toHaveBeenCalledWith('workspace_id', WORKSPACE_A);
+    });
+  });
 });
 

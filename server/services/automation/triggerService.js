@@ -9,6 +9,7 @@
 import { evaluateAndCollectActions } from "./evaluationService.js";
 import { actionQueue } from "../../workers/queue.js";
 import { logger } from "../../lib/logger.js";
+import { emitWebhookEvent } from "../webhookService.js";
 
 /**
  * Dispatches automation triggers after an AI pipeline run.
@@ -66,6 +67,17 @@ export async function dispatchTriggers(params) {
   // Only evaluate score trigger if score actually increased
   if (aiResult.lead_score > previousScore) {
     triggersToEvaluate.push("onLeadScoreIncreased");
+    
+    // Emit outbound webhook event for lead scored
+    emitWebhookEvent(workspaceId, 'lead_scored', {
+      lead_id: leadId,
+      previous_score: previousScore,
+      new_score: aiResult.lead_score,
+      conversation_id: conversationId,
+      bot_id: botId,
+      intent: aiResult.intent,
+      sales_stage: aiResult.sales_stage,
+    });
   }
 
   // Only evaluate stage trigger if stage actually changed
