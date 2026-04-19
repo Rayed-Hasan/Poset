@@ -28,8 +28,9 @@ router.post(
   validateBody(CreateWorkspaceSchema),
   async (req, res, next) => {
     try {
-      const { name, slug } = req.body;
+      const { name, slug, primary_channel, signup_source } = req.body;
       const userId = req.user.id;
+      const isMigrationSignup = ["interakt_migration", "zoko_migration"].includes(signup_source);
 
       // Check slug uniqueness
       const { data: existing } = await supabase
@@ -43,17 +44,26 @@ router.post(
       }
 
       // Create workspace
-      const trialEndsAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      const trialDays = isMigrationSignup ? 14 : 7;
+      const trialEndsAt = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toISOString();
+      const initialPlan = isMigrationSignup ? "growth" : "starter";
+      const resolvedPrimaryChannel = primary_channel || (isMigrationSignup ? "whatsapp" : "widget");
+
+      const insertPayload = {
+        owner_id: userId,
+        name,
+        slug,
+        plan: initialPlan,
+        plan_expires_at: trialEndsAt,
+      };
+
+      // Include optional two-product architecture fields
+      if (resolvedPrimaryChannel) insertPayload.primary_channel = resolvedPrimaryChannel;
+      if (signup_source) insertPayload.signup_source = signup_source;
 
       const { data: workspace, error: wsError } = await supabaseAdmin
         .from("workspaces")
-        .insert({
-          owner_id: userId,
-          name,
-          slug,
-          plan: "starter",
-          plan_expires_at: trialEndsAt,
-        })
+        .insert(insertPayload)
         .select()
         .single();
 

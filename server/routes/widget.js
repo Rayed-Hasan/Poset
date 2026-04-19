@@ -363,7 +363,8 @@ router.post(
             conversationId: activeConversationId,
             visitorId: visitor_id,
             conversationHistory,
-            channel: "web_widget"
+          channel: "web_widget",
+          skipMessageStorage: true,
          });
          
          // 5. Save AI Reply
@@ -374,6 +375,8 @@ router.post(
             content: aiResult.reply,
             intent: aiResult.intent,
             confidence: aiResult.confidence,
+          confidence_tier: aiResult.confidenceTier,
+          top_similarity: aiResult.topSimilarity,
          });
 
          // Update Conversation Last Message Time

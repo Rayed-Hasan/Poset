@@ -1,9 +1,6 @@
 // =============================================================================
-// RAG Retrieval — pgvector similarity search + prompt builder
-// services/ai/rag.js
-//
-// Embeds the user query, searches pgvector for top-k chunks, and builds
-// the LLM messages array with retrieved context.
+// RAG Retrieval — pgvector similarity search + confidence-tiered prompt builder
+// server/services/ai/rag.js
 // =============================================================================
 
 import { supabase } from "../../supabaseClient.js";
@@ -12,20 +9,34 @@ import { callLLM } from "./openrouter.js";
 import { logger } from "../../lib/logger.js";
 import { recordDatabaseOperation } from "../../lib/metrics.js";
 
-const TOP_K = 5;            // Number of similar chunks to retrieve
-const MAX_HISTORY = 20;     // Max conversation history messages (10 exchanges)
+// ---- Tuneable constants -------------------------------------------------------
+const TOP_K = 5;
+const MAX_HISTORY = 10;           // Last 10 messages = 5 exchanges
+const CONFIDENCE_HIGH = 0.80;     // Full KB grounding
+const CONFIDENCE_MEDIUM = 0.65;   // Softened framing
+// Below CONFIDENCE_MEDIUM → NO_CONTEXT tier → escalation
+
+// ---- Confidence tier enum ----------------------------------------------------
+export const ConfidenceTier = {
+  HIGH:   "HIGH_CONFIDENCE",
+  MEDIUM: "MEDIUM_CONFIDENCE",
+  NONE:   "NO_CONTEXT",
+};
 
 /**
- * Full RAG pipeline: embed query → pgvector search → build prompt → LLM call.
+ * Full RAG pipeline with confidence-tiered responses.
  *
- * @param {Object} params
- * @param {string} params.message             - User's current message
- * @param {string} params.botId               - Bot ID to scope the search
- * @param {string} params.personaPrompt       - Bot's persona system prompt
- * @param {string} params.fallbackMessage     - Fallback when no context found
- * @param {Array}  params.conversationHistory - Prior messages [{role, content}]
- * @param {string} params.strategyPrompt      - Optional sales strategy suffix
- * @returns {Promise<{reply: string, context: Array}>}
+ * @param {Object}  params
+ * @param {string}  params.message               - User's current message
+ * @param {string}  params.botId                 - Bot ID (tenant scope)
+ * @param {string}  params.personaPrompt         - Bot persona system prompt
+ * @param {string}  params.fallbackMessage       - Escalation text when no context
+ * @param {Array}   params.conversationHistory   - [{role, content}] prior messages
+ * @param {string}  params.strategyPrompt        - Sales strategy suffix (optional)
+ * @param {string}  params.workspaceGuardrails   - Workspace-level constraint text (optional)
+ * @param {string}  params.conversationSummary   - Compressed summary of long conversations (optional)
+ * @param {string}  params.model                 - LLM model override (optional)
+ * @returns {Promise<{reply: string, context: Array, confidenceTier: string, topSimilarity: number}>}
  */
 export async function ragQuery(params) {
   const {
@@ -35,60 +46,75 @@ export async function ragQuery(params) {
     fallbackMessage,
     conversationHistory = [],
     strategyPrompt = "",
+    workspaceGuardrails = "",
+    conversationSummary = "",
+    model,
   } = params;
 
-  // 1. Embed the user's message
-  let queryEmbedding;
+  // 1. Embed the user query
+  let queryEmbedding = null;
   try {
     queryEmbedding = await embedText(message);
   } catch (err) {
-    logger.error({
-      botId,
-      error: err.message,
-      stack: err.stack
-    }, "[RAG] Embedding failed, falling back to no-context");
-    queryEmbedding = null;
+    logger.error({ botId, error: err.message }, "[RAG] Embedding failed");
   }
 
-  // 2. Search pgvector for similar chunks (if embedding succeeded)
+  // 2. Search pgvector
   let context = [];
   if (queryEmbedding) {
     context = await searchSimilarChunks(botId, queryEmbedding, TOP_K);
   }
 
-  // 3. Build the messages array
+  // 3. Determine confidence tier from top similarity score
+  const topSimilarity = context.length > 0 ? (context[0].similarity ?? 0) : 0;
+  let confidenceTier;
+  if (topSimilarity >= CONFIDENCE_HIGH && context.length >= 2) {
+    confidenceTier = ConfidenceTier.HIGH;
+  } else if (topSimilarity >= CONFIDENCE_MEDIUM) {
+    confidenceTier = ConfidenceTier.MEDIUM;
+  } else {
+    confidenceTier = ConfidenceTier.NONE;
+  }
+
+  // 4. Build messages array using tier-aware prompt builder
   const messages = buildRAGMessages({
     message,
     personaPrompt,
     fallbackMessage,
     context,
+    confidenceTier,
     conversationHistory,
     strategyPrompt,
+    workspaceGuardrails,
+    conversationSummary,
   });
 
-  // 4. Call LLM
+  // 5. Call LLM — use lower temperature for high confidence (factual)
+  const temperature = confidenceTier === ConfidenceTier.HIGH ? 0.2
+    : confidenceTier === ConfidenceTier.MEDIUM ? 0.35
+    : 0.1; // NO_CONTEXT: deterministic fallback
+
   const reply = await callLLM(messages, {
-    temperature: 0.4,
-    maxTokens: 1024,
+    temperature,
+    maxTokens: 512, // Safe for both WhatsApp and widget (corrected from 350)
+    model,
   });
 
-  return { reply, context };
+  logger.info({
+    botId,
+    confidenceTier,
+    topSimilarity: topSimilarity.toFixed(3),
+    chunksRetrieved: context.length,
+  }, "[RAG] Pipeline complete");
+
+  return { reply, context, confidenceTier, topSimilarity };
 }
 
 /**
- * Searches pgvector for the top-k most similar chunks to the query embedding.
- *
- * Uses cosine similarity via the <=> operator.
- * Scoped to a specific bot_id for multi-tenant isolation.
- *
- * @param {string} botId
- * @param {number[]} queryEmbedding - 1536-dimension vector
- * @param {number} topK
- * @returns {Promise<Array<{content: string, similarity: number, metadata: Object}>>}
+ * pgvector cosine similarity search scoped to a bot_id.
+ * Returns chunks with their similarity scores exposed.
  */
 async function searchSimilarChunks(botId, queryEmbedding, topK = 5) {
-  // Using Supabase RPC for vector similarity search
-  // This calls a Postgres function we'll create, or we use raw SQL
   const startedAt = Date.now();
 
   const { data, error } = await supabase.rpc("match_embeddings", {
@@ -97,32 +123,26 @@ async function searchSimilarChunks(botId, queryEmbedding, topK = 5) {
     match_count: topK,
   });
 
-  if (error) {
-    recordDatabaseOperation({
-      operation: "rpc.match_embeddings",
-      success: false,
-      durationMs: Date.now() - startedAt,
-    });
-
-    logger.error({
-      botId,
-      error: error.message
-    }, "[RAG] pgvector search error");
-    // Don't fail — just return empty context (bot will use fallback)
-    return [];
-  }
-
   recordDatabaseOperation({
     operation: "rpc.match_embeddings",
-    success: true,
+    success: !error,
     durationMs: Date.now() - startedAt,
   });
+
+  if (error) {
+    logger.error({ botId, error: error.message }, "[RAG] pgvector search error");
+    return [];
+  }
 
   return data ?? [];
 }
 
 /**
- * Builds the OpenAI messages array with RAG context injected.
+ * Builds the LLM messages array based on confidence tier.
+ *
+ * HIGH:   inject KB context as authoritative facts
+ * MEDIUM: inject KB context with softer framing
+ * NONE:   no KB context — deterministic escalation path
  */
 function buildRAGMessages(params) {
   const {
@@ -130,60 +150,70 @@ function buildRAGMessages(params) {
     personaPrompt,
     fallbackMessage,
     context,
+    confidenceTier,
     conversationHistory,
     strategyPrompt,
+    workspaceGuardrails,
+    conversationSummary,
   } = params;
 
-  // Format retrieved context into a readable block
-  const contextBlock = context.length > 0
-    ? context
-        .map((chunk, i) => `[${i + 1}] ${chunk.content}`)
-        .join("\n\n")
-    : "";
-
-  // Build system prompt
   let systemPrompt = personaPrompt || "You are a helpful AI assistant.";
 
-  if (contextBlock) {
+  // Workspace guardrails — injected before KB context so they take precedence
+  if (workspaceGuardrails?.trim()) {
+    systemPrompt += `\n\n--- IMPORTANT CONSTRAINTS ---\n${workspaceGuardrails.trim()}\n--- END CONSTRAINTS ---`;
+  }
+
+  // Conversation summary for long threads
+  if (conversationSummary?.trim()) {
+    systemPrompt += `\n\n--- CONVERSATION SUMMARY SO FAR ---\n${conversationSummary.trim()}\n--- END SUMMARY ---`;
+  }
+
+  // Tier-specific context injection
+  if (confidenceTier === ConfidenceTier.HIGH) {
+    const contextBlock = context
+      .map((chunk, i) => `[${i + 1}] ${chunk.content}`)
+      .join("\n\n");
     systemPrompt += `
 
-Use the following verified knowledge base to answer the customer's question accurately.
-If the answer is not in the knowledge base, say: "${fallbackMessage || "I'll connect you with a team member."}"
-Do NOT make up information that isn't in the knowledge base.
+Use the following verified business knowledge base to answer accurately.
+Do NOT make up information not present below. Do NOT add speculation.
 
 --- KNOWLEDGE BASE ---
 ${contextBlock}
 --- END KNOWLEDGE BASE ---`;
+
+  } else if (confidenceTier === ConfidenceTier.MEDIUM) {
+    const topChunk = context[0]?.content ?? "";
+    systemPrompt += `
+
+The following partial context may be relevant — use it as a guide but frame your answer appropriately (e.g. "Based on what I know about us...").
+If you cannot answer confidently from this context, say: "${fallbackMessage}"
+
+--- PARTIAL CONTEXT ---
+${topChunk}
+--- END CONTEXT ---`;
+
   } else {
+    // NO_CONTEXT — deterministic fallback, do not attempt to answer
     systemPrompt += `
 
-You don't have specific knowledge base context for this query.
-If you cannot answer confidently, say: "${fallbackMessage || "I'll connect you with a team member."}"`;
+You do not have specific knowledge base information for this query.
+Respond with EXACTLY: "${fallbackMessage}"
+Do not attempt to answer from general knowledge. Do not improvise.`;
   }
 
-  // Append sales strategy if provided
-  if (strategyPrompt) {
-    systemPrompt += `
-
---- SALES STRATEGY ---
-${strategyPrompt}
---- END STRATEGY ---`;
+  if (strategyPrompt?.trim()) {
+    systemPrompt += `\n\n--- SALES STRATEGY ---\n${strategyPrompt.trim()}\n--- END STRATEGY ---`;
   }
 
-  systemPrompt += "\n\nKeep responses concise, empathetic, and solution-focused.";
+  systemPrompt += "\n\nKeep responses under 250 words. Be concise, warm, and solution-focused.";
 
-  // Sanitize conversation history
-  const safeHistory = (conversationHistory || [])
-    .filter(
-      (m) =>
-        m &&
-        typeof m === "object" &&
-        ["user", "assistant"].includes(m.role) &&
-        typeof m.content === "string" &&
-        m.content.trim().length > 0
-    )
+  // Sanitize and trim history
+  const safeHistory = (conversationHistory ?? [])
+    .filter(m => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string" && m.content.trim())
     .slice(-MAX_HISTORY)
-    .map((m) => ({ role: m.role, content: m.content.trim() }));
+    .map(m => ({ role: m.role, content: m.content.trim() }));
 
   return [
     { role: "system", content: systemPrompt },

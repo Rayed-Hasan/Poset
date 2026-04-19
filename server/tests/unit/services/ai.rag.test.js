@@ -4,7 +4,7 @@
 // =============================================================================
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ragQuery, buildRAGMessages } from '../../../services/ai/rag.js';
+import { ragQuery, buildRAGMessages, ConfidenceTier } from '../../../services/ai/rag.js';
 
 // Mock embedder
 vi.mock('../../../services/embedding/embedder.js', () => ({
@@ -151,6 +151,7 @@ describe('buildRAGMessages', () => {
       context: [{ content: 'Relevant info', similarity: 0.9 }],
       conversationHistory: [],
       strategyPrompt: '',
+      confidenceTier: ConfidenceTier.HIGH,
     });
 
     expect(messages[0].role).toBe('system');

@@ -32,7 +32,7 @@ const faqs = [
   },
   {
     q: 'How is Velora different from Intercom or Freshdesk?',
-    a: 'Velora is built to launch quickly with WhatsApp and Instagram included from day one, starting at ₹999/month.',
+    a: 'Velora is built to launch quickly with WhatsApp and Instagram included from day one, starting at ₹1,299/month.',
   },
   {
     q: 'Can I try Velora before paying?',

@@ -1,19 +1,33 @@
 # =============================================================================
 # Velora Deploy Pipeline
-# Manual backend deploy to Oracle Cloud VM.
+# Auto-deploy backend to Oracle Cloud on main with health-check rollback safety.
 # =============================================================================
 
 name: Deploy
 
 on:
-  # Manual trigger only while the product is still in active development.
+  push:
+    branches:
+      - main
   workflow_dispatch:
+    inputs:
+      test_rollback:
+        description: "Run rollback simulation after successful deploy"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   deploy-backend:
     name: Deploy Backend to Oracle Cloud
     runs-on: ubuntu-latest
-    needs: []
 
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +39,6 @@ jobs:
           ORACLE_USER: ${{ secrets.ORACLE_USER }}
           ORACLE_SSH_PRIVATE_KEY: ${{ secrets.ORACLE_SSH_PRIVATE_KEY }}
           ORACLE_APP_DIR: ${{ secrets.ORACLE_APP_DIR }}
-          ORACLE_ENV_FILE: ${{ secrets.ORACLE_ENV_FILE }}
         run: |
           missing=()
           [ -z "$ORACLE_HOST" ] && missing+=("ORACLE_HOST")
@@ -49,21 +62,107 @@ jobs:
           chmod 600 ~/.ssh/oracle_key
           ssh-keyscan -H "$ORACLE_HOST" >> ~/.ssh/known_hosts
 
-      - name: Deploy on Oracle VM (Docker)
+      - name: Deploy on Oracle VM (Docker with rollback)
         shell: bash
         env:
           ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
           ORACLE_USER: ${{ secrets.ORACLE_USER }}
           ORACLE_APP_DIR: ${{ secrets.ORACLE_APP_DIR }}
           ORACLE_ENV_FILE: ${{ secrets.ORACLE_ENV_FILE }}
+          IMAGE_TAG: ${{ github.sha }}
+          TEST_ROLLBACK: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_rollback || 'false' }}
         run: |
+          set -euo pipefail
           ENV_FILE="${ORACLE_ENV_FILE:-/etc/velora/server.env}"
-          ssh -i ~/.ssh/oracle_key "$ORACLE_USER@$ORACLE_HOST" "
-            set -e
-            cd \"$ORACLE_APP_DIR\"
-            git fetch --all
-            git reset --hard origin/main
-            docker build -t velora-backend:latest -f Dockerfile .
-            docker rm -f velora-backend || true
-            docker run -d --name velora-backend --restart unless-stopped --env-file \"$ENV_FILE\" -p 5000:5000 velora-backend:latest
-          "
+
+          ssh -i ~/.ssh/oracle_key "$ORACLE_USER@$ORACLE_HOST" \
+            APP_DIR="$ORACLE_APP_DIR" \
+            ENV_FILE="$ENV_FILE" \
+            IMAGE_TAG="$IMAGE_TAG" \
+            TEST_ROLLBACK="$TEST_ROLLBACK" \
+            'bash -s' <<'EOF'
+            set -euo pipefail
+
+            APP_DIR="${APP_DIR:?Missing app dir}"
+            ENV_FILE="${ENV_FILE:?Missing env file}"
+            IMAGE_TAG="${IMAGE_TAG:?Missing image tag}"
+            TEST_ROLLBACK="${TEST_ROLLBACK:-false}"
+
+            CONTAINER_NAME="velora-backend"
+            NEW_IMAGE="velora-backend:${IMAGE_TAG}"
+            LATEST_IMAGE="velora-backend:latest"
+
+            health_probe() {
+              if command -v curl >/dev/null 2>&1; then
+                curl -fsS "http://localhost:5000/health/live" >/dev/null
+              else
+                wget -qO- "http://localhost:5000/health/live" >/dev/null
+              fi
+            }
+
+            wait_for_health() {
+              for _ in $(seq 1 20); do
+                if health_probe; then
+                  return 0
+                fi
+                sleep 3
+              done
+              return 1
+            }
+
+            deploy_container() {
+              local image="$1"
+              docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
+              docker run -d \
+                --name "$CONTAINER_NAME" \
+                --restart unless-stopped \
+                --env-file "$ENV_FILE" \
+                -e NODE_ENV=production \
+                -p 5000:5000 \
+                "$image" >/dev/null
+            }
+
+            cd "$APP_DIR"
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
+
+            PREVIOUS_IMAGE=""
+            if docker ps -a --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
+              PREVIOUS_IMAGE=$(docker inspect --format='{{.Config.Image}}' "$CONTAINER_NAME" || true)
+            fi
+
+            docker build -t "$NEW_IMAGE" -t "$LATEST_IMAGE" -f Dockerfile .
+
+            deploy_container "$NEW_IMAGE"
+            if ! wait_for_health; then
+              echo "New deployment failed health checks"
+              if [ -n "$PREVIOUS_IMAGE" ]; then
+                echo "Rolling back to previous image: $PREVIOUS_IMAGE"
+                deploy_container "$PREVIOUS_IMAGE"
+                wait_for_health || {
+                  echo "Rollback failed health checks"
+                  exit 1
+                }
+              fi
+              exit 1
+            fi
+
+            if [ "$TEST_ROLLBACK" = "true" ] && [ -n "$PREVIOUS_IMAGE" ]; then
+              echo "Running rollback simulation"
+              deploy_container "$PREVIOUS_IMAGE"
+              wait_for_health || {
+                echo "Rollback simulation failed"
+                exit 1
+              }
+
+              deploy_container "$NEW_IMAGE"
+              wait_for_health || {
+                echo "Post-simulation redeploy failed"
+                exit 1
+              }
+            fi
+
+            docker image prune -f >/dev/null 2>&1 || true
+            echo "Deployment successful with image $NEW_IMAGE"
+          EOF

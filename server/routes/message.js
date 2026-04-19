@@ -14,18 +14,52 @@ import { messageLimiter } from "../middleware/rateLimit.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { logger } from "../lib/logger.js";
 import { PLAN_LIMITS } from "./billing.js";
+import { containsPromptInjection, sanitizePlainText } from "../lib/sanitizer.js";
 
 // AI Services
 import { ragQuery } from "../services/ai/rag.js";
 import { classifyIntent } from "../services/ai/intent.js";
 import { routeStrategy } from "../services/ai/strategy.js";
 import { calculateScore, shouldHandoff, detectContactInfo } from "../services/ai/scoring.js";
+import { getGuardrails } from "../services/ai/guardrails.js";
+import { getOrGenerateSummary } from "../services/ai/conversationSummary.js";
+import { resolveModel } from "../services/ai/openrouter.js";
 
 // Automation
 import { dispatchTriggers } from "../services/automation/triggerService.js";
 import { sendHandoffAlert } from "../services/automation/notificationService.js";
 
 const router = Router();
+
+function sanitizeConversationHistory(history = []) {
+  if (!Array.isArray(history)) {
+    return [];
+  }
+
+  return history
+    .map((entry) => ({
+      role: entry?.role,
+      content: sanitizePlainText(entry?.content, { maxLength: 5000 }),
+    }))
+    .filter((entry) => entry.content.length > 0);
+}
+
+function getSafeInboundMessage(message) {
+  const safeMessage = sanitizePlainText(message, { maxLength: 2000 });
+  if (!safeMessage) {
+    throw new AppError("Message cannot be empty after sanitization.", 400, "INVALID_MESSAGE_CONTENT");
+  }
+
+  if (containsPromptInjection(safeMessage)) {
+    throw new AppError(
+      "Message contains suspicious prompt-injection patterns.",
+      400,
+      "PROMPT_INJECTION_BLOCKED"
+    );
+  }
+
+  return safeMessage;
+}
 
 // =============================================================================
 // POST /api/message — Protected dashboard chat (full pipeline)
@@ -40,6 +74,8 @@ router.post(
   async (req, res, next) => {
     try {
       const { message, bot_id, conversation_id, conversation_history } = req.body;
+      const safeMessage = getSafeInboundMessage(message);
+      const safeConversationHistory = sanitizeConversationHistory(conversation_history);
 
       // Verify bot belongs to this workspace
       const { data: bot, error: botError } = await supabase
@@ -55,11 +91,11 @@ router.post(
 
       // Run the full AI pipeline
       const result = await runAIPipeline({
-        message,
+        message: safeMessage,
         bot,
         workspaceId: req.workspaceId,
         conversationId: conversation_id,
-        conversationHistory: conversation_history,
+        conversationHistory: safeConversationHistory,
         channel: "web_widget",
       });
 
@@ -82,13 +118,15 @@ router.post(
   async (req, res, next) => {
     try {
       const { message, visitor_id, conversation_history } = req.body;
+      const safeMessage = getSafeInboundMessage(message);
+      const safeConversationHistory = sanitizeConversationHistory(conversation_history);
 
       const result = await runAIPipeline({
-        message,
+        message: safeMessage,
         bot: req.bot,
         workspaceId: req.workspaceId,
         visitorId: visitor_id,
-        conversationHistory: conversation_history,
+        conversationHistory: safeConversationHistory,
         channel: "web_widget",
       });
 
@@ -123,6 +161,7 @@ async function runAIPipeline(params) {
     workspacePlan,
     conversationId,
     conversationHistory = [],
+    skipMessageStorage = false, // Webhooks handle their own storage
   } = params;
 
   // 1. Classify intent (runs in parallel with step 2 prep)
@@ -164,14 +203,27 @@ async function runAIPipeline(params) {
   // 3. Route strategy based on intent + stage
   const { newStage, strategyPrompt } = routeStrategy(intentResult.intent, currentStage);
 
-  // 4. RAG query with strategy injection
-  const { reply, context } = await ragQuery({
+  // 3b. Fetch guardrails and conversation summary in parallel
+  const [guardrails, conversationSummary] = await Promise.all([
+    getGuardrails(bot.id),
+    conversationId ? getOrGenerateSummary(conversationId, conversationHistory) : Promise.resolve(""),
+  ]);
+
+  // 3c. Resolve model based on workspace plan
+  const normalizedPlanForModel = await resolveWorkspacePlan(workspaceId, workspacePlan);
+  const model = resolveModel(normalizedPlanForModel);
+
+  // 4. RAG query with strategy, guardrails, summary, and model injection
+  const { reply, context, confidenceTier, topSimilarity } = await ragQuery({
     message,
     botId: bot.id,
     personaPrompt: bot.persona_prompt,
     fallbackMessage: bot.fallback_message,
-    conversationHistory,
+    conversationHistory: conversationHistory.slice(-5), // Last 5 messages only (summary covers the rest)
     strategyPrompt,
+    workspaceGuardrails: guardrails,
+    conversationSummary,
+    model,
   });
 
   // 5. Detect contact info in user message
@@ -209,8 +261,10 @@ async function runAIPipeline(params) {
       .eq("workspace_id", workspaceId);
   }
 
-  // 9. Store messages (user message + AI reply)
-  if (conversationId) {
+  // 9. Store messages (user message + AI reply) with confidence tier logging
+  // NOTE: Webhook flows set skipMessageStorage=true and store messages
+  // themselves with channel-specific metadata (Meta message IDs, etc.)
+  if (conversationId && !skipMessageStorage) {
     await supabase.from("messages").insert([
       {
         conversation_id: conversationId,
@@ -225,6 +279,8 @@ async function runAIPipeline(params) {
         workspace_id: workspaceId,
         role: "assistant",
         content: reply,
+        confidence_tier: confidenceTier,
+        top_similarity: topSimilarity,
       },
     ]);
   }
@@ -273,6 +329,8 @@ async function runAIPipeline(params) {
     lead_score: scoreResult.score,
     handoff,
     context_chunks_used: context.length,
+    confidenceTier,
+    topSimilarity,
   };
 }
 

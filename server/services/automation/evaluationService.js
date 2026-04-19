@@ -226,7 +226,7 @@ export async function evaluateAndCollectActions(params) {
         matches.push({
           ruleId: rule.id,
           actionType: graphAction.actionType,
-          actionConfig: graphAction.actionConfig || {},
+          actionConfig: graphAction.actionConfig,
           graphNodeId: graphAction.graphNodeId,
         });
       }

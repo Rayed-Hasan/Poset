@@ -78,7 +78,7 @@ describe("billing route handlers", () => {
 
     const createOrder = vi.fn().mockResolvedValue({
       id: "order_123",
-      amount: 249900,
+      amount: 299900,
       currency: "INR",
     });
     vi.mocked(Razorpay).mockImplementation(function RazorpayCtor() {

@@ -34,13 +34,14 @@ const FAQPage = lazy(() => import('./pages/FAQPage'));
 const PrivacyPolicy = lazy(() => import('./pages/legal/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/legal/TermsOfService'));
 const CookiePolicy = lazy(() => import('./pages/legal/CookiePolicy'));
+const FromInterakt = lazy(() => import('./pages/migrate/FromInterakt'));
+const FromZoko = lazy(() => import('./pages/migrate/FromZoko'));
 
 function RouteScrollManager() {
   const location = useLocation();
+  const { pathname, hash } = location;
 
   useEffect(() => {
-    const { hash } = location;
-
     if (!hash) {
       window.scrollTo(0, 0);
       return;
@@ -57,7 +58,7 @@ function RouteScrollManager() {
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
     };
-  }, [location.pathname, location.hash]);
+  }, [pathname, hash]);
 
   return null;
 }
@@ -194,6 +195,8 @@ function App() {
           <Route path="/legal/privacy" element={withSuspense(<PrivacyPolicy />)} />
           <Route path="/legal/terms" element={withSuspense(<TermsOfService />)} />
           <Route path="/legal/cookie-policy" element={withSuspense(<CookiePolicy />)} />
+          <Route path="/migrate/interakt" element={withSuspense(<FromInterakt />)} />
+          <Route path="/migrate/zoko" element={withSuspense(<FromZoko />)} />
 
           
           {/* Dashboard Routes — protected */}

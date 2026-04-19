@@ -10,20 +10,20 @@ const VALID_PLANS = ['starter', 'growth', 'scale'];
 
 const PLAN_NAMES = { starter: 'Starter', growth: 'Growth', scale: 'Scale' };
 
-const PLAN_PRICES = { starter: '₹999', growth: '₹2,499', scale: '₹5,999' };
+const PLAN_PRICES = { starter: '₹1,299', growth: '₹2,999', scale: '₹7,999' };
 
 const CHECKOUT_PRICE_MAP = {
   starter: {
-    monthly: '₹999/month',
-    annual: '₹9,948/year (₹829/month)',
+    monthly: '₹1,299/month',
+    annual: '₹12,990/year (₹1,082/month)',
   },
   growth: {
-    monthly: '₹2,499/month',
-    annual: '₹24,888/year (₹2,074/month)',
+    monthly: '₹2,999/month',
+    annual: '₹29,990/year (₹2,499/month)',
   },
   scale: {
-    monthly: '₹5,999/month',
-    annual: '₹59,748/year (₹4,979/month)',
+    monthly: '₹7,999/month',
+    annual: '₹79,990/year (₹6,666/month)',
   },
 };
 

@@ -37,6 +37,8 @@ export const CreateWorkspaceSchema = z.object({
       /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
       "Slug must be lowercase alphanumeric with hyphens only (e.g., 'my-company')."
     ),
+  primary_channel: z.enum(["widget", "whatsapp", "both"]).optional(),
+  signup_source: z.string().max(100).optional(),
 });
 
 const OnboardingStepsSchema = z.object({
@@ -93,6 +95,11 @@ export const UpdateBotSchema = z.object({
   fallback_message: z.string().max(1000).trim().optional(),
   widget_config: z.record(z.unknown()).optional(),
   is_active: z.boolean().optional(),
+  guardrails: z.object({
+    never: z.array(z.string()).optional().default([]),
+    always: z.array(z.string()).optional().default([]),
+    escalate_topics: z.array(z.string()).optional().default([]),
+  }).optional(),
 });
 
 // =============================================================================

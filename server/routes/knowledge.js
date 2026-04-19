@@ -24,6 +24,7 @@ import { hashContent, checkDuplicate } from "../services/knowledge/hasher.js";
 import { z } from "zod";
 import { PLAN_LIMITS } from "./billing.js";
 import { normalizePlan } from "../middleware/planGuard.js";
+import { sanitizeKnowledgeText, sanitizePlainText } from "../lib/sanitizer.js";
 
 const router = Router();
 
@@ -205,12 +206,18 @@ router.post(
   async (req, res, next) => {
     try {
       const { bot_id, title, content, source_type, source_url } = req.body;
+      const safeTitle = sanitizePlainText(title, { maxLength: 500 });
+      const safeContent = sanitizeKnowledgeText(content);
 
       await verifyBotOwnership(bot_id, req.workspaceId);
         await checkDocumentLimit(req.workspaceId);
 
+      if (!safeTitle || !safeContent) {
+        throw new AppError("Knowledge title/content cannot be empty after sanitization.", 400, "INVALID_KNOWLEDGE_CONTENT");
+      }
+
       // Check for duplicate
-      const contentHash = hashContent(content);
+      const contentHash = hashContent(safeContent);
       const { exists, documentId } = await checkDuplicate(
         supabaseAdmin,
         req.workspaceId,
@@ -231,8 +238,8 @@ router.post(
           bot_id,
           workspace_id: req.workspaceId,
           source_type,
-          source_url: source_url || content, // Use source_url to store the text content for the worker
-          file_name: title,
+          source_url: source_url || safeContent, // Use source_url to store the text content for the worker
+          file_name: safeTitle,
           status: "pending",
         })
         .select()
@@ -265,6 +272,7 @@ router.post(
   async (req, res, next) => {
     try {
       const { bot_id, url, title } = req.body;
+      const safeTitle = title ? sanitizePlainText(title, { maxLength: 500 }) : null;
 
       await verifyBotOwnership(bot_id, req.workspaceId);
         await checkDocumentLimit(req.workspaceId);
@@ -281,8 +289,13 @@ router.post(
         );
       }
 
+      const safeContent = sanitizeKnowledgeText(content);
+      if (!safeContent) {
+        throw new AppError("URL content is empty after sanitization.", 400, "INVALID_SCRAPED_CONTENT");
+      }
+
       // Check for duplicate
-      const contentHash = hashContent(content);
+      const contentHash = hashContent(safeContent);
       const { exists, documentId } = await checkDuplicate(
         supabaseAdmin,
         req.workspaceId,
@@ -296,7 +309,7 @@ router.post(
         );
       }
 
-      const docTitle = title || new URL(url).hostname;
+      const docTitle = safeTitle || new URL(url).hostname;
 
       const { data: doc, error: docError } = await supabaseAdmin
         .from("knowledge_base_documents")
@@ -338,10 +351,16 @@ router.post(
   async (req, res, next) => {
     try {
       const { bot_id, question, answer } = req.body;
+      const safeQuestion = sanitizePlainText(question, { maxLength: 500 });
+      const safeAnswer = sanitizePlainText(answer, { maxLength: 2000 });
 
       await verifyBotOwnership(bot_id, req.workspaceId);
 
-      const faqContent = `Question: ${question}\nAnswer: ${answer}`;
+      if (!safeQuestion || !safeAnswer) {
+        throw new AppError("FAQ question/answer cannot be empty after sanitization.", 400, "INVALID_FAQ_CONTENT");
+      }
+
+      const faqContent = `Question: ${safeQuestion}\nAnswer: ${safeAnswer}`;
 
       const contentHash = hashContent(faqContent);
       const { exists } = await checkDuplicate(supabaseAdmin, req.workspaceId, contentHash);
@@ -356,7 +375,7 @@ router.post(
           workspace_id: req.workspaceId,
           source_type: "manual_faq",
           source_url: faqContent, // Storing raw text here
-          file_name: question.slice(0, 100),
+          file_name: safeQuestion.slice(0, 100),
           status: "pending",
         })
         .select()

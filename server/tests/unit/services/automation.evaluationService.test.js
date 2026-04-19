@@ -41,6 +41,7 @@ describe("evaluateCondition", () => {
     expect(evaluateCondition({ field: "score", operator: "gt", value: 70 }, ctx)).toBe(true);
     expect(evaluateCondition({ field: "score", operator: "gte", value: 75 }, ctx)).toBe(true);
     expect(evaluateCondition({ field: "score", operator: "lt", value: 80 }, ctx)).toBe(true);
+    expect(evaluateCondition({ field: "score", operator: "lt", value: 70 }, ctx)).toBe(false);
     expect(evaluateCondition({ field: "score", operator: "lte", value: 75 }, ctx)).toBe(true);
   });
 
@@ -52,9 +53,24 @@ describe("evaluateCondition", () => {
       )
     ).toBe(true);
 
+    expect(
+      evaluateCondition(
+        { field: "message", operator: "contains", value: "refund" },
+        { message: "Need PRICING details" }
+      )
+    ).toBe(false);
+
+    expect(evaluateCondition({ field: "missing", operator: "contains", value: undefined }, {})).toBe(true);
+
     expect(evaluateCondition({ field: "intent", operator: "in", value: ["pricing", "demo"] }, { intent: "demo" })).toBe(
       true
     );
+
+    expect(evaluateCondition({ field: "intent", operator: "in", value: ["pricing", "demo"] }, { intent: "support" })).toBe(
+      false
+    );
+    expect(evaluateCondition({ field: "intent", operator: "in", value: "pricing" }, { intent: "pricing" })).toBe(false);
+    expect(evaluateCondition({ field: "intent", operator: "in", value: undefined }, { intent: "pricing" })).toBe(false);
   });
 
   it("returns false for invalid conditions", () => {
@@ -97,6 +113,10 @@ describe("evaluateRule", () => {
 
   it("returns false when no conditions", () => {
     expect(evaluateRule({ conditions: [] }, context)).toBe(false);
+  });
+
+  it("returns false when conditions payload is not an array", () => {
+    expect(evaluateRule({ logic: "and", conditions: null }, context)).toBe(false);
   });
 });
 
@@ -662,5 +682,119 @@ describe("evaluateAndCollectActions", () => {
         actionConfig: {},
       },
     ]);
+  });
+
+  it("skips graph action nodes without actionType when rule fallback action_type is missing", async () => {
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      rulesChain({
+        data: [
+          {
+            id: "rule-dag-no-action-type",
+            condition: {
+              logic: "and",
+              conditions: [{ field: "lead_score", operator: "gte", value: 0 }],
+            },
+            action_type: null,
+            action_config: {
+              workflow_graph: {
+                version: 1,
+                nodes: [
+                  {
+                    id: "trigger-1",
+                    data: { nodeRole: "trigger", triggerType: "onNewMessage" },
+                  },
+                  {
+                    id: "cond-1",
+                    data: {
+                      nodeRole: "condition",
+                      condition: { field: "lead_score", operator: "gte", value: 1 },
+                    },
+                  },
+                  {
+                    id: "trigger-2",
+                    data: { nodeRole: "trigger", triggerType: "onSalesStageUpdated" },
+                  },
+                  {
+                    id: "action-1",
+                    data: {
+                      nodeRole: "action",
+                      actionConfig: { channel: "ops-alerts" },
+                    },
+                  },
+                ],
+                edges: [
+                  { source: "trigger-1", target: "cond-1" },
+                  { source: "cond-1", target: "trigger-2" },
+                  { source: "cond-1", target: "action-1" },
+                  { source: "trigger-2", target: "action-1" },
+                ],
+              },
+            },
+          },
+        ],
+        error: null,
+      })
+    );
+
+    const result = await evaluateAndCollectActions({
+      workspaceId: "ws-1",
+      botId: "bot-1",
+      triggerType: "onNewMessage",
+      context: { lead_score: 10 },
+    });
+
+    expect(result).toEqual([]);
+  });
+
+  it("ignores malformed graph edges and handles trigger nodes with no adjacency", async () => {
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      rulesChain({
+        data: [
+          {
+            id: "rule-dag-bad-edges",
+            condition: {
+              logic: "and",
+              conditions: [{ field: "lead_score", operator: "gte", value: 0 }],
+            },
+            action_type: "email",
+            action_config: {
+              workflow_graph: {
+                version: 1,
+                nodes: [
+                  {
+                    id: "trigger-1",
+                    data: { nodeRole: "trigger", triggerType: "onNewMessage" },
+                  },
+                  {
+                    id: "action-1",
+                    data: {
+                      nodeRole: "action",
+                      actionType: "email",
+                      actionConfig: { to: "ops@velora.ai" },
+                    },
+                  },
+                ],
+                edges: [
+                  { source: "", target: "action-1" },
+                  { source: "trigger-1", target: "" },
+                  { source: "missing-node", target: "action-1" },
+                  { source: "trigger-1", target: "missing-action" },
+                ],
+              },
+            },
+          },
+        ],
+        error: null,
+      })
+    );
+
+    const result = await evaluateAndCollectActions({
+      workspaceId: "ws-1",
+      botId: "bot-1",
+      triggerType: "onNewMessage",
+      context: { lead_score: 5 },
+    });
+
+    expect(result).toEqual([]);
   });
 });

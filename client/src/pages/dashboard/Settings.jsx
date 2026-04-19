@@ -3,13 +3,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Settings2, Users, ShieldAlert, KeyRound, 
   Mail, Zap, CheckCircle2, UserPlus, 
-  Trash2, Copy, Loader2, AlertTriangle, Building2, Lock
+  Trash2, Copy, Loader2, AlertTriangle, Building2, Lock, Brain, Plus, X
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { 
   useWorkspace, useUpdateWorkspace, useDeleteWorkspace,
-  useWorkspaceMembers, useInviteMember, useRemoveMember
+  useWorkspaceMembers, useInviteMember, useRemoveMember,
+  useBots, useUpdateBot
 } from '../../hooks/useApi';
+import { api } from '../../lib/api';
 import { useAuthStore } from '../../store/authStore';
 import toast from 'react-hot-toast';
 
@@ -51,6 +53,7 @@ export default function Settings() {
 
   const menuItems = [
     { id: 'general', label: 'General Configuration', icon: Settings2 },
+    { id: 'guardrails', label: 'AI Guardrails', icon: Brain },
     { id: 'team', label: 'Team Members', icon: Users },
     { id: 'api', label: 'Developer API Keys', icon: KeyRound, lockedToScale: true },
     { id: 'danger', label: 'Danger Zone', icon: ShieldAlert, danger: true },
@@ -174,6 +177,8 @@ export default function Settings() {
                  </div>
                )}
 
+               {activeTab === 'guardrails' && <GuardrailsTab />}
+
                {activeTab === 'team' && <TeamMembersTab />}
 
                {activeTab === 'api' && <ApiKeysTab workspacePlan={workspace?.plan} />}
@@ -226,7 +231,7 @@ function TeamMembersTab() {
   const { mutate: removeMember } = useRemoveMember();
   const [showInvite, setShowInvite] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState('agent');
+  const [inviteRole, setInviteRole] = useState('member');
 
   const handleInvite = () => {
     if (!inviteEmail) return;
@@ -269,8 +274,9 @@ function TeamMembersTab() {
                 <div className="w-[140px] space-y-1.5">
                   <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Role</label>
                   <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className="w-full bg-white border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold focus:border-text-primary">
-                    <option value="agent">Agent</option>
+                    <option value="member">Member</option>
                     <option value="admin">Admin</option>
+                    <option value="viewer">Viewer</option>
                   </select>
                 </div>
                 <button 
@@ -338,7 +344,7 @@ function ApiKeysTab({ workspacePlan }) {
   const hasApiAccess = normalizedPlan === 'scale';
 
   const API_KEY_DISPLAY = 'vk_prod_*********************';
-  const API_KEY_REAL = workspace?.api_key || '';
+  const API_KEY_REAL = ''; // API keys are managed via dashboard, not exposed in workspace object
 
   const handleCopy = () => {
     const keyToCopy = API_KEY_REAL || API_KEY_DISPLAY;
@@ -415,6 +421,137 @@ function ApiKeysTab({ workspacePlan }) {
            </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// =============================================================================
+// AI Guardrails Sub-Tab
+// =============================================================================
+function GuardrailsTab() {
+  const { data: bots = [], isLoading } = useBots();
+  const { mutate: updateBot, isPending } = useUpdateBot();
+  const [selectedBotIdx, setSelectedBotIdx] = useState(0);
+  const [guardrails, setGuardrails] = useState({ never: [], always: [], escalate_topics: [] });
+  const [newItem, setNewItem] = useState({ never: '', always: '', escalate_topics: '' });
+
+  const selectedBot = bots[selectedBotIdx];
+
+  useEffect(() => {
+    if (selectedBot?.guardrails) {
+      setGuardrails({
+        never: selectedBot.guardrails.never || [],
+        always: selectedBot.guardrails.always || [],
+        escalate_topics: selectedBot.guardrails.escalate_topics || [],
+      });
+    } else {
+      setGuardrails({ never: [], always: [], escalate_topics: [] });
+    }
+  }, [selectedBot]);
+
+  const addItem = (category) => {
+    const val = newItem[category]?.trim();
+    if (!val) return;
+    setGuardrails(prev => ({ ...prev, [category]: [...prev[category], val] }));
+    setNewItem(prev => ({ ...prev, [category]: '' }));
+  };
+
+  const removeItem = (category, idx) => {
+    setGuardrails(prev => ({
+      ...prev,
+      [category]: prev[category].filter((_, i) => i !== idx),
+    }));
+  };
+
+  const handleSave = () => {
+    if (!selectedBot) return;
+    updateBot(
+      { id: selectedBot.id, guardrails },
+      {
+        onSuccess: () => {
+          toast.success('Guardrails saved');
+          api.post(`/api/bots/${selectedBot.id}/invalidate-cache`).catch(() => {});
+        },
+      }
+    );
+  };
+
+  if (isLoading) {
+    return <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-text-light" /></div>;
+  }
+
+  const sections = [
+    { key: 'never', label: 'Never Do', desc: 'The AI will never do these things.', placeholder: 'e.g. Never discuss competitor pricing' },
+    { key: 'always', label: 'Always Do', desc: 'The AI will always follow these rules.', placeholder: 'e.g. Always greet the customer by name' },
+    { key: 'escalate_topics', label: 'Escalate To Humans', desc: 'Immediately hand off when these topics come up.', placeholder: 'e.g. Refund requests over ₹5,000' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {bots.length > 1 && (
+        <div className="flex gap-2">
+          {bots.map((bot, i) => (
+            <button
+              key={bot.id}
+              onClick={() => setSelectedBotIdx(i)}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all",
+                i === selectedBotIdx
+                  ? "bg-text-primary text-shell"
+                  : "bg-main text-text-muted hover:text-text-primary"
+              )}
+            >
+              {bot.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {sections.map(({ key, label, desc, placeholder }) => (
+        <div key={key} className="bg-white border-[0.5px] border-border rounded-[14px] shadow-sm overflow-hidden">
+          <div className="p-5 border-b-[0.5px] border-sb bg-main/10 flex items-center gap-3">
+            <Brain size={18} className="text-text-muted" />
+            <div>
+              <h3 className="text-[14px] font-bold text-text-primary">{label}</h3>
+              <p className="text-[11.5px] text-text-muted font-medium">{desc}</p>
+            </div>
+          </div>
+          <div className="p-5 space-y-3">
+            {guardrails[key]?.map((item, idx) => (
+              <div key={idx} className="flex items-center gap-2 p-3 bg-main/20 rounded-lg border-[0.5px] border-border">
+                <span className="flex-1 text-[13px] font-medium text-text-primary">{item}</span>
+                <button onClick={() => removeItem(key, idx)} className="text-text-light hover:text-accent-red-text transition-colors">
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newItem[key]}
+                onChange={e => setNewItem(prev => ({ ...prev, [key]: e.target.value }))}
+                onKeyDown={e => e.key === 'Enter' && addItem(key)}
+                placeholder={placeholder}
+                className="flex-1 bg-main/10 border-[0.5px] border-border rounded-lg px-3 py-2 text-[12.5px] font-medium focus:border-text-primary focus:outline-none"
+              />
+              <button
+                onClick={() => addItem(key)}
+                className="p-2 bg-text-primary text-shell rounded-lg hover:bg-[#2a2a2a] transition-all"
+              >
+                <Plus size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+      ))}
+
+      <button
+        onClick={handleSave}
+        disabled={isPending}
+        className="w-full py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl hover:bg-[#2a2a2a] transition-all disabled:opacity-50"
+      >
+        {isPending ? <Loader2 size={16} className="animate-spin mx-auto" /> : 'Save Guardrails'}
+      </button>
     </div>
   );
 }

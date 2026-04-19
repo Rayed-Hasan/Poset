@@ -68,18 +68,18 @@ const Hero = () => {
             variants={itemVariants}
             className="mt-8 text-[2.5rem] sm:text-[3.3rem] lg:text-[4.3rem] font-semibold tracking-[-0.04em] leading-[1.06] text-[#161512]"
           >
-            One AI. Every conversation.
+            Your AI reads your entire business.
             <br />
-            <span className="text-[#5f584d]">Every channel you're already on.</span>
+            <span className="text-[#5f584d]">And answers every customer question.</span>
           </motion.h1>
 
           <motion.p
             variants={itemVariants}
             className="mt-6 max-w-xl text-[16px] sm:text-[18px] leading-[1.8] text-[#5f584d]"
           >
-            Velora connects to WhatsApp, Instagram DMs, and your website — then handles
-            support, qualifies leads, and follows up automatically. Your team only steps in
-            for the conversations that actually need them.
+            Upload your FAQs, product docs, and support guides. Velora reads them — then answers
+            customer questions on WhatsApp, Instagram, and your website. 24/7. Your team
+            only steps in for the conversations that actually need them.
           </motion.p>
 
           <motion.div variants={itemVariants} className="mt-10 flex flex-col sm:flex-row items-start sm:items-center gap-4">

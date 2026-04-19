@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../../store/authStore';
 import { api } from '../../lib/api';
 import { parseCheckoutIntent } from '../../lib/checkoutIntent';
+import toast from 'react-hot-toast';
 import { 
   Building2, 
   Sparkles, 
@@ -27,6 +28,11 @@ export default function CreateWorkspace() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [migrationCredentials, setMigrationCredentials] = useState({
+    meta_phone_number_id: '',
+    meta_access_token: '',
+    meta_business_account_id: '',
+  });
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { setWorkspace, loadWorkspaces, provisionLocalWorkspace } = useAuthStore();
@@ -34,6 +40,8 @@ export default function CreateWorkspace() {
   const hasCheckoutIntent =
     searchParams.has('plan') || searchParams.has('billing') || searchParams.has('autostart');
   const checkoutIntent = parseCheckoutIntent(searchParams);
+  const signupSource = searchParams.get('source') || 'direct';
+  const isMigration = signupSource.includes('migration');
 
   const routeAfterWorkspaceCreated = (supportsCheckout = true) => {
     if (supportsCheckout && hasCheckoutIntent && checkoutIntent.autostart) {
@@ -64,12 +72,16 @@ export default function CreateWorkspace() {
         const { data: wsResponse } = await api.post('/api/workspaces', {
           name: wsName,
           slug,
+          primary_channel: isMigration ? 'whatsapp' : 'widget',
+          signup_source: signupSource,
         });
 
         const workspace = wsResponse?.data;
         if (workspace) {
           setWorkspace(workspace);
           localStorage.setItem('workspaceId', workspace.id);
+          let createdBotId = null;
+          let migrationConnectWarning = '';
 
           // Create a default bot
           try {
@@ -80,12 +92,40 @@ export default function CreateWorkspace() {
               global: 'You are an adaptive multilingual AI assistant. Match the customer\'s language and tone.',
             };
 
-            await api.post('/api/bots', {
+            const { data: botResponse } = await api.post('/api/bots', {
               name: `${wsName} Agent`,
               persona_prompt: personaMap[formData.personality] || personaMap.professional,
             });
+
+            createdBotId = botResponse?.data?.id || null;
+
+            const hasMigrationCredentials = Boolean(
+              migrationCredentials.meta_phone_number_id.trim() && migrationCredentials.meta_access_token.trim()
+            );
+
+            if (isMigration && hasMigrationCredentials && createdBotId) {
+              try {
+                await api.post('/api/integrations/whatsapp/connect', {
+                  bot_id: createdBotId,
+                  meta_phone_number_id: migrationCredentials.meta_phone_number_id.trim(),
+                  meta_access_token: migrationCredentials.meta_access_token.trim(),
+                  meta_business_account_id: migrationCredentials.meta_business_account_id.trim() || undefined,
+                });
+              } catch (connectErr) {
+                migrationConnectWarning =
+                  connectErr?.response?.data?.error ||
+                  'Workspace created, but WhatsApp connection could not be completed. Finish setup in Channels.';
+              }
+            }
           } catch (botErr) {
             console.warn('[Onboarding] Bot creation failed (non-fatal):', botErr);
+            if (isMigration && migrationCredentials.meta_phone_number_id.trim() && migrationCredentials.meta_access_token.trim()) {
+              migrationConnectWarning = 'Workspace created, but WhatsApp connection is pending because bot provisioning failed. Connect it from Channels.';
+            }
+          }
+
+          if (migrationConnectWarning) {
+            toast.error(migrationConnectWarning);
           }
 
           await loadWorkspaces();
@@ -175,12 +215,60 @@ export default function CreateWorkspace() {
                         className="w-full bg-main/30 border-[0.5px] border-border rounded-xl px-5 py-3.5 text-[15px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:bg-white transition-all shadow-sm"
                       />
                    </div>
-                   <div className="p-4 bg-accent-purp-bg/30 border-[0.5px] border-accent-purp-text/10 rounded-xl flex gap-3">
-                      <Sparkles size={18} className="text-accent-purp-text shrink-0 mt-0.5" />
-                      <p className="text-[11.5px] text-text-secondary leading-relaxed font-bold italic">
-                        "Your workspace is your central hub for agent management, vector data, and lead pipelines."
-                      </p>
-                   </div>
+                   {isMigration ? (
+                     <div className="space-y-4">
+                       <div className="p-4 bg-accent-green-bg/30 border-[0.5px] border-accent-green-text/10 rounded-xl flex gap-3">
+                         <CheckCircle2 size={18} className="text-accent-green-text shrink-0 mt-0.5" />
+                         <p className="text-[11.5px] text-text-secondary leading-relaxed font-bold">
+                           We detected you&apos;re migrating from {signupSource.replace('_migration', '')}. Add your existing Meta credentials below and we&apos;ll connect WhatsApp during setup.
+                         </p>
+                       </div>
+
+                       <div className="space-y-3">
+                         <div className="space-y-1.5">
+                           <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Meta Phone Number ID</label>
+                           <input
+                             type="text"
+                             value={migrationCredentials.meta_phone_number_id}
+                             onChange={(e) => setMigrationCredentials((prev) => ({ ...prev, meta_phone_number_id: e.target.value }))}
+                             placeholder="e.g. 102938475610293"
+                             className="w-full bg-main/30 border-[0.5px] border-border rounded-xl px-5 py-3 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:bg-white transition-all shadow-sm"
+                           />
+                         </div>
+                         <div className="space-y-1.5">
+                           <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Meta Access Token</label>
+                           <input
+                             type="password"
+                             value={migrationCredentials.meta_access_token}
+                             onChange={(e) => setMigrationCredentials((prev) => ({ ...prev, meta_access_token: e.target.value }))}
+                             placeholder="EAA..."
+                             className="w-full bg-main/30 border-[0.5px] border-border rounded-xl px-5 py-3 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:bg-white transition-all shadow-sm"
+                           />
+                         </div>
+                         <div className="space-y-1.5">
+                           <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Meta Business Account ID (optional)</label>
+                           <input
+                             type="text"
+                             value={migrationCredentials.meta_business_account_id}
+                             onChange={(e) => setMigrationCredentials((prev) => ({ ...prev, meta_business_account_id: e.target.value }))}
+                             placeholder="Used for template migration and reconciliation"
+                             className="w-full bg-main/30 border-[0.5px] border-border rounded-xl px-5 py-3 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary focus:bg-white transition-all shadow-sm"
+                           />
+                         </div>
+                       </div>
+
+                       <p className="text-[11px] text-text-muted font-medium">
+                         Don&apos;t have credentials right now? Continue setup and connect WhatsApp later from Channels.
+                       </p>
+                     </div>
+                   ) : (
+                     <div className="p-4 bg-accent-purp-bg/30 border-[0.5px] border-accent-purp-text/10 rounded-xl flex gap-3">
+                       <Sparkles size={18} className="text-accent-purp-text shrink-0 mt-0.5" />
+                       <p className="text-[11.5px] text-text-secondary leading-relaxed font-bold italic">
+                         Start with your website chat widget. Add WhatsApp and Instagram later from the Channels page.
+                       </p>
+                     </div>
+                   )}
                 </div>
               </motion.div>
             )}

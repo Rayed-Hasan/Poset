@@ -456,6 +456,63 @@ router.get(
 );
 
 // =============================================================================
+// GET /api/dashboard/ai-confidence — AI confidence tier analytics
+// =============================================================================
+router.get(
+  "/ai-confidence",
+  verifyJWT,
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const { period = "30d" } = req.query;
+      const workspaceId = req.workspaceId;
+      const daysBack = period === "7d" ? 7 : period === "90d" ? 90 : 30;
+      const since = new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000).toISOString();
+
+      const { data, error } = await supabaseAdmin
+        .from("messages")
+        .select("confidence_tier, created_at")
+        .eq("workspace_id", workspaceId)
+        .eq("role", "assistant")
+        .gte("created_at", since)
+        .not("confidence_tier", "is", null);
+
+      if (error) throw error;
+
+      const total = data.length;
+      const counts = {
+        HIGH_CONFIDENCE: 0,
+        MEDIUM_CONFIDENCE: 0,
+        NO_CONTEXT: 0,
+      };
+
+      data.forEach(msg => {
+        if (counts[msg.confidence_tier] !== undefined) {
+          counts[msg.confidence_tier]++;
+        }
+      });
+
+      const deflectionRate = total > 0
+        ? Math.round(((counts.HIGH_CONFIDENCE + counts.MEDIUM_CONFIDENCE) / total) * 100)
+        : 0;
+
+      res.json({
+        period,
+        total,
+        deflection_rate: deflectionRate,
+        breakdown: {
+          high_confidence: { count: counts.HIGH_CONFIDENCE, pct: total > 0 ? Math.round(counts.HIGH_CONFIDENCE / total * 100) : 0 },
+          medium_confidence: { count: counts.MEDIUM_CONFIDENCE, pct: total > 0 ? Math.round(counts.MEDIUM_CONFIDENCE / total * 100) : 0 },
+          no_context: { count: counts.NO_CONTEXT, pct: total > 0 ? Math.round(counts.NO_CONTEXT / total * 100) : 0 },
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
 // Helpers
 // =============================================================================
 

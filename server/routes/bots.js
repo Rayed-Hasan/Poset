@@ -3,8 +3,9 @@
 // =============================================================================
 
 import { Router } from "express";
+import crypto from "crypto";
 import { supabaseAdmin } from "../supabaseClient.js";
-import { verifyJWT, requireWorkspace } from "../middleware/auth.js";
+import { verifyJWT, requireWorkspace, requireRole } from "../middleware/auth.js";
 import { validateBody, validateParams } from "../middleware/validate.js";
 import {
   CreateBotSchema,
@@ -15,6 +16,8 @@ import { AppError } from "../middleware/errorHandler.js";
 import { logger, getRequestId } from "../lib/logger.js";
 import { PLAN_LIMITS } from "./billing.js";
 import { normalizePlan } from "../middleware/planGuard.js";
+import { containsPromptInjection, sanitizePersonaPrompt, sanitizePlainText } from "../lib/sanitizer.js";
+import { logAuditEvent } from "../services/automation/auditService.js";
 
 const router = Router();
 
@@ -87,6 +90,27 @@ function ensureWhiteLabelAllowed(plan, widgetConfig) {
   }
 }
 
+function ensureSafePersonaPrompt(personaPrompt) {
+  const sanitizedPersona = sanitizePersonaPrompt(personaPrompt);
+  if (!sanitizedPersona) {
+    throw new AppError("Persona prompt cannot be empty after sanitization.", 400, "INVALID_PERSONA_PROMPT");
+  }
+
+  if (containsPromptInjection(sanitizedPersona)) {
+    throw new AppError(
+      "Persona prompt contains disallowed prompt-injection patterns.",
+      400,
+      "PROMPT_INJECTION_BLOCKED"
+    );
+  }
+
+  return sanitizedPersona;
+}
+
+function hashApiKeyForAudit(apiKey) {
+  return crypto.createHash("sha256").update(String(apiKey ?? "")).digest("hex");
+}
+
 // =============================================================================
 // POST /api/bots — Create a new bot
 // =============================================================================
@@ -134,13 +158,23 @@ router.post(
       const { name, persona_prompt, fallback_message, widget_config } = req.body;
       ensureWhiteLabelAllowed(normalizedPlan, widget_config);
 
+      const safeName = sanitizePlainText(name, { maxLength: 255 });
+      const safePersonaPrompt = ensureSafePersonaPrompt(persona_prompt);
+      const safeFallbackMessage = fallback_message
+        ? sanitizePlainText(fallback_message, { maxLength: 1000 })
+        : null;
+
+      if (!safeName) {
+        throw new AppError("Bot name cannot be empty after sanitization.", 400, "INVALID_BOT_NAME");
+      }
+
       const { data: bot, error: insertError } = await supabaseAdmin
         .from("bots")
         .insert({
           workspace_id: req.workspaceId,
-          name,
-          persona_prompt,
-          fallback_message,
+          name: safeName,
+          persona_prompt: safePersonaPrompt,
+          fallback_message: safeFallbackMessage,
           widget_config,
         })
         .select()
@@ -238,6 +272,21 @@ router.patch(
 
       const updates = { ...req.body, updated_at: new Date().toISOString() };
 
+      if (typeof updates.name === "string") {
+        updates.name = sanitizePlainText(updates.name, { maxLength: 255 });
+        if (!updates.name) {
+          throw new AppError("Bot name cannot be empty after sanitization.", 400, "INVALID_BOT_NAME");
+        }
+      }
+
+      if (typeof updates.persona_prompt === "string") {
+        updates.persona_prompt = ensureSafePersonaPrompt(updates.persona_prompt);
+      }
+
+      if (typeof updates.fallback_message === "string") {
+        updates.fallback_message = sanitizePlainText(updates.fallback_message, { maxLength: 1000 });
+      }
+
       const { data: bot, error } = await supabaseAdmin
         .from("bots")
         .update(updates)
@@ -303,6 +352,86 @@ router.delete(
       }
 
       return res.status(200).json({ message: "Bot deleted successfully." });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/bots/:id/rotate-keys — Rotate bot API key (admin-only)
+// =============================================================================
+router.post(
+  "/:id/rotate-keys",
+  verifyJWT,
+  requireWorkspace,
+  requireRole("admin"),
+  validateParams(UUIDParamSchema),
+  async (req, res, next) => {
+    try {
+      const { data: existingBot, error: fetchError } = await supabaseAdmin
+        .from("bots")
+        .select("id, api_key")
+        .eq("id", req.params.id)
+        .eq("workspace_id", req.workspaceId)
+        .single();
+
+      if (fetchError || !existingBot) {
+        throw new AppError("Bot not found.", 404, "NOT_FOUND");
+      }
+
+      const newApiKey = crypto.randomBytes(32).toString("hex");
+
+      const { data: updatedBot, error: updateError } = await supabaseAdmin
+        .from("bots")
+        .update({
+          api_key: newApiKey,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", req.params.id)
+        .eq("workspace_id", req.workspaceId)
+        .select("id, api_key")
+        .single();
+
+      if (updateError || !updatedBot) {
+        throw new AppError("Failed to rotate API key.", 500, "API_KEY_ROTATION_FAILED");
+      }
+
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "bot.api_key_rotated",
+        resourceType: "bot",
+        resourceId: req.params.id,
+        metadata: {
+          old_key_hash: hashApiKeyForAudit(existingBot.api_key),
+          new_key_hash: hashApiKeyForAudit(newApiKey),
+        },
+        ipAddress: req.ip,
+      });
+
+      return res.status(200).json({
+        message: "API key rotated successfully.",
+        new_api_key: newApiKey,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/bots/:id/invalidate-cache — Clear guardrail cache
+// =============================================================================
+router.post(
+  "/:id/invalidate-cache",
+  verifyJWT,
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const { invalidateGuardrailCache } = await import("../services/ai/guardrails.js");
+      invalidateGuardrailCache(req.params.id);
+      res.json({ success: true });
     } catch (err) {
       next(err);
     }

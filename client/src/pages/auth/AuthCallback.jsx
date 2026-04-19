@@ -27,11 +27,18 @@ export default function AuthCallback() {
       await loadWorkspaces();
 
       const pendingIntent = sessionStorage.getItem("velora.checkout_intent");
+      const pendingSource = sessionStorage.getItem("velora.signup_source");
       sessionStorage.removeItem("velora.checkout_intent");
+      sessionStorage.removeItem("velora.signup_source");
 
       const workspaces = useAuthStore.getState().workspaces;
       if (workspaces.length === 0) {
-        navigate(`/onboarding${pendingIntent || ""}`, { replace: true });
+        const onboardingParams = new URLSearchParams(
+          pendingIntent?.startsWith("?") ? pendingIntent.slice(1) : pendingIntent || ""
+        );
+        if (pendingSource) onboardingParams.set("source", pendingSource);
+        const onboardingSearch = onboardingParams.toString();
+        navigate(`/onboarding${onboardingSearch ? `?${onboardingSearch}` : ""}`, { replace: true });
       } else {
         if (pendingIntent) {
           const parsed = new URLSearchParams(pendingIntent.startsWith("?") ? pendingIntent.slice(1) : pendingIntent);

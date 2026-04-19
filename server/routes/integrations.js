@@ -14,6 +14,8 @@ import { AppError } from "../middleware/errorHandler.js";
 import { z } from "zod";
 import { logger, getRequestId } from "../lib/logger.js";
 import { logAuditEvent } from "../services/automation/auditService.js";
+import { hashContent, checkDuplicate } from "../services/knowledge/hasher.js";
+import { knowledgeQueue } from "../workers/queue.js";
 import { PLAN_LIMITS } from "./billing.js";
 import { attachWorkspacePlan, normalizePlan } from "../middleware/planGuard.js";
 
@@ -59,6 +61,12 @@ const SlackConnectSchema = z.object({
 
 const SlackDisconnectSchema = z.object({
   integration_id: z.string().uuid("Invalid integration_id format"),
+});
+
+const ImportTemplatesSchema = z.object({
+  waba_id: z.string().min(1, "WABA ID is required"),
+  access_token: z.string().min(1, "Access token is required"),
+  bot_id: z.string().uuid("Invalid bot_id format").optional(),
 });
 
 // =============================================================================
@@ -491,6 +499,133 @@ router.post(
 );
 
 // =============================================================================
+// POST /api/integrations/import-templates — Import approved Meta templates to KB
+// =============================================================================
+
+router.post(
+  "/import-templates",
+  verifyJWT,
+  requireWorkspace,
+  requireRole("admin"),
+  validateBody(ImportTemplatesSchema),
+  async (req, res, next) => {
+    try {
+      const { waba_id, access_token, bot_id } = req.body;
+      const workspaceId = req.workspaceId;
+
+      const targetBotId = await resolveTemplateImportBotId({
+        workspaceId,
+        requestedBotId: bot_id,
+        wabaId: waba_id,
+      });
+
+      const templatesRes = await fetch(
+        `https://graph.facebook.com/v18.0/${waba_id}/message_templates?limit=100`,
+        {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+          },
+        }
+      );
+
+      if (!templatesRes.ok) {
+        const errorBody = await templatesRes.text().catch(() => "(unreadable)");
+        throw new AppError(
+          `Could not fetch templates. Check WABA credentials. (${templatesRes.status}) ${errorBody}`,
+          400,
+          "TEMPLATE_IMPORT_FAILED"
+        );
+      }
+
+      const templatePayload = await templatesRes.json();
+      const templates = Array.isArray(templatePayload?.data) ? templatePayload.data : [];
+      const approvedTemplates = templates.filter((template) => template?.status === "APPROVED");
+
+      if (approvedTemplates.length === 0) {
+        return res.status(200).json({
+          success: true,
+          imported: 0,
+          skipped: 0,
+          failed: 0,
+          message: "No approved templates found for this WABA.",
+        });
+      }
+
+      let imported = 0;
+      let skipped = 0;
+      let failed = 0;
+
+      for (const template of approvedTemplates) {
+        try {
+          const content = extractTemplateText(template);
+          const contentHash = hashContent(content);
+          const { exists } = await checkDuplicate(supabase, workspaceId, contentHash);
+
+          if (exists) {
+            skipped += 1;
+            continue;
+          }
+
+          const { data: doc, error: docError } = await supabase
+            .from("knowledge_base_documents")
+            .insert({
+              bot_id: targetBotId,
+              workspace_id: workspaceId,
+              source_type: "manual_faq",
+              source_url: content,
+              file_name: `Template: ${template?.name || "Untitled"}`,
+              status: "pending",
+              content_hash: contentHash,
+            })
+            .select("id")
+            .single();
+
+          if (docError || !doc) {
+            failed += 1;
+            continue;
+          }
+
+          await knowledgeQueue.add("ingest_document", { documentId: doc.id });
+          imported += 1;
+        } catch (templateErr) {
+          failed += 1;
+          logger.warn(
+            {
+              workspaceId,
+              templateName: template?.name,
+              error: templateErr.message,
+            },
+            "[integrations] Template import item failed"
+          );
+        }
+      }
+
+      logger.info(
+        {
+          requestId: getRequestId(req),
+          workspaceId,
+          targetBotId,
+          imported,
+          skipped,
+          failed,
+        },
+        "[integrations] WhatsApp template import completed"
+      );
+
+      return res.status(200).json({
+        success: true,
+        imported,
+        skipped,
+        failed,
+        message: `${imported} templates queued for knowledge base import.`,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
 // POST /api/integrations/slack/connect — Store Slack webhook URL
 // =============================================================================
 
@@ -845,6 +980,98 @@ async function assertMessagingChannelCapacity({ workspaceId, planName, limits })
       "PLAN_LIMIT_REACHED"
     );
   }
+}
+
+async function resolveTemplateImportBotId({ workspaceId, requestedBotId, wabaId }) {
+  if (requestedBotId) {
+    const { data: bot } = await supabase
+      .from("bots")
+      .select("id")
+      .eq("id", requestedBotId)
+      .eq("workspace_id", workspaceId)
+      .single();
+
+    if (!bot) {
+      throw new AppError("Bot not found in this workspace.", 404, "BOT_NOT_FOUND");
+    }
+
+    return requestedBotId;
+  }
+
+  const { data: wabaIntegration } = await supabase
+    .from("integrations")
+    .select("bot_id")
+    .eq("workspace_id", workspaceId)
+    .eq("channel", "whatsapp")
+    .eq("status", "connected")
+    .eq("meta_business_account_id", wabaId)
+    .not("bot_id", "is", null)
+    .limit(1);
+
+  if (wabaIntegration?.[0]?.bot_id) {
+    return wabaIntegration[0].bot_id;
+  }
+
+  const { data: anyWhatsappIntegration } = await supabase
+    .from("integrations")
+    .select("bot_id")
+    .eq("workspace_id", workspaceId)
+    .eq("channel", "whatsapp")
+    .eq("status", "connected")
+    .not("bot_id", "is", null)
+    .limit(1);
+
+  if (anyWhatsappIntegration?.[0]?.bot_id) {
+    return anyWhatsappIntegration[0].bot_id;
+  }
+
+  const { data: firstBot } = await supabase
+    .from("bots")
+    .select("id")
+    .eq("workspace_id", workspaceId)
+    .order("created_at", { ascending: true })
+    .limit(1);
+
+  if (firstBot?.[0]?.id) {
+    return firstBot[0].id;
+  }
+
+  throw new AppError(
+    "No bot found in this workspace. Create a bot before importing templates.",
+    400,
+    "BOT_REQUIRED"
+  );
+}
+
+function extractTemplateText(template) {
+  const parts = [];
+
+  parts.push(`Template name: ${template?.name || "unknown"}`);
+  parts.push(`Category: ${template?.category || "unknown"}`);
+  parts.push(`Language: ${template?.language || "unknown"}`);
+
+  for (const component of template?.components || []) {
+    if (component.type === "HEADER" && component.text) {
+      parts.push(`Header: ${component.text}`);
+    }
+
+    if (component.type === "BODY" && component.text) {
+      parts.push(`Body: ${component.text}`);
+    }
+
+    if (component.type === "FOOTER" && component.text) {
+      parts.push(`Footer: ${component.text}`);
+    }
+
+    if (component.type === "BUTTONS" && Array.isArray(component.buttons)) {
+      component.buttons.forEach((button, index) => {
+        const text = button?.text || button?.payload || "(empty)";
+        parts.push(`Button ${index + 1}: ${text}`);
+      });
+    }
+  }
+
+  return parts.join("\n");
 }
 
 /**

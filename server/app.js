@@ -31,6 +31,7 @@ import widgetRoutes from "./routes/widget.js";
 import publicRoutes from "./routes/public.js";
 import healthRoutes from "./routes/health.js";
 import authRoutes from "./routes/auth.js";
+import { swaggerMiddleware, swaggerSetup, swaggerSpec } from "./lib/swagger.js";
 
 
 // =============================================================================
@@ -101,6 +102,12 @@ app.use(compression({ threshold: 1024 }));
 
 // --- Health routes (unauthed + unthrottled) ---
 app.use("/health", healthRoutes);
+
+// --- API docs ---
+app.get("/api-docs.json", (_req, res) => {
+  res.status(200).json(swaggerSpec);
+});
+app.use("/api-docs", swaggerMiddleware, swaggerSetup);
 
 // --- Global rate limiter ---
 app.use(apiLimiter);

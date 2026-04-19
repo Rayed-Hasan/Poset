@@ -14,6 +14,8 @@ import { AppError } from "../middleware/errorHandler.js";
 import { checkConversationLimit } from "../middleware/usageGuard.js";
 import { webhookLimiter } from "../middleware/rateLimit.js";
 import { logger } from "../lib/logger.js";
+import { buildWebhookDedupKey, isDuplicateWebhook } from "../lib/webhookDedup.js";
+import { containsPromptInjection, sanitizePlainText } from "../lib/sanitizer.js";
 
 // WhatsApp services
 import { routeWebhookToWorkspace, extractWebhookMetadata, findOrCreateConversation } from "../services/whatsapp/router.js";
@@ -31,10 +33,6 @@ import {
 
 // AI Pipeline (reuse from message routes)
 import { runAIPipeline } from "./message.js";
-
-// Automation services
-import { dispatchTriggers } from "../services/automation/triggerService.js";
-import { sendHandoffAlert } from "../services/automation/notificationService.js";
 
 const router = Router();
 
@@ -120,6 +118,25 @@ router.post("/whatsapp", webhookLimiter, async (req, res, next) => {
       return res.status(200).json({ success: true, message: "Status update received" });
     }
 
+    const safeMessageText = sanitizePlainText(metadata.messageText, { maxLength: 2000 });
+    if (!safeMessageText) {
+      return res.status(200).json({ success: true, message: "Message ignored after sanitization" });
+    }
+
+    const dedupKey = buildWebhookDedupKey({
+      provider: "whatsapp",
+      accountId: metadata.phoneNumberId,
+      messageId: metadata.messageId,
+      senderId: metadata.senderId,
+      timestamp: metadata.timestamp,
+      payload: req.body,
+    });
+
+    if (isDuplicateWebhook(dedupKey)) {
+      logger.info({ requestId: req.id, dedupKey }, "[webhook/whatsapp] Duplicate webhook ignored");
+      return res.status(200).json({ success: true, message: "Duplicate webhook ignored" });
+    }
+
     // 3. Route to workspace using phone_number_id
     const context = await routeWebhookToWorkspace(metadata.phoneNumberId);
 
@@ -155,10 +172,22 @@ router.post("/whatsapp", webhookLimiter, async (req, res, next) => {
     }
 
     // 6. Check for opt-out keywords
-    if (isOptOutMessage(metadata.messageText)) {
+    if (isOptOutMessage(safeMessageText)) {
       await handleOptOut(conversation.lead_id, context.workspace_id, conversation.conversation_id);
       // Optionally send a confirmation message, but don't run the AI pipeline
       return res.status(200).json({ success: true, message: "Opt-out processed" });
+    }
+
+    if (containsPromptInjection(safeMessageText)) {
+      logger.warn(
+        {
+          requestId: req.id,
+          workspaceId: context.workspace_id,
+          conversationId: conversation.conversation_id,
+        },
+        "[webhook/whatsapp] Prompt injection pattern blocked"
+      );
+      return res.status(200).json({ success: true, message: "Message blocked by security policy" });
     }
 
     // 7. Check 24-hour messaging window
@@ -174,12 +203,14 @@ router.post("/whatsapp", webhookLimiter, async (req, res, next) => {
     }
 
     // 8. Get conversation history for context
-    const { data: messages = [] } = await supabase
+    const { data: rawMessages = [] } = await supabase
       .from("messages")
       .select("role, content")
       .eq("conversation_id", conversation.conversation_id)
-      .order("created_at", { ascending: true })
-      .limit(10);
+      .order("created_at", { ascending: false })
+      .limit(20);
+
+    const messages = [...rawMessages].reverse();
 
     // 9. Get bot config
     const { data: bot } = await supabase
@@ -194,40 +225,15 @@ router.post("/whatsapp", webhookLimiter, async (req, res, next) => {
     }
 
     // 9b. Get previous lead score + stage for smart trigger filtering
-    let previousScore = 0;
-    let previousStage = "awareness";
-
-    if (conversation.lead_id) {
-      const { data: lead } = await supabase
-        .from("leads")
-        .select("score")
-        .eq("id", conversation.lead_id)
-        .eq("workspace_id", context.workspace_id)
-        .single();
-
-      if (lead) {
-        previousScore = lead.score || 0;
-      }
-    }
-
-    const { data: convoData } = await supabase
-      .from("conversations")
-      .select("sales_stage")
-      .eq("id", conversation.conversation_id)
-      .single();
-
-    if (convoData) {
-      previousStage = convoData.sales_stage || "awareness";
-    }
-
     // 10. Run AI pipeline (same as web widget)
     const aiResult = await runAIPipeline({
-      message: metadata.messageText,
+      message: safeMessageText,
       bot,
       workspaceId: context.workspace_id,
       conversationId: conversation.conversation_id,
       conversationHistory: messages,
       channel: "whatsapp",
+      skipMessageStorage: true, // Webhook handles its own storage below
     });
 
     // 11. Store the incoming user message
@@ -235,7 +241,7 @@ router.post("/whatsapp", webhookLimiter, async (req, res, next) => {
       conversation_id: conversation.conversation_id,
       workspace_id: context.workspace_id,
       role: "user",
-      content: metadata.messageText,
+      content: safeMessageText,
       intent: aiResult.intent,
       confidence: aiResult.confidence,
     });
@@ -259,12 +265,13 @@ router.post("/whatsapp", webhookLimiter, async (req, res, next) => {
       aiResult.reply
     );
 
-    // 14. Store outgoing message
+    // 14. Store outgoing message (with AI confidence metadata)
     await storeOutgoingMessage(
       conversation.conversation_id,
       context.workspace_id,
       aiResult.reply,
-      sendResult.messageId
+      sendResult.messageId,
+      { confidenceTier: aiResult.confidenceTier, topSimilarity: aiResult.topSimilarity }
     );
 
     // 15. Update lead if score changed
@@ -276,38 +283,6 @@ router.post("/whatsapp", webhookLimiter, async (req, res, next) => {
         })
         .eq("id", conversation.lead_id)
         .eq("workspace_id", context.workspace_id);
-    }
-
-    // 16. Dispatch automation triggers (fire-and-forget)
-    dispatchTriggers({
-      workspaceId: context.workspace_id,
-      botId: context.bot_id,
-      aiResult: {
-        lead_score: aiResult.lead_score,
-        intent: aiResult.intent,
-        confidence: aiResult.confidence,
-        sales_stage: aiResult.sales_stage,
-        handoff: aiResult.handoff,
-      },
-      conversationId: conversation.conversation_id,
-      leadId: conversation.lead_id,
-      message: metadata.messageText,
-      previousScore,
-      previousStage,
-    }).catch((err) => {
-      logger.error({ error: err.message, workspaceId: context.workspace_id }, "[webhook] Automation trigger dispatch failed");
-    });
-
-    // 17. Send handoff alert if score crossed threshold
-    if (aiResult.handoff) {
-      sendHandoffAlert(context.workspace_id, {
-        leadId: conversation.lead_id,
-        conversationId: conversation.conversation_id,
-        score: aiResult.lead_score,
-        intent: aiResult.intent,
-      }).catch((err) => {
-        logger.error({ error: err.message }, "[webhook] Handoff alert failed");
-      });
     }
 
     // Return success immediately (don't wait for optional background tasks)
@@ -335,6 +310,25 @@ router.post("/instagram", webhookLimiter, async (req, res, next) => {
 
     if (!metadata) {
       return res.status(200).json({ success: true, message: "Event received" });
+    }
+
+    const safeMessageText = sanitizePlainText(metadata.messageText, { maxLength: 2000 });
+    if (!safeMessageText) {
+      return res.status(200).json({ success: true, message: "Message ignored after sanitization" });
+    }
+
+    const dedupKey = buildWebhookDedupKey({
+      provider: "instagram",
+      accountId: metadata.instagramBusinessAccountId,
+      messageId: metadata.messageId,
+      senderId: metadata.senderId,
+      timestamp: metadata.timestamp,
+      payload: req.body,
+    });
+
+    if (isDuplicateWebhook(dedupKey)) {
+      logger.info({ requestId: req.id, dedupKey }, "[webhook/instagram] Duplicate webhook ignored");
+      return res.status(200).json({ success: true, message: "Duplicate webhook ignored" });
     }
 
     // 3. Route to workspace by instagram account id
@@ -378,13 +372,26 @@ router.post("/instagram", webhookLimiter, async (req, res, next) => {
     }
 
     // 6. Check for opt-out keywords
-    if (isOptOutMessage(metadata.messageText)) {
+    if (isOptOutMessage(safeMessageText)) {
       await handleOptOut(
         conversation.lead_id,
         context.workspace_id,
         conversation.conversation_id
       );
       return res.status(200).json({ success: true, message: "Opt-out processed" });
+    }
+
+    if (containsPromptInjection(safeMessageText)) {
+      logger.warn(
+        {
+          requestId: req.id,
+          workspaceId: context.workspace_id,
+          conversationId: conversation.conversation_id,
+        },
+        "[webhook/instagram] Prompt injection pattern blocked"
+      );
+
+      return res.status(200).json({ success: true, message: "Message blocked by security policy" });
     }
 
     // 7. Check 24-hour messaging window
@@ -403,12 +410,14 @@ router.post("/instagram", webhookLimiter, async (req, res, next) => {
     }
 
     // 8. Get conversation history for context
-    const { data: messages = [] } = await supabase
+    const { data: rawMessages = [] } = await supabase
       .from("messages")
       .select("role, content")
       .eq("conversation_id", conversation.conversation_id)
-      .order("created_at", { ascending: true })
-      .limit(10);
+      .order("created_at", { ascending: false })
+      .limit(20);
+
+    const messages = [...rawMessages].reverse();
 
     // 9. Get bot config
     const { data: bot } = await supabase
@@ -423,40 +432,15 @@ router.post("/instagram", webhookLimiter, async (req, res, next) => {
     }
 
     // 9b. Get previous lead score + stage for smart trigger filtering
-    let previousScore = 0;
-    let previousStage = "awareness";
-
-    if (conversation.lead_id) {
-      const { data: lead } = await supabase
-        .from("leads")
-        .select("score")
-        .eq("id", conversation.lead_id)
-        .eq("workspace_id", context.workspace_id)
-        .single();
-
-      if (lead) {
-        previousScore = lead.score || 0;
-      }
-    }
-
-    const { data: convoData } = await supabase
-      .from("conversations")
-      .select("sales_stage")
-      .eq("id", conversation.conversation_id)
-      .single();
-
-    if (convoData) {
-      previousStage = convoData.sales_stage || "awareness";
-    }
-
     // 10. Run AI pipeline
     const aiResult = await runAIPipeline({
-      message: metadata.messageText,
+      message: safeMessageText,
       bot,
       workspaceId: context.workspace_id,
       conversationId: conversation.conversation_id,
       conversationHistory: messages,
       channel: "instagram",
+      skipMessageStorage: true, // Webhook handles its own storage below
     });
 
     // 11. Store incoming user message
@@ -464,7 +448,7 @@ router.post("/instagram", webhookLimiter, async (req, res, next) => {
       conversation_id: conversation.conversation_id,
       workspace_id: context.workspace_id,
       role: "user",
-      content: metadata.messageText,
+      content: safeMessageText,
       intent: aiResult.intent,
       confidence: aiResult.confidence,
     });
@@ -492,11 +476,12 @@ router.post("/instagram", webhookLimiter, async (req, res, next) => {
       aiResult.reply
     );
 
-    // 14. Store outgoing message
+    // 14. Store outgoing message (with AI confidence metadata)
     await storeOutgoingInstagramMessage(
       conversation.conversation_id,
       context.workspace_id,
-      aiResult.reply
+      aiResult.reply,
+      { confidenceTier: aiResult.confidenceTier, topSimilarity: aiResult.topSimilarity }
     );
 
     // 15. Update lead if score changed
@@ -508,41 +493,6 @@ router.post("/instagram", webhookLimiter, async (req, res, next) => {
         })
         .eq("id", conversation.lead_id)
         .eq("workspace_id", context.workspace_id);
-    }
-
-    // 16. Dispatch automation triggers (fire-and-forget)
-    dispatchTriggers({
-      workspaceId: context.workspace_id,
-      botId: context.bot_id,
-      aiResult: {
-        lead_score: aiResult.lead_score,
-        intent: aiResult.intent,
-        confidence: aiResult.confidence,
-        sales_stage: aiResult.sales_stage,
-        handoff: aiResult.handoff,
-      },
-      conversationId: conversation.conversation_id,
-      leadId: conversation.lead_id,
-      message: metadata.messageText,
-      previousScore,
-      previousStage,
-    }).catch((err) => {
-      logger.error(
-        { error: err.message, workspaceId: context.workspace_id },
-        "[webhook/instagram] Automation trigger dispatch failed"
-      );
-    });
-
-    // 17. Send handoff alert if score crossed threshold
-    if (aiResult.handoff) {
-      sendHandoffAlert(context.workspace_id, {
-        leadId: conversation.lead_id,
-        conversationId: conversation.conversation_id,
-        score: aiResult.lead_score,
-        intent: aiResult.intent,
-      }).catch((err) => {
-        logger.error({ error: err.message }, "[webhook/instagram] Handoff alert failed");
-      });
     }
 
     return res.status(200).json({ success: true, message_id: sendResult.messageId });

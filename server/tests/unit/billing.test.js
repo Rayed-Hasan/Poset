@@ -10,12 +10,12 @@ describe("PLAN_LIMITS correctness", () => {
   it("growth has correct conversation limit and overage", () => {
     expect(PLAN_LIMITS.growth.conversations_per_month).toBe(5000);
     expect(PLAN_LIMITS.growth.overage_allowed).toBe(true);
-    expect(PLAN_LIMITS.growth.overage_rate_per_100).toBe(3);
+    expect(PLAN_LIMITS.growth.overage_rate_per_100).toBe(5);
   });
 
   it("scale has correct conversation limit", () => {
     expect(PLAN_LIMITS.scale.conversations_per_month).toBe(20000);
-    expect(PLAN_LIMITS.scale.overage_rate_per_100).toBe(2);
+    expect(PLAN_LIMITS.scale.overage_rate_per_100).toBe(4);
   });
 
   it("no plan has kb_documents limit for scale/growth", () => {

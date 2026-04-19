@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   MessageCircle, 
   Plus, 
@@ -14,8 +15,11 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
+import toast from 'react-hot-toast';
 import WidgetPreview from '../../components/dashboard/WidgetPreview';
+import { api } from '../../lib/api';
 import { 
+  useWorkspace,
   useIntegrations,
   useConnectWhatsApp,
   useDisconnectWhatsApp,
@@ -71,6 +75,8 @@ function WizardProgress({ step, labels }) {
 }
 
 export default function ChannelsPage() {
+  const navigate = useNavigate();
+  const { data: workspace } = useWorkspace();
   const { data: integrations = [], isLoading } = useIntegrations();
   const { data: bots = [] } = useBots();
   const { mutate: connectWA, isPending: isConnectingWA } = useConnectWhatsApp();
@@ -84,12 +90,19 @@ export default function ChannelsPage() {
   const [showWAModal, setShowWAModal] = useState(false);
   const [showIGModal, setShowIGModal] = useState(false);
   const [showSlackModal, setShowSlackModal] = useState(false);
+  const [showMigrationPanel, setShowMigrationPanel] = useState(false);
+  const [isImportingTemplates, setIsImportingTemplates] = useState(false);
   const [waStep, setWAStep] = useState(1);
   const [igStep, setIGStep] = useState(1);
   const [slackStep, setSlackStep] = useState(1);
   const [waForm, setWAForm] = useState({ bot_id: '', meta_phone_number_id: '', meta_access_token: '' });
   const [igForm, setIGForm] = useState({ bot_id: '', instagram_business_account_id: '', instagram_page_id: '', instagram_access_token: '' });
   const [slackForm, setSlackForm] = useState({ webhook_url: '', channel_name: '' });
+  const [templateImportForm, setTemplateImportForm] = useState({
+    waba_id: '',
+    access_token: '',
+    bot_id: '',
+  });
 
   const openWAModal = () => {
     setWAStep(1);
@@ -246,6 +259,38 @@ export default function ChannelsPage() {
     handleSlackConnect();
   };
 
+  const isMigrationWorkspace = Boolean(workspace?.signup_source?.includes('migration'));
+
+  const handleImportTemplates = async () => {
+    if (!templateImportForm.waba_id.trim() || !templateImportForm.access_token.trim()) {
+      toast.error('WABA ID and Access Token are required to import templates.');
+      return;
+    }
+
+    setIsImportingTemplates(true);
+
+    try {
+      const { data } = await api.post('/api/integrations/import-templates', {
+        waba_id: templateImportForm.waba_id.trim(),
+        access_token: templateImportForm.access_token.trim(),
+        bot_id: templateImportForm.bot_id || undefined,
+      });
+
+      const imported = data?.imported ?? 0;
+      const skipped = data?.skipped ?? 0;
+      const failed = data?.failed ?? 0;
+
+      toast.success(`Template import queued. Imported: ${imported}, Skipped: ${skipped}, Failed: ${failed}`);
+      if (imported > 0) {
+        setTemplateImportForm((prev) => ({ ...prev, access_token: '' }));
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.error || 'Template import failed. Check your WABA credentials and try again.');
+    } finally {
+      setIsImportingTemplates(false);
+    }
+  };
+
   return (
     <div className="animate-fade-in-up pb-20">
       <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -254,6 +299,89 @@ export default function ChannelsPage() {
            <p className="text-[13.5px] text-text-muted font-medium">Manage your active ingestion channels and connection infrastructure.</p>
         </div>
       </div>
+
+      {!isMigrationWorkspace && (
+        <div className="mb-6 rounded-[16px] border-[0.5px] border-dashed border-border bg-white p-5 shadow-sm">
+          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div>
+              <p className="text-[12px] font-bold text-text-primary">Coming from Interakt or Zoko?</p>
+              <p className="mt-1 text-[12px] text-text-muted font-medium">
+                Import approved WhatsApp templates into your knowledge base and go live faster.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => navigate('/migrate/interakt')}
+                className="rounded-lg border-[0.5px] border-border bg-main/20 px-3 py-1.5 text-[11px] font-bold text-text-secondary hover:text-text-primary"
+              >
+                Interakt Guide
+              </button>
+              <button
+                onClick={() => navigate('/migrate/zoko')}
+                className="rounded-lg border-[0.5px] border-border bg-main/20 px-3 py-1.5 text-[11px] font-bold text-text-secondary hover:text-text-primary"
+              >
+                Zoko Guide
+              </button>
+              <button
+                onClick={() => setShowMigrationPanel((prev) => !prev)}
+                className="rounded-lg border-[0.5px] border-border bg-white px-3 py-1.5 text-[11px] font-bold text-text-primary"
+              >
+                {showMigrationPanel ? 'Hide Importer' : 'Start Migration Guide →'}
+              </button>
+            </div>
+          </div>
+
+          {showMigrationPanel && (
+            <div className="mt-4 grid grid-cols-1 gap-3 border-t-[0.5px] border-border pt-4 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">WABA ID</label>
+                <input
+                  type="text"
+                  value={templateImportForm.waba_id}
+                  onChange={(e) => setTemplateImportForm((prev) => ({ ...prev, waba_id: e.target.value }))}
+                  placeholder="e.g. 108877665544332"
+                  className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[12px] font-bold text-text-primary focus:outline-none focus:border-text-primary"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Meta Access Token</label>
+                <input
+                  type="password"
+                  value={templateImportForm.access_token}
+                  onChange={(e) => setTemplateImportForm((prev) => ({ ...prev, access_token: e.target.value }))}
+                  placeholder="EAA..."
+                  className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[12px] font-bold text-text-primary focus:outline-none focus:border-text-primary"
+                />
+              </div>
+              <div className="space-y-1.5 md:col-span-2">
+                <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Target Bot (optional)</label>
+                <select
+                  value={templateImportForm.bot_id}
+                  onChange={(e) => setTemplateImportForm((prev) => ({ ...prev, bot_id: e.target.value }))}
+                  className="w-full bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[12px] font-bold text-text-primary focus:outline-none focus:border-text-primary"
+                >
+                  <option value="">Auto-select from connected WhatsApp integration</option>
+                  {bots.map((bot) => (
+                    <option key={bot.id} value={bot.id}>{bot.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="md:col-span-2 flex items-center justify-between">
+                <p className="text-[11px] text-text-muted font-medium">
+                  Only approved templates are imported and queued for embedding.
+                </p>
+                <button
+                  onClick={handleImportTemplates}
+                  disabled={isImportingTemplates}
+                  className="rounded-lg bg-text-primary px-4 py-2 text-[12px] font-bold text-shell disabled:opacity-60"
+                >
+                  {isImportingTemplates ? 'Importing...' : 'Import Templates'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Connection Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-16">

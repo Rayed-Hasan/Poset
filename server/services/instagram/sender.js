@@ -114,19 +114,29 @@ export async function sendInstagramMessage(
  * @param {string} conversationId
  * @param {string} workspaceId
  * @param {string} messageText
+ * @param {Object} aiMeta - Optional AI reliability metadata
+ * @param {string} aiMeta.confidenceTier - HIGH_CONFIDENCE/MEDIUM_CONFIDENCE/NO_CONTEXT
+ * @param {number} aiMeta.topSimilarity - Top vector similarity score (0-1)
  */
 export async function storeOutgoingInstagramMessage(
   conversationId,
   workspaceId,
-  messageText
+  messageText,
+  aiMeta = {}
 ) {
   try {
-    const { error } = await supabase.from("messages").insert({
+    const row = {
       conversation_id: conversationId,
       workspace_id: workspaceId,
       role: "assistant",
       content: messageText,
-    });
+    };
+
+    // Include confidence data if available (from AI reliability pipeline)
+    if (aiMeta.confidenceTier) row.confidence_tier = aiMeta.confidenceTier;
+    if (aiMeta.topSimilarity != null) row.top_similarity = aiMeta.topSimilarity;
+
+    const { error } = await supabase.from("messages").insert(row);
 
     if (error) {
       throw new Error(`Failed to store outgoing message: ${error.message}`);

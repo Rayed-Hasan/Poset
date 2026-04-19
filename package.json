@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "npm --prefix client run dev",
     "build": "npm --prefix client run build",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "npm --prefix server test",
+    "test:coverage": "npm --prefix server run test:coverage",
+    "test:integration": "npm --prefix server run test:integration",
+    "test:e2e": "npm --prefix server run test:e2e"
   },
   "keywords": [],
   "author": "",

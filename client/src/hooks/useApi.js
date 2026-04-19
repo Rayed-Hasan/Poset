@@ -43,6 +43,18 @@ export function useFunnelAnalytics(rangeDays) {
   });
 }
 
+export function useAiConfidence(period = "30d") {
+  return useQuery({
+    queryKey: ["dashboard-ai-confidence", period],
+    queryFn: async () => {
+      const res = await api.get("/api/dashboard/ai-confidence", { params: { period } });
+      return res.data || {};
+    },
+    staleTime: 60_000,
+    retry: 1,
+  });
+}
+
 export function useBotPerformance() {
   return useQuery({
     queryKey: ["dashboard-bot-performance"],
@@ -190,6 +202,24 @@ export function useCreateBot() {
     },
     onError: (err) => {
       toast.error(err.response?.data?.error || "Failed to create bot.");
+    },
+  });
+}
+
+export function useUpdateBot() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, ...updates }) => {
+      const res = await api.patch(`/api/bots/${id}`, updates);
+      return res.data?.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bots"] });
+      toast.success("Agent updated.");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to update agent.");
     },
   });
 }

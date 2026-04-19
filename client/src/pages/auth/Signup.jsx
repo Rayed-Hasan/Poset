@@ -81,6 +81,7 @@ export default function Signup() {
   const hasCheckoutIntent =
     searchParams.has('plan') || searchParams.has('billing') || searchParams.has('autostart');
   const checkoutIntent = parseCheckoutIntent(searchParams);
+  const signupSource = searchParams.get('source') || '';
 
   const handleSignup = async (e) => {
     e.preventDefault();
@@ -94,8 +95,15 @@ export default function Signup() {
         companyName: company,
         deviceFingerprint: getDeviceFingerprint(),
       });
-      const intentSearch = hasCheckoutIntent ? buildCheckoutIntentSearch(checkoutIntent) : '';
-      navigate(`/onboarding${intentSearch}`);
+      const onboardingParams = new URLSearchParams();
+      if (hasCheckoutIntent) {
+        const intent = buildCheckoutIntentSearch(checkoutIntent);
+        const intentParams = new URLSearchParams(intent.startsWith('?') ? intent.slice(1) : intent);
+        intentParams.forEach((value, key) => onboardingParams.set(key, value));
+      }
+      if (signupSource) onboardingParams.set('source', signupSource);
+      const onboardingSearch = onboardingParams.toString();
+      navigate(`/onboarding${onboardingSearch ? `?${onboardingSearch}` : ''}`);
     } catch (err) {
       setError(err.message || 'Failed to create account.');
     } finally {
@@ -235,6 +243,12 @@ export default function Signup() {
                     sessionStorage.setItem('velora.checkout_intent', buildCheckoutIntentSearch(checkoutIntent));
                   else
                     sessionStorage.removeItem('velora.checkout_intent');
+
+                  if (signupSource)
+                    sessionStorage.setItem('velora.signup_source', signupSource);
+                  else
+                    sessionStorage.removeItem('velora.signup_source');
+
                   await loginWithGoogle();
                 } catch {
                   toast.error('Google sign-in failed. Please try again.');

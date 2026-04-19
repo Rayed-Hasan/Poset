@@ -132,20 +132,30 @@ export async function sendWhatsAppMessage(
  * @param {string} workspaceId - The workspace (for RLS scoping)
  * @param {string} messageText - The text content
  * @param {string} metaMessageId - Optional Meta message ID for tracking
+ * @param {Object} aiMeta - Optional AI reliability metadata
+ * @param {string} aiMeta.confidenceTier - HIGH_CONFIDENCE/MEDIUM_CONFIDENCE/NO_CONTEXT
+ * @param {number} aiMeta.topSimilarity - Top vector similarity score (0-1)
  */
 export async function storeOutgoingMessage(
   conversationId,
   workspaceId,
   messageText,
-  _metaMessageId = null
+  _metaMessageId = null,
+  aiMeta = {}
 ) {
   try {
-    const { error } = await supabase.from("messages").insert({
+    const row = {
       conversation_id: conversationId,
       workspace_id: workspaceId,
       role: "assistant",
       content: messageText,
-    });
+    };
+
+    // Include confidence data if available (from AI reliability pipeline)
+    if (aiMeta.confidenceTier) row.confidence_tier = aiMeta.confidenceTier;
+    if (aiMeta.topSimilarity != null) row.top_similarity = aiMeta.topSimilarity;
+
+    const { error } = await supabase.from("messages").insert(row);
 
     if (error) {
       throw new Error(`Failed to store outgoing message: ${error.message}`);

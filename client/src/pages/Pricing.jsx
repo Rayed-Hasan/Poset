@@ -13,62 +13,81 @@ const plans = [
   {
     id: 'starter',
     name: 'Starter',
-    desc: 'For solo founders and small teams starting automation.',
-    monthly: 999,
-    annualMonthly: 829,
-    annualYearly: 9948,
+    badge: null,
+    desc: 'Start with AI support on your website. Add WhatsApp when you\'re ready.',
+    monthly: 1299,
+    annualMonthly: 1082,
+    annualYearly: 12990,
     cta: 'Start 7-day free trial',
+    ctaNote: 'No credit card required',
     features: [
       { name: '1,000 AI messages/month', included: true },
-      { name: '1 WhatsApp/Instagram messaging channel', included: true },
-      { name: 'Knowledge Base up to 25 docs', included: true },
-      { name: '1 AI Persona + Chat Widget', included: true },
-      { name: '2 team seats + email support', included: true },
+      { name: '1 WhatsApp or Instagram channel', included: true },
+      { name: 'Knowledge Base — up to 25 documents', included: true },
+      { name: '1 AI Persona + website chat widget', included: true },
+      { name: '2 team seats', included: true },
+      { name: 'Basic analytics (30-day history)', included: true },
+      { name: 'Email support (48hr response)', included: true },
+      { name: 'Monthly AI report', included: false },
       { name: 'Lead scoring + CRM sync', included: false },
-      { name: 'Overage support', included: false },
+      { name: 'Overage messaging', included: false },
+      { name: 'API access', included: false },
     ],
-    note: 'Hard cap after message limit. Upgrade to continue.',
+    note: 'Hard cap at message limit. Clear upgrade prompt shown.',
     highlight: false,
   },
   {
     id: 'growth',
     name: 'Growth',
-    desc: 'Most popular for businesses ready to automate seriously.',
-    monthly: 2499,
-    annualMonthly: 2074,
-    annualYearly: 24888,
-    cta: 'Choose Growth',
+    badge: 'Most Popular',
+    desc: 'For businesses ready to automate support and qualify leads on WhatsApp.',
+    monthly: 2999,
+    annualMonthly: 2499,
+    annualYearly: 29990,
+    cta: 'Start 7-day free trial',
+    ctaNote: 'No credit card required',
     features: [
-      { name: 'Up to 3 WhatsApp/Instagram channels', included: true },
       { name: '5,000 AI messages/month', included: true },
+      { name: 'Up to 3 WhatsApp/Instagram channels', included: true },
       { name: 'Unlimited Knowledge Base', included: true },
-      { name: '3 AI Personas + custom tone', included: true },
-      { name: 'Full analytics + CSAT + lead scoring', included: true },
-      { name: 'CRM sync + 5 team seats', included: true },
-      { name: 'Overage at ₹3 per 100 messages', included: true },
+      { name: '3 AI Personas with custom tone', included: true },
+      { name: 'Full analytics + CSAT scoring', included: true },
+      { name: 'Lead scoring (0–100) + CRM sync', included: true },
+      { name: '5 team seats', included: true },
+      { name: 'Monthly AI report (GPT-4o-mini) — emailed on 1st', included: true },
+      { name: 'Overage at ₹5 per 100 messages', included: true },
+      { name: 'Email + chat support (24hr response)', included: true },
+      { name: 'API access', included: false },
     ],
-    note: 'Best value for teams scaling support and sales together.',
+    note: 'Overage billed at end of month. No surprise charges.',
     highlight: true,
   },
   {
     id: 'scale',
     name: 'Scale',
-    desc: 'For established businesses and agencies at high volume.',
-    monthly: 5999,
-    annualMonthly: 4979,
-    annualYearly: 59748,
-    cta: 'Choose Scale',
+    badge: null,
+    desc: 'For high-volume businesses and agencies managing multiple brands.',
+    monthly: 7999,
+    annualMonthly: 6666,
+    annualYearly: 79990,
+    cta: 'Talk to sales',
+    ctaNote: 'or start a 7-day trial',
     features: [
-      { name: 'Unlimited WhatsApp/Instagram channels', included: true },
       { name: '20,000 AI messages/month', included: true },
-      { name: 'Priority AI Model (GPT-4o)', included: true },
-      { name: 'Advanced analytics + attribution', included: true },
-      { name: 'API + webhooks + full CRM sync', included: true },
-      { name: 'White-label + dedicated onboarding', included: true },
-      { name: '15 seats + 4-hour support SLA', included: true },
-      { name: 'Overage at ₹2 per 100 messages', included: true },
+      { name: 'Unlimited WhatsApp/Instagram channels', included: true },
+      { name: 'Unlimited Knowledge Base + auto-sync weekly', included: true },
+      { name: 'Unlimited AI Personas', included: true },
+      { name: 'Advanced analytics + revenue attribution', included: true },
+      { name: 'Lead scoring + full CRM sync', included: true },
+      { name: 'Full API + webhooks', included: true },
+      { name: 'White-label dashboard', included: true },
+      { name: '15 team seats', included: true },
+      { name: 'Monthly AI report (Claude Sonnet 3.5) — executive analysis', included: true },
+      { name: 'Dedicated onboarding call', included: true },
+      { name: '4-hour priority support SLA', included: true },
+      { name: 'Overage at ₹4 per 100 messages', included: true },
     ],
-    note: 'Designed for agencies, enterprises, and high-volume deployments.',
+    note: 'Includes all Growth features plus enterprise controls.',
     highlight: false,
   },
 ];
@@ -146,10 +165,10 @@ const PricingPage = () => {
   return (
     <>
       <Helmet>
-        <title>Velora Pricing — Starter Free Trial | Plans from ₹999/month</title>
+        <title>Velora Pricing — Plans from ₹1,299/month | 7-Day Free Trial</title>
         <meta
           name="description"
-          content="Starter plan includes a 7-day free trial — no credit card required. Growth and Scale start after checkout. All plans include WhatsApp, Instagram, and web chat AI."
+          content="Starter plan includes a 7-day free trial — no credit card required. All plans include WhatsApp, Instagram, and web chat AI. Monthly AI reports on Growth & Scale."
         />
       </Helmet>
 
@@ -181,8 +200,8 @@ const PricingPage = () => {
               Simple pricing. No surprises.
             </h1>
             <p className="mx-auto mb-10 max-w-2xl text-[16px] leading-[1.8] text-[#5f584d]">
-              Starter includes a 7-day free trial with no credit card required. Growth and Scale start after
-              checkout. All plans include WhatsApp, Instagram, and Web Chat.
+              All plans include a 7-day free trial with no credit card required. WhatsApp, Instagram, and Web Chat
+              included on every plan. Cancel anytime.
             </p>
 
             <div className="inline-flex items-center rounded-full border border-[#d4cab9] bg-[#fbf8f1] p-1">
@@ -208,7 +227,7 @@ const PricingPage = () => {
           </div>
 
           <div className="grid grid-cols-1 items-stretch gap-8 md:grid-cols-3">
-            {plans.map((plan, idx) => (
+            {plans.map((plan) => (
               <div
                 key={plan.name}
                 className={`group relative flex flex-col rounded-3xl border p-8 transition-all ${
@@ -282,7 +301,7 @@ const PricingPage = () => {
           <section className="mt-10 overflow-hidden rounded-3xl border border-[#d8cfbf] bg-[#fffdf8]">
             <div className="border-b border-[#e3dacb] px-8 py-6">
               <h3 className="text-[1.25rem] font-semibold tracking-[-0.01em] text-[#161512]">
-                Why teams switch from Intercom and Freshdesk to Velora
+                Why businesses switch from Interakt and Zoko to Velora
               </h3>
             </div>
             <div className="overflow-x-auto">
@@ -291,43 +310,57 @@ const PricingPage = () => {
                   <tr className="border-b border-[#e7dfd1] bg-[#f8f3ea] text-[12px] uppercase tracking-[0.08em] text-[#756d5f]">
                     <th className="px-8 py-4 font-semibold">Feature</th>
                     <th className="px-8 py-4 font-semibold">Velora</th>
-                    <th className="px-8 py-4 font-semibold">Intercom</th>
-                    <th className="px-8 py-4 font-semibold">Freshdesk</th>
+                    <th className="px-8 py-4 font-semibold">Interakt</th>
+                    <th className="px-8 py-4 font-semibold">Zoko</th>
                   </tr>
                 </thead>
                 <tbody className="text-[14px] text-[#2f2a22]">
                   <tr className="border-b border-[#f0e8db]">
-                    <td className="px-8 py-4">WhatsApp native</td>
-                    <td className="px-8 py-4">✓</td>
-                    <td className="px-8 py-4">✗</td>
-                    <td className="px-8 py-4">Add-on (paid)</td>
+                    <td className="px-8 py-4">AI Knowledge Base</td>
+                    <td className="px-8 py-4">✓ Reads your docs</td>
+                    <td className="px-8 py-4">✗ Rule-based flows only</td>
+                    <td className="px-8 py-4">✗ No AI</td>
                   </tr>
                   <tr className="border-b border-[#f0e8db]">
-                    <td className="px-8 py-4">Instagram native</td>
-                    <td className="px-8 py-4">✓</td>
-                    <td className="px-8 py-4">✗</td>
-                    <td className="px-8 py-4">✗</td>
+                    <td className="px-8 py-4">WhatsApp + Instagram + Web</td>
+                    <td className="px-8 py-4">✓ All channels</td>
+                    <td className="px-8 py-4">WhatsApp only</td>
+                    <td className="px-8 py-4">WhatsApp only</td>
                   </tr>
                   <tr className="border-b border-[#f0e8db]">
-                    <td className="px-8 py-4">Setup time</td>
-                    <td className="px-8 py-4">5 minutes</td>
-                    <td className="px-8 py-4">Days</td>
-                    <td className="px-8 py-4">Hours</td>
+                    <td className="px-8 py-4">Monthly AI report</td>
+                    <td className="px-8 py-4">✓ Growth + Scale</td>
+                    <td className="px-8 py-4">✗</td>
+                    <td className="px-8 py-4">✗</td>
                   </tr>
                   <tr className="border-b border-[#f0e8db]">
                     <td className="px-8 py-4">Entry price</td>
-                    <td className="px-8 py-4">₹999/mo</td>
-                    <td className="px-8 py-4">₹6,200+/mo</td>
-                    <td className="px-8 py-4">₹1,250/agent/mo</td>
+                    <td className="px-8 py-4">₹1,299/mo</td>
+                    <td className="px-8 py-4">₹3,800/mo</td>
+                    <td className="px-8 py-4">~₹6,640/mo ($80)</td>
                   </tr>
                   <tr>
-                    <td className="px-8 py-4">Starter trial</td>
-                    <td className="px-8 py-4">7 days (Starter)</td>
-                    <td className="px-8 py-4">14 days</td>
-                    <td className="px-8 py-4">21 days</td>
+                    <td className="px-8 py-4">Setup time</td>
+                    <td className="px-8 py-4">5 minutes</td>
+                    <td className="px-8 py-4">Hours</td>
+                    <td className="px-8 py-4">Hours</td>
                   </tr>
                 </tbody>
               </table>
+            </div>
+            <div className="border-t border-[#e3dacb] px-8 py-5 flex flex-col sm:flex-row gap-3 justify-center">
+              <button
+                onClick={() => navigate('/migrate/interakt')}
+                className="rounded-lg border border-[#cbc1b1] bg-[#fffdf8] px-5 py-2.5 text-[13px] font-semibold text-[#161512] hover:border-[#a99d8b] transition-all"
+              >
+                Switching from Interakt? →
+              </button>
+              <button
+                onClick={() => navigate('/migrate/zoko')}
+                className="rounded-lg border border-[#cbc1b1] bg-[#fffdf8] px-5 py-2.5 text-[13px] font-semibold text-[#161512] hover:border-[#a99d8b] transition-all"
+              >
+                Switching from Zoko? →
+              </button>
             </div>
           </section>
 

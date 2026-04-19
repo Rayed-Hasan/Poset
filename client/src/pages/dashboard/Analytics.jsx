@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
-import { useDashboardStats, useFunnelAnalytics } from '../../hooks/useApi';
+import { useDashboardStats, useFunnelAnalytics, useAiConfidence } from '../../hooks/useApi';
 import {
   BarChart3,
   Lock,
@@ -24,15 +24,18 @@ export default function Analytics() {
 
   const rangeDays = plan === 'starter' ? 7 : 90;
   const hasGrowthPlus = plan === 'growth' || plan === 'scale';
+  const confidencePeriod = rangeDays === 7 ? '7d' : rangeDays >= 90 ? '90d' : '30d';
 
   const { data: stats, isLoading: statsLoading } = useDashboardStats(rangeDays);
   const { data: funnel, isLoading: funnelLoading } = useFunnelAnalytics(rangeDays);
+  const { data: aiConfidence, isLoading: confidenceLoading } = useAiConfidence(confidencePeriod);
 
   const kpis = stats?.kpis || {};
   const channels = stats?.channels || {};
 
   const csatDisplay = kpis.csat_score != null ? `${kpis.csat_score}%` : '—';
-  const deflectionDisplay = `${kpis.deflection_rate ?? kpis.resolution_rate ?? 0}%`;
+  const deflectionValue = aiConfidence?.deflection_rate ?? kpis.deflection_rate ?? kpis.resolution_rate ?? 0;
+  const deflectionDisplay = `${deflectionValue}%`;
 
   const funnelStages = funnel?.funnel || [];
   const stageCount = (stage) => funnelStages.find((item) => item.stage === stage)?.count ?? 0;
@@ -75,7 +78,7 @@ export default function Analytics() {
         <AnalyticsCard
           icon={ShieldCheck}
           label="Deflection"
-          value={statsLoading ? '...' : deflectionDisplay}
+          value={statsLoading || confidenceLoading ? '...' : deflectionDisplay}
         />
         <AnalyticsCard
           icon={Clock3}

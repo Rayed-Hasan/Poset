@@ -74,3 +74,22 @@ describe("Waitlist endpoint", () => {
     expect(res.body.success).toBe(true);
   });
 });
+
+describe("API docs", () => {
+  it("GET /api-docs.json returns OpenAPI specification", async () => {
+    const res = await request(app).get("/api-docs.json");
+
+    expect(res.status).toBe(200);
+    expect(res.body.openapi).toMatch(/^3\./);
+    expect(res.body.paths).toHaveProperty("/health/live");
+  });
+
+  it("GET /api-docs responds with Swagger UI endpoint", async () => {
+    const res = await request(app).get("/api-docs");
+
+    expect([200, 301, 302]).toContain(res.status);
+    if (res.status === 200) {
+      expect(res.text.toLowerCase()).toContain("swagger");
+    }
+  });
+});

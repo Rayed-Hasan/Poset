@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import Nav from '../components/landing/Nav';
 import Hero from '../components/landing/Hero';
 import SocialProof from '../components/landing/SocialProof';
+import LiveDemo from '../components/landing/LiveDemo';
 
 // Lazy load sections below the fold for performance
 const Problem = lazy(() => import('../components/landing/Problem'));
@@ -52,20 +53,20 @@ const Landing = () => {
               {
                 '@type': 'Offer',
                 name: 'Starter',
-                price: '999',
+                price: '1299',
                 priceCurrency: 'INR',
                 description: '7-day free trial included — no credit card required',
               },
               {
                 '@type': 'Offer',
                 name: 'Growth',
-                price: '2499',
+                price: '2999',
                 priceCurrency: 'INR',
               },
               {
                 '@type': 'Offer',
                 name: 'Scale',
-                price: '5999',
+                price: '7999',
                 priceCurrency: 'INR',
               },
             ],
@@ -107,7 +108,7 @@ const Landing = () => {
                 name: 'How is Velora different from Intercom or Freshdesk?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'Velora is built to go live in minutes, with WhatsApp and Instagram included from day one, starting at ₹999/month.',
+                  text: 'Velora is built to go live in minutes, with WhatsApp and Instagram included from day one, starting at ₹1,299/month.',
                 },
               },
             ],
@@ -132,6 +133,7 @@ const Landing = () => {
       <main>
         <Hero />
         <SocialProof />
+        <LiveDemo />
 
         <Suspense fallback={<div className="min-h-screen bg-[#f6f1e8]" />}>
           <Problem />

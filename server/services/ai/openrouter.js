@@ -15,6 +15,23 @@ const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
 const DEFAULT_OPENROUTER_MODEL = "openai/gpt-4o-mini";
 const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
 
+// Conversation model routing
+// Financial model correction: keep all conversational traffic on GPT-4o-mini
+const MODELS = {
+  default: "openai/gpt-4o-mini",
+};
+
+/**
+ * Resolves which model to use for conversational AI.
+ * All plans currently use GPT-4o-mini for sustainable unit economics.
+ *
+ * @param {string} plan - workspace plan ('starter' | 'growth' | 'scale')
+ * @returns {string} - model string for OpenRouter
+ */
+export function resolveModel(_plan) {
+  return MODELS.default;
+}
+
 function resolveProviderConfig() {
   const openrouterApiKey = process.env.OPENROUTER_API_KEY;
   if (openrouterApiKey) {

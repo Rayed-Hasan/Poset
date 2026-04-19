@@ -75,7 +75,7 @@ const FAQ = () => {
     {
       question: 'How is Velora different from Intercom or Freshdesk?',
       answer:
-        "Those tools are built for enterprise ops teams with large budgets and months of setup time. Velora is built to be up and running in minutes — with WhatsApp and Instagram built in from day one, not as expensive add-ons. Our entry plan starts at ₹999/month. Intercom starts at ₹6,200+.",
+        "Those tools are built for enterprise ops teams with large budgets and months of setup time. Velora is built to be up and running in minutes — with WhatsApp and Instagram built in from day one, not as expensive add-ons. Our entry plan starts at ₹1,299/month. Intercom starts at ₹6,200+.",
     },
     {
       question: 'Can I try Velora before paying?',
