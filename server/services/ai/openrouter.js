@@ -9,6 +9,11 @@ import fetch from "node-fetch";
 import { AppError } from "../../middleware/errorHandler.js";
 import { logger } from "../../lib/logger.js";
 import { recordAiCall } from "../../lib/metrics.js";
+import {
+  estimateLlmCostUsd,
+  extractUsageMetrics,
+  recordLlmUsageEvent,
+} from "./usageTracker.js";
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
@@ -71,7 +76,56 @@ function resolveProviderConfig() {
  */
 export async function callLLM(messages, options = {}) {
   const provider = resolveProviderConfig();
+  const usageContext =
+    options.usageContext && typeof options.usageContext === "object" ? options.usageContext : {};
+
+  const usageWorkspaceId =
+    usageContext.workspaceId || usageContext.workspace_id || options.workspaceId || null;
+  const usageConversationId =
+    usageContext.conversationId || usageContext.conversation_id || options.conversationId || null;
+  const usageOperation = usageContext.operation || options.operation || "chat_completion";
+  const usageMetadata =
+    usageContext.metadata && typeof usageContext.metadata === "object" ? usageContext.metadata : {};
+
+  const persistUsage = async ({
+    status,
+    model,
+    promptTokens = 0,
+    completionTokens = 0,
+    totalTokens = 0,
+    metadata = {},
+  }) => {
+    await recordLlmUsageEvent({
+      workspaceId: usageWorkspaceId,
+      conversationId: usageConversationId,
+      provider: provider?.name || "unknown",
+      model: model || provider?.defaultModel || "unknown",
+      operation: usageOperation,
+      status,
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      estimatedCostUsd: estimateLlmCostUsd({
+        model: model || provider?.defaultModel || "unknown",
+        promptTokens,
+        completionTokens,
+      }),
+      metadata: {
+        ...usageMetadata,
+        ...metadata,
+      },
+    });
+  };
+
   if (!provider) {
+    await persistUsage({
+      status: "provider_not_configured",
+      model: options.model,
+      metadata: {
+        reason: "missing_api_key",
+      },
+    });
+
     throw new AppError("AI API key not configured. Set OPENAI_API_KEY or OPENROUTER_API_KEY.", 500);
   }
 
@@ -88,6 +142,11 @@ export async function callLLM(messages, options = {}) {
 
   // OpenAI direct API does not accept cross-provider model IDs like anthropic/*.
   if (provider.name === "openai" && normalizedModel.includes("/")) {
+    await persistUsage({
+      status: "model_provider_mismatch",
+      model: normalizedModel,
+    });
+
     throw new AppError(
       "Model/provider mismatch. Configure OPENROUTER_API_KEY to use non-OpenAI models (e.g., anthropic/claude-3.5-sonnet).",
       500,
@@ -117,6 +176,14 @@ export async function callLLM(messages, options = {}) {
       body: JSON.stringify(body),
     });
   } catch (networkError) {
+    await persistUsage({
+      status: "network_error",
+      model: normalizedModel,
+      metadata: {
+        error: networkError.message,
+      },
+    });
+
     recordAiCall({
       provider: provider.name,
       operation: "chat_completion",
@@ -130,6 +197,14 @@ export async function callLLM(messages, options = {}) {
   }
 
   if (!response.ok) {
+    await persistUsage({
+      status: `http_${response.status}`,
+      model: normalizedModel,
+      metadata: {
+        http_status: response.status,
+      },
+    });
+
     recordAiCall({
       provider: provider.name,
       operation: "chat_completion",
@@ -154,6 +229,14 @@ export async function callLLM(messages, options = {}) {
   try {
     data = await response.json();
   } catch {
+    await persistUsage({
+      status: "invalid_response",
+      model: normalizedModel,
+      metadata: {
+        http_status: response.status,
+      },
+    });
+
     recordAiCall({
       provider: provider.name,
       operation: "chat_completion",
@@ -167,6 +250,19 @@ export async function callLLM(messages, options = {}) {
 
   const reply = data?.choices?.[0]?.message?.content?.trim();
   if (!reply) {
+    const usage = extractUsageMetrics(data?.usage);
+
+    await persistUsage({
+      status: "empty_response",
+      model: normalizedModel,
+      promptTokens: usage.promptTokens,
+      completionTokens: usage.completionTokens,
+      totalTokens: usage.totalTokens,
+      metadata: {
+        http_status: response.status,
+      },
+    });
+
     recordAiCall({
       provider: provider.name,
       operation: "chat_completion",
@@ -177,6 +273,20 @@ export async function callLLM(messages, options = {}) {
 
     throw new AppError("AI service returned an empty response.", 502);
   }
+
+  const usage = extractUsageMetrics(data?.usage);
+
+  await persistUsage({
+    status: "success",
+    model: normalizedModel,
+    promptTokens: usage.promptTokens,
+    completionTokens: usage.completionTokens,
+    totalTokens: usage.totalTokens,
+    metadata: {
+      http_status: response.status,
+      response_id: data?.id || null,
+    },
+  });
 
   recordAiCall({
     provider: provider.name,

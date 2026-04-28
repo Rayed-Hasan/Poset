@@ -7,6 +7,8 @@ import {
   useIntegrations,
   useBotPerformance,
   useFunnelAnalytics,
+  useRetryHealth,
+  useLlmUsageSummary,
 } from '../../hooks/useApi';
 import {
   Activity,
@@ -18,6 +20,8 @@ import {
   Layers3,
   IndianRupee,
   Gauge,
+  ShieldCheck,
+  Bot,
 } from 'lucide-react';
 import ConfigurableAnalyticsGraph from '../../components/dashboard/ConfigurableAnalyticsGraph';
 
@@ -29,8 +33,12 @@ export default function ScaleOverview() {
   const { data: integrations = [], isLoading: integrationsLoading } = useIntegrations();
   const { data: botPerformance = [], isLoading: botPerfLoading } = useBotPerformance();
   const { data: funnel, isLoading: funnelLoading } = useFunnelAnalytics(90);
+  const { data: retryHealth, isLoading: retryLoading } = useRetryHealth(50);
+  const { data: llmUsage, isLoading: llmLoading } = useLlmUsageSummary(30);
 
   const kpis = stats?.kpis || {};
+  const retrySummary = retryHealth?.summary || {};
+  const llmTotals = llmUsage?.totals || {};
   const latestReport = reports[0] || null;
 
   const connectedMessagingAccounts = integrations.filter(
@@ -56,6 +64,9 @@ export default function ScaleOverview() {
   const apiCalls = Number(workspace?.api_calls_this_month) || (automationStats?.executions?.total ?? 0);
   const apiQuota = Number(workspace?.api_calls_quota) || 100000;
   const apiUsagePercent = Math.min(Math.round((apiCalls / apiQuota) * 100), 100);
+
+  const providerBreakdown = (llmUsage?.by_provider || []).slice(0, 2);
+  const llmCostUsd = Number(llmTotals.estimated_cost_usd ?? 0);
 
   return (
     <div className="animate-fade-in-up pb-12">
@@ -166,6 +177,65 @@ export default function ScaleOverview() {
         </div>
       </div>
 
+      <div className="mb-4 grid grid-cols-2 gap-4">
+        <div className="rounded-xl border border-border bg-white p-5 shadow-sm">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-[15px] font-bold text-text-primary">Inbound Retry Dashboard</h2>
+            <ShieldCheck size={15} className="text-text-muted" />
+          </div>
+
+          {retryLoading ? (
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold text-text-muted">
+              <Loader2 size={13} className="animate-spin" /> Loading retry diagnostics
+            </div>
+          ) : (
+            <div className="grid grid-cols-4 gap-2.5">
+              <ScaleStatRow label="Failed" value={retrySummary.failed_jobs ?? 0} />
+              <ScaleStatRow label="DLQ" value={retrySummary.dlq_jobs ?? 0} />
+              <ScaleStatRow label="Avg Attempts" value={retrySummary.average_failed_attempts ?? 0} />
+              <ScaleStatRow label="Oldest" value={formatAge(retrySummary.oldest_failed_job_age_seconds ?? 0)} />
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-border bg-white p-5 shadow-sm">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-[15px] font-bold text-text-primary">LLM Spend Breakdown</h2>
+            <Bot size={15} className="text-text-muted" />
+          </div>
+
+          {llmLoading ? (
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold text-text-muted">
+              <Loader2 size={13} className="animate-spin" /> Loading AI spend
+            </div>
+          ) : (
+            <>
+              <p className="text-[22px] font-bold tracking-tight text-text-primary">${llmCostUsd.toFixed(2)}</p>
+              <p className="mt-1 text-[11px] font-medium text-text-muted">
+                {(llmTotals.requests ?? 0).toLocaleString()} requests • {(llmTotals.total_tokens ?? 0).toLocaleString()} tokens
+              </p>
+
+              <div className="mt-3 space-y-2">
+                {providerBreakdown.length === 0 ? (
+                  <p className="text-[11px] font-medium text-text-muted">No provider usage recorded yet.</p>
+                ) : (
+                  providerBreakdown.map((provider) => (
+                    <div key={provider.provider} className="flex items-center justify-between rounded-lg bg-main/30 px-3 py-2">
+                      <span className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
+                        {provider.provider}
+                      </span>
+                      <span className="text-[12px] font-bold text-text-primary">
+                        ${(Number(provider.estimated_cost_usd ?? 0)).toFixed(2)}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
       <div className="grid grid-cols-[1.2fr_1fr] gap-4">
         <div className="rounded-xl border border-border bg-white p-5 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
@@ -232,6 +302,25 @@ export default function ScaleOverview() {
       </div>
     </div>
   );
+}
+
+function formatAge(seconds) {
+  const total = Number(seconds);
+  if (!Number.isFinite(total) || total <= 0) {
+    return 'fresh';
+  }
+
+  const minutes = Math.floor(total / 60);
+  if (minutes < 60) {
+    return `${minutes}m`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) {
+    return `${hours}h`;
+  }
+
+  return `${Math.floor(hours / 24)}d`;
 }
 
 function ScaleKpiCard({ icon: Icon, label, value }) {

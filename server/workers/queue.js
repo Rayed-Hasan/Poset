@@ -63,6 +63,42 @@ export const usageResetQueue = new Queue("usage-reset", { connection });
 export const monthlyReportQueue = new Queue("monthly-reports", { connection });
 export const webhookQueue = new Queue("webhook-deliveries", { connection });
 
+export const inboundWebhookIngressQueue = new Queue("incoming-webhook-ingress", {
+  connection,
+  defaultJobOptions: {
+    attempts: 8,
+    backoff: {
+      type: "exponential",
+      delay: 5000,
+    },
+    removeOnComplete: 1000,
+    removeOnFail: 5000,
+  },
+});
+
+export const inboundWebhookDlqQueue = new Queue("incoming-webhook-dlq", {
+  connection,
+  defaultJobOptions: {
+    attempts: 1,
+    removeOnComplete: false,
+    removeOnFail: false,
+  },
+});
+
+// Legacy compatibility queue. Existing deployments may still have jobs in this queue.
+export const inboundWebhookRetryQueue = new Queue("incoming-webhook-retries", {
+  connection,
+  defaultJobOptions: {
+    attempts: 3,
+    backoff: {
+      type: "exponential",
+      delay: 5000,
+    },
+    removeOnComplete: 1000,
+    removeOnFail: 1000,
+  },
+});
+
 /**
  * Schedule monthly usage reset at midnight UTC on the first day of each month.
  * Job id is fixed for deduplication.

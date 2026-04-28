@@ -165,7 +165,10 @@ async function runAIPipeline(params) {
   } = params;
 
   // 1. Classify intent (runs in parallel with step 2 prep)
-  const intentResult = await classifyIntent(message);
+  const intentResult = await classifyIntent(message, {
+    workspaceId,
+    conversationId,
+  });
 
   // 2. Get or determine sales stage + previous state for trigger comparison
   let currentStage = "awareness";
@@ -217,6 +220,8 @@ async function runAIPipeline(params) {
   const { reply, context, confidenceTier, topSimilarity } = await ragQuery({
     message,
     botId: bot.id,
+    workspaceId,
+    conversationId,
     personaPrompt: bot.persona_prompt,
     fallbackMessage: bot.fallback_message,
     conversationHistory: conversationHistory.slice(-5), // Last 5 messages only (summary covers the rest)

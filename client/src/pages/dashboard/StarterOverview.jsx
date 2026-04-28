@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom';
-import { useDashboardStats, useWorkspace } from '../../hooks/useApi';
+import { useDashboardStats, useWorkspace, useRetryHealth, useLlmUsageSummary } from '../../hooks/useApi';
 import {
   Sparkles,
   ArrowUpRight,
-  MessageSquare,
   CheckCircle2,
   Clock3,
   Lock,
   Gauge,
   AlertTriangle,
   Loader2,
+  ShieldCheck,
+  Bot,
 } from 'lucide-react';
 import ConfigurableAnalyticsGraph from '../../components/dashboard/ConfigurableAnalyticsGraph';
 
@@ -18,8 +19,13 @@ const STARTER_MESSAGE_LIMIT = 1000;
 export default function StarterOverview() {
   const { data: stats, isLoading } = useDashboardStats();
   const { data: workspace } = useWorkspace();
+  const { data: retryHealth, isLoading: retryLoading } = useRetryHealth(20);
+  const { data: llmUsage, isLoading: llmLoading } = useLlmUsageSummary(30);
 
   const kpis = stats?.kpis || {};
+  const retrySummary = retryHealth?.summary || {};
+  const llmTotals = llmUsage?.totals || {};
+
   const usedMessages = workspace?.conversation_count_this_month ?? kpis.conversations ?? 0;
   const usagePercent = Math.min(
     Math.round((usedMessages / STARTER_MESSAGE_LIMIT) * 100),
@@ -33,6 +39,11 @@ export default function StarterOverview() {
   const todayOpen = kpis.today_open ?? 0;
   const todayResolved = kpis.today_resolved ?? 0;
   const deflectionRate = kpis.deflection_rate ?? kpis.resolution_rate ?? 0;
+  const failedJobs = retrySummary.failed_jobs ?? 0;
+  const dlqJobs = retrySummary.dlq_jobs ?? 0;
+  const oldestAgeSeconds = retrySummary.oldest_failed_job_age_seconds ?? 0;
+  const llmRequests = llmTotals.requests ?? 0;
+  const llmCostUsd = Number(llmTotals.estimated_cost_usd ?? 0);
 
   return (
     <div className="animate-fade-in-up pb-12">
@@ -91,6 +102,57 @@ export default function StarterOverview() {
         <ConfigurableAnalyticsGraph />
       </div>
 
+      <div className="mb-6 grid grid-cols-2 gap-4">
+        <div className="rounded-xl border border-border bg-white p-5 shadow-sm">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-[15px] font-bold text-text-primary">Inbound Retry Health</h2>
+            <ShieldCheck size={15} className="text-text-muted" />
+          </div>
+
+          {retryLoading ? (
+            <div className="inline-flex items-center gap-2 text-[12px] font-bold text-text-muted">
+              <Loader2 size={14} className="animate-spin" /> Loading retry telemetry...
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-2.5 mb-3">
+                <MiniStat label="Failed" value={failedJobs} />
+                <MiniStat label="DLQ" value={dlqJobs} tone={dlqJobs > 0 ? 'warning' : 'default'} />
+                <MiniStat label="Oldest" value={formatAge(oldestAgeSeconds)} />
+              </div>
+              <p className="text-[11px] font-medium text-text-muted">
+                Queue-first ingestion is active. Retries and dead-letter events are monitored continuously.
+              </p>
+            </>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-border bg-white p-5 shadow-sm">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-[15px] font-bold text-text-primary">LLM Usage (30d)</h2>
+            <Bot size={15} className="text-text-muted" />
+          </div>
+
+          {llmLoading ? (
+            <div className="inline-flex items-center gap-2 text-[12px] font-bold text-text-muted">
+              <Loader2 size={14} className="animate-spin" /> Loading AI usage...
+            </div>
+          ) : (
+            <>
+              <p className="text-[22px] font-bold tracking-tight text-text-primary">
+                ${llmCostUsd.toFixed(2)}
+              </p>
+              <p className="mt-1 text-[11px] font-medium text-text-muted">
+                {llmRequests.toLocaleString()} requests • {(llmTotals.total_tokens ?? 0).toLocaleString()} tokens
+              </p>
+              <p className="mt-3 text-[11px] font-medium text-text-muted">
+                Model costs are estimated from token usage and pricing tables.
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+
       <div className="grid grid-cols-2 gap-4">
         {(showSoftNudge || hardLocked) && (
           <div className="rounded-xl border border-border bg-accent-amb-bg/40 p-5 shadow-sm">
@@ -139,6 +201,36 @@ export default function StarterOverview() {
       )}
     </div>
   );
+}
+
+function MiniStat({ label, value, tone = 'default' }) {
+  const toneClass = tone === 'warning' ? 'text-accent-amb-text' : 'text-text-primary';
+
+  return (
+    <div className="rounded-lg border border-border bg-main/20 px-3 py-2">
+      <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">{label}</p>
+      <p className={`mt-1 text-[14px] font-bold ${toneClass}`}>{value}</p>
+    </div>
+  );
+}
+
+function formatAge(seconds) {
+  const total = Number(seconds);
+  if (!Number.isFinite(total) || total <= 0) {
+    return 'fresh';
+  }
+
+  const minutes = Math.floor(total / 60);
+  if (minutes < 60) {
+    return `${minutes}m`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) {
+    return `${hours}h`;
+  }
+
+  return `${Math.floor(hours / 24)}d`;
 }
 
 function MetricCard({ icon: Icon, title, value, subtitle, progress, danger = false }) {

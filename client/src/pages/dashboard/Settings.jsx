@@ -10,7 +10,8 @@ import {
   useWorkspace, useUpdateWorkspace, useDeleteWorkspace,
   useWorkspaceMembers, useInviteMember, useRemoveMember,
   useUpdateMemberRole, useWorkspaceInvites, useCreateWorkspaceInvite, useRevokeWorkspaceInvite,
-  useBots, useUpdateBot
+  useBots, useUpdateBot,
+  useWorkspaceFeatureFlags, useUpdateWorkspaceFeatureFlags
 } from '../../hooks/useApi';
 import { api } from '../../lib/api';
 import { useAuthStore } from '../../store/authStore';
@@ -21,6 +22,8 @@ export default function Settings() {
   const { data: workspace, isLoading: wsLoading } = useWorkspace();
   const { mutate: updateWorkspace, isPending: isUpdatingWs } = useUpdateWorkspace();
   const { mutate: deleteWorkspace, isPending: isDeletingWs } = useDeleteWorkspace();
+  const { data: featureFlags, isLoading: featureFlagsLoading } = useWorkspaceFeatureFlags();
+  const { mutate: updateFeatureFlags, isPending: isUpdatingFeatureFlags } = useUpdateWorkspaceFeatureFlags();
   const { logout } = useAuthStore();
   
   const [wsName, setWsName] = useState('');
@@ -54,6 +57,7 @@ export default function Settings() {
 
   const menuItems = [
     { id: 'general', label: 'General Configuration', icon: Settings2 },
+    { id: 'experience', label: 'Experience Mode', icon: Zap },
     { id: 'guardrails', label: 'AI Guardrails', icon: Brain },
     { id: 'team', label: 'Team Members', icon: Users },
     { id: 'api', label: 'Developer API Keys', icon: KeyRound, lockedToScale: true },
@@ -180,6 +184,16 @@ export default function Settings() {
 
                {activeTab === 'guardrails' && <GuardrailsTab />}
 
+               {activeTab === 'experience' && (
+                 <ExperienceModeTab
+                   workspace={workspace}
+                   featureFlags={featureFlags}
+                   isLoading={featureFlagsLoading}
+                   isSaving={isUpdatingFeatureFlags}
+                   onSave={(payload) => updateFeatureFlags(payload)}
+                 />
+               )}
+
                {activeTab === 'team' && <TeamMembersTab />}
 
                {activeTab === 'api' && <ApiKeysTab workspacePlan={workspace?.plan} />}
@@ -217,6 +231,105 @@ export default function Settings() {
                )}
              </motion.div>
            </AnimatePresence>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ExperienceModeTab({ workspace, featureFlags, isLoading, isSaving, onSave }) {
+  const isAdmin = workspace?.user_role === 'admin';
+  const currentMode = featureFlags?.concierge_enabled ? 'concierge' : 'self_serve';
+  const [selectedMode, setSelectedMode] = useState(currentMode);
+
+  useEffect(() => {
+    setSelectedMode(currentMode);
+  }, [currentMode]);
+
+  const hasChanges = selectedMode !== currentMode;
+
+  const handleSave = () => {
+    onSave({
+      concierge_enabled: selectedMode === 'concierge',
+      self_serve_enabled: selectedMode === 'self_serve',
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white border-[0.5px] border-border rounded-[14px] shadow-sm overflow-hidden">
+        <div className="p-6 border-b-[0.5px] border-sb bg-main/10 flex items-center gap-3">
+          <Zap size={20} className="text-text-muted" />
+          <div>
+            <h2 className="text-[15px] font-bold text-text-primary mb-1">Workspace Experience Mode</h2>
+            <p className="text-[12.5px] text-text-muted font-medium">
+              Control whether this workspace runs self-serve setup or concierge-assisted onboarding.
+            </p>
+          </div>
+        </div>
+
+        <div className="p-6 space-y-4">
+          {isLoading ? (
+            <div className="inline-flex items-center gap-2 text-[12px] font-bold text-text-muted">
+              <Loader2 size={14} className="animate-spin" /> Loading workspace feature flags...
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setSelectedMode('self_serve')}
+                className={cn(
+                  'w-full rounded-[12px] border p-4 text-left transition-all',
+                  selectedMode === 'self_serve'
+                    ? 'border-text-primary bg-main/20 shadow-sm'
+                    : 'border-border bg-white hover:bg-main/10'
+                )}
+              >
+                <p className="text-[13px] font-bold text-text-primary">Self-Serve Mode</p>
+                <p className="mt-1 text-[12px] font-medium text-text-muted">
+                  Workspace members can connect channels, upload knowledge, and complete onboarding directly.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedMode('concierge')}
+                className={cn(
+                  'w-full rounded-[12px] border p-4 text-left transition-all',
+                  selectedMode === 'concierge'
+                    ? 'border-text-primary bg-main/20 shadow-sm'
+                    : 'border-border bg-white hover:bg-main/10'
+                )}
+              >
+                <p className="text-[13px] font-bold text-text-primary">Concierge Mode</p>
+                <p className="mt-1 text-[12px] font-medium text-text-muted">
+                  Self-serve setup is disabled and onboarding is expected to run with Velora team assistance.
+                </p>
+              </button>
+
+              <div className="rounded-[12px] border border-border bg-main/20 px-4 py-3">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-text-muted">Current Live Mode</p>
+                <p className="mt-1 text-[13px] font-bold text-text-primary">
+                  {currentMode === 'concierge' ? 'Concierge' : 'Self-Serve'}
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="px-6 py-4 bg-main/5 border-t-[0.5px] border-sb flex items-center justify-between">
+          <p className="text-[11px] font-medium text-text-muted">
+            {isAdmin
+              ? 'Only admins can change onboarding mode for this workspace.'
+              : 'Admin permission required to change onboarding mode.'}
+          </p>
+          <button
+            onClick={handleSave}
+            disabled={isLoading || isSaving || !hasChanges || !isAdmin}
+            className="px-5 py-2 bg-text-primary text-shell text-[12.5px] font-bold rounded-[10px] hover:bg-[#2a2a2a] transition-all active:scale-[0.98] shadow-md disabled:opacity-50"
+          >
+            {isSaving ? <Loader2 size={16} className="animate-spin" /> : 'Save Mode'}
+          </button>
         </div>
       </div>
     </div>

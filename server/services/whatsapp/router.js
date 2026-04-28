@@ -11,6 +11,7 @@
 import { supabase } from "../../supabaseClient.js";
 import { AppError } from "../../middleware/errorHandler.js";
 import { logger } from "../../lib/logger.js";
+import { decryptCredential } from "../../lib/credentials.js";
 
 /**
  * routeWebhookToWorkspace — Maps a Meta phone_number_id to workspace context
@@ -69,7 +70,7 @@ export async function routeWebhookToWorkspace(phoneNumberId) {
       workspace_id: integration.workspace_id,
       bot_id: integration.bot_id,
       integration_id: integration.id,
-      meta_access_token: integration.meta_access_token,
+      meta_access_token: decryptCredential(integration.meta_access_token),
     };
   } catch (err) {
     if (err instanceof AppError) {

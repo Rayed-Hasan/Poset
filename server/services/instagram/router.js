@@ -6,6 +6,7 @@
 import { supabase } from "../../supabaseClient.js";
 import { AppError } from "../../middleware/errorHandler.js";
 import { logger } from "../../lib/logger.js";
+import { decryptCredential } from "../../lib/credentials.js";
 
 /**
  * routeInstagramWebhookToWorkspace — Maps an Instagram account ID to workspace context.
@@ -45,8 +46,9 @@ export async function routeInstagramWebhookToWorkspace(instagramBusinessAccountI
       );
     }
 
-    const accessToken =
-      integration.config?.instagram_access_token || integration.meta_access_token || null;
+    const accessToken = decryptCredential(
+      integration.config?.instagram_access_token || integration.meta_access_token || null
+    );
 
     if (!accessToken) {
       throw new AppError(

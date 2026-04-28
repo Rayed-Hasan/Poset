@@ -17,6 +17,7 @@ import {
   extractWebhookMetadata,
   findOrCreateConversation,
 } from "../../../services/whatsapp/router.js";
+import { encryptCredential } from "../../../lib/credentials.js";
 
 function singleChain(result) {
   return {
@@ -110,6 +111,34 @@ describe("routeWebhookToWorkspace", () => {
       integration_id: "int-1",
       meta_access_token: "token-1",
     });
+  });
+
+  it("decrypts encrypted tokens before returning routing context", async () => {
+    const encrypted = encryptCredential("meta-live-token");
+
+    vi.mocked(supabase.from)
+      .mockReturnValueOnce(
+        singleChain({
+          data: {
+            id: "int-enc-1",
+            workspace_id: "ws-1",
+            bot_id: "bot-1",
+            meta_access_token: encrypted,
+            status: "connected",
+          },
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(
+        singleChain({
+          data: { id: "bot-1", is_active: true },
+          error: null,
+        })
+      );
+
+    const result = await routeWebhookToWorkspace("phone-1");
+
+    expect(result.meta_access_token).toBe("meta-live-token");
   });
 
   it("throws ROUTING_ERROR on unexpected query exception", async () => {

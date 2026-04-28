@@ -17,6 +17,7 @@ import multer from "multer";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace } from "../middleware/auth.js";
 import { validateBody, validateParams, validateQuery } from "../middleware/validate.js";
+import { requireWorkspaceFeatureFlag } from "../middleware/workspaceFeatures.js";
 import { UUIDParamSchema, BotIdParamSchema } from "../schemas/index.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { scrapeURL } from "../services/knowledge/parser.js";
@@ -27,6 +28,11 @@ import { normalizePlan } from "../middleware/planGuard.js";
 import { sanitizeKnowledgeText, sanitizePlainText } from "../lib/sanitizer.js";
 
 const router = Router();
+const requireSelfServeKnowledge = requireWorkspaceFeatureFlag("self_serve_enabled", {
+  message:
+    "Self-serve onboarding is disabled for this workspace. Contact Velora Concierge to manage knowledge assets.",
+  code: "SELF_SERVE_DISABLED",
+});
 
 // =============================================================================
 // Multer config — in-memory storage, 10MB limit
@@ -140,6 +146,7 @@ router.post(
   "/upload",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeKnowledge,
   upload.single("file"),
   async (req, res, next) => {
     try {
@@ -202,6 +209,7 @@ router.post(
   "/text",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeKnowledge,
   validateBody(UploadTextSchema),
   async (req, res, next) => {
     try {
@@ -268,6 +276,7 @@ router.post(
   "/url",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeKnowledge,
   validateBody(UploadURLSchema),
   async (req, res, next) => {
     try {
@@ -347,6 +356,7 @@ router.post(
   "/faq",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeKnowledge,
   validateBody(UploadFAQSchema),
   async (req, res, next) => {
     try {
@@ -490,6 +500,7 @@ router.delete(
   "/:id",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeKnowledge,
   validateParams(UUIDParamSchema),
   async (req, res, next) => {
     try {

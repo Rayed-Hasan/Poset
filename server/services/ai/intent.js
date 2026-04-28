@@ -48,9 +48,10 @@ Examples:
  * Classifies a user message into an intent category.
  *
  * @param {string} message - The user's message text
+ * @param {Object} usageContext - Optional usage attribution context
  * @returns {Promise<{intent: string, confidence: number, signals: string[]}>}
  */
-export async function classifyIntent(message) {
+export async function classifyIntent(message, usageContext = {}) {
   try {
     const reply = await callLLM(
       [
@@ -61,6 +62,10 @@ export async function classifyIntent(message) {
         temperature: 0.1, // Low temp for consistent classification
         maxTokens: 200,
         jsonMode: true,
+        usageContext: {
+          ...usageContext,
+          operation: usageContext.operation || "intent_classification",
+        },
       }
     );
 

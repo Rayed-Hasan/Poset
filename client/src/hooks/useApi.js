@@ -8,6 +8,11 @@ import { api } from "../lib/api";
 import toast from "react-hot-toast";
 import { useAuthStore } from "../store/authStore";
 
+const DEFAULT_FEATURE_FLAGS = {
+  concierge_enabled: false,
+  self_serve_enabled: true,
+};
+
 export function useApi() {
   return api;
 }
@@ -95,6 +100,53 @@ export function useDashboardTimeseries(metric = "conversations", rangeDays = 30)
   });
 }
 
+export function useRetryHealth(limit = 50) {
+  const normalizedLimit = Number.isInteger(limit) ? limit : 50;
+
+  return useQuery({
+    queryKey: ["dashboard-retry-health", normalizedLimit],
+    queryFn: async () => {
+      const res = await api.get("/api/dashboard/retry-health", {
+        params: { limit: normalizedLimit },
+      });
+      return res.data?.data || {};
+    },
+    staleTime: 15_000,
+    retry: 1,
+  });
+}
+
+export function useLlmUsageSummary(rangeDays = 30) {
+  const normalizedRange = Number.isInteger(rangeDays) ? rangeDays : 30;
+
+  return useQuery({
+    queryKey: ["dashboard-llm-usage", normalizedRange],
+    queryFn: async () => {
+      const res = await api.get("/api/dashboard/llm-usage", {
+        params: { range_days: normalizedRange },
+      });
+      return (
+        res.data?.data || {
+          range_days: normalizedRange,
+          totals: {
+            requests: 0,
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            total_tokens: 0,
+            estimated_cost_usd: 0,
+          },
+          by_provider: [],
+          by_model: [],
+          by_operation: [],
+          daily: [],
+        }
+      );
+    },
+    staleTime: 30_000,
+    retry: 1,
+  });
+}
+
 // =============================================================================
 // Workspaces
 // =============================================================================
@@ -112,6 +164,48 @@ export function useWorkspace() {
     enabled: !!workspaceId,
     staleTime: 60_000,
     retry: 1,
+  });
+}
+
+export function useWorkspaceFeatureFlags() {
+  const workspaceId = localStorage.getItem("workspaceId");
+
+  return useQuery({
+    queryKey: ["workspace-feature-flags", workspaceId],
+    queryFn: async () => {
+      if (!workspaceId) return DEFAULT_FEATURE_FLAGS;
+      const res = await api.get(`/api/workspaces/${workspaceId}/features`);
+      return {
+        ...DEFAULT_FEATURE_FLAGS,
+        ...(res.data?.data?.feature_flags || {}),
+      };
+    },
+    enabled: !!workspaceId,
+    staleTime: 30_000,
+    retry: 1,
+  });
+}
+
+export function useUpdateWorkspaceFeatureFlags() {
+  const queryClient = useQueryClient();
+  const workspaceId = localStorage.getItem("workspaceId");
+
+  return useMutation({
+    mutationFn: async (flags) => {
+      const res = await api.patch(`/api/workspaces/${workspaceId}/features`, flags);
+      return {
+        ...DEFAULT_FEATURE_FLAGS,
+        ...(res.data?.data?.feature_flags || {}),
+      };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["workspace-feature-flags"] });
+      queryClient.invalidateQueries({ queryKey: ["workspace"] });
+      toast.success("Workspace feature flags updated.");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to update workspace feature flags.");
+    },
   });
 }
 
@@ -721,16 +815,61 @@ export function useDisconnectSlack() {
 }
 
 export function useTestSlack() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async () => {
       const res = await api.post("/api/integrations/slack/test");
       return res.data;
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
       toast.success("Test message sent to Slack!");
     },
     onError: (err) => {
       toast.error(err.response?.data?.error || "Slack test failed.");
+    },
+  });
+}
+
+export function useTestWhatsApp() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ recipient_phone, integration_id }) => {
+      const res = await api.post("/api/integrations/whatsapp/test", {
+        recipient_phone,
+        integration_id,
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      toast.success("Test WhatsApp message sent!");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "WhatsApp test failed.");
+    },
+  });
+}
+
+export function useTestInstagram() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ recipient_id, integration_id }) => {
+      const res = await api.post("/api/integrations/instagram/test", {
+        recipient_id,
+        integration_id,
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      toast.success("Test Instagram message sent!");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Instagram test failed.");
     },
   });
 }

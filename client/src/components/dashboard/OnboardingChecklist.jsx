@@ -6,9 +6,10 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, ChevronRight, X } from "lucide-react";
+import { Check, ChevronRight, X, PlayCircle } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import { useApi } from "../../hooks/useApi";
+import GuidedSetupModal from "./GuidedSetupModal";
 
 const STEPS = [
   {
@@ -54,6 +55,8 @@ export default function OnboardingChecklist() {
   const [steps, setSteps] = useState({});
   const [dismissed, setDismissed] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [showGuidedSetup, setShowGuidedSetup] = useState(false);
+  const [selfServeEnabled, setSelfServeEnabled] = useState(true);
 
   useEffect(() => {
     if (!workspace?.id) return;
@@ -64,6 +67,7 @@ export default function OnboardingChecklist() {
       try {
         const ws = await api.get(`/api/workspaces/${workspace.id}`);
         const completed = ws.data?.data?.onboarding_steps_completed || {};
+        const flags = ws.data?.data?.feature_flags || {};
 
         const bots = await api.get("/api/bots");
         const botCreated = (bots.data?.data?.length || 0) > 0;
@@ -74,6 +78,7 @@ export default function OnboardingChecklist() {
           ...completed,
           bot_created: botCreated || completed.bot_created,
         });
+        setSelfServeEnabled(flags.self_serve_enabled !== false);
 
         if (ws.data?.data?.onboarding_completed) {
           setDismissed(true);
@@ -134,9 +139,26 @@ export default function OnboardingChecklist() {
             <h3 className="text-[13px] font-bold text-text-primary uppercase tracking-widest">
               Get Started
             </h3>
-            <span className="text-[11px] font-bold text-text-muted">
-              {completedCount}/{STEPS.length} complete
-            </span>
+            <div className="flex items-center gap-4">
+              <button 
+                onClick={() => {
+                  if (selfServeEnabled) {
+                    setShowGuidedSetup(true);
+                  }
+                }}
+                disabled={!selfServeEnabled}
+                className={`text-[11px] font-bold flex items-center gap-1.5 ${
+                  selfServeEnabled
+                    ? 'text-blue-600 hover:underline'
+                    : 'text-text-light cursor-not-allowed'
+                }`}
+              >
+                <PlayCircle size={14} /> {selfServeEnabled ? 'Guided Walkthrough' : 'Concierge Managed'}
+              </button>
+              <span className="text-[11px] font-bold text-text-muted">
+                {completedCount}/{STEPS.length} complete
+              </span>
+            </div>
           </div>
           <div className="h-1 bg-shell rounded-full overflow-hidden">
             <motion.div
@@ -148,6 +170,19 @@ export default function OnboardingChecklist() {
           </div>
         </div>
 
+        {selfServeEnabled ? (
+          <GuidedSetupModal isOpen={showGuidedSetup} onClose={() => setShowGuidedSetup(false)} />
+        ) : null}
+
+        {!selfServeEnabled && (
+          <div className="mb-3 rounded-xl border border-border bg-main/20 px-4 py-3">
+            <p className="text-[12px] font-semibold text-text-primary">Concierge onboarding is enabled for this workspace.</p>
+            <p className="mt-1 text-[11px] text-text-muted">
+              Setup actions are managed by Velora operators. Reach out to your onboarding manager for progress updates.
+            </p>
+          </div>
+        )}
+
         <div className="space-y-2">
           {STEPS.map((step) => {
             const done = Boolean(steps[step.id]);
@@ -156,9 +191,13 @@ export default function OnboardingChecklist() {
                 key={step.id}
                 layout
                 className={`flex items-start gap-3 p-3 rounded-xl transition-colors ${
-                  done ? "opacity-50" : "hover:bg-shell cursor-pointer"
+                  done ? "opacity-50" : selfServeEnabled ? "hover:bg-shell cursor-pointer" : "opacity-75"
                 }`}
-                onClick={() => !done && (window.location.href = step.href)}
+                onClick={() => {
+                  if (!done && selfServeEnabled) {
+                    window.location.href = step.href;
+                  }
+                }}
               >
                 <div
                   className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 transition-all ${
@@ -177,7 +216,7 @@ export default function OnboardingChecklist() {
 
                 {!done && (
                   <span className="text-[11px] font-semibold text-text-muted whitespace-nowrap flex items-center gap-1">
-                    {step.cta} <ChevronRight size={11} />
+                    {selfServeEnabled ? step.cta : 'Concierge managed'} {selfServeEnabled ? <ChevronRight size={11} /> : null}
                   </span>
                 )}
               </motion.div>

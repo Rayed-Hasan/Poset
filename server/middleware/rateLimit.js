@@ -45,7 +45,7 @@ function createStore(prefix) {
   });
 }
 
-function createLimiter({ windowMs, max, message, handler, prefix }) {
+function createLimiter({ windowMs, max, message, handler, prefix, skip }) {
   const store = createStore(prefix);
 
   const limiterConfig = {
@@ -64,6 +64,10 @@ function createLimiter({ windowMs, max, message, handler, prefix }) {
     limiterConfig.handler = handler;
   } else {
     limiterConfig.message = message;
+  }
+
+  if (skip) {
+    limiterConfig.skip = skip;
   }
 
   return rateLimit(limiterConfig);
@@ -135,6 +139,7 @@ export const webhookLimiter = createLimiter({
   windowMs: 60 * 1000,
   max: 100,
   prefix: "rl:webhook:",
+  skip: (req) => req.headers["x-velora-retry-job"] === "1",
   message: {
     error: "Webhook rate limit exceeded.",
     code: "RATE_LIMITED",

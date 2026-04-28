@@ -37,7 +37,7 @@ export async function getOrGenerateSummary(conversationId, messages) {
     // Check if summary exists and is fresh enough
     const { data: convo } = await supabase
       .from("conversations")
-      .select("ai_summary, ai_summary_message_count")
+      .select("workspace_id, ai_summary, ai_summary_message_count")
       .eq("id", conversationId)
       .single();
 
@@ -58,7 +58,15 @@ export async function getOrGenerateSummary(conversationId, messages) {
     const summary = await callLLM([
       { role: "system", content: SUMMARY_PROMPT },
       { role: "user", content: transcript },
-    ], { temperature: 0.1, maxTokens: 200 });
+    ], {
+      temperature: 0.1,
+      maxTokens: 200,
+      usageContext: {
+        workspaceId: convo?.workspace_id,
+        conversationId,
+        operation: "conversation_summary",
+      },
+    });
 
     // Persist summary
     await supabase

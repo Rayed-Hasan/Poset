@@ -4,6 +4,8 @@ import {
   useFunnelAnalytics,
   useIntegrations,
   useBotPerformance,
+  useRetryHealth,
+  useLlmUsageSummary,
 } from '../../hooks/useApi';
 import {
   Smile,
@@ -13,6 +15,7 @@ import {
   ArrowUpRight,
   Loader2,
   GitBranch,
+  Bot,
 } from 'lucide-react';
 import ConfigurableAnalyticsGraph from '../../components/dashboard/ConfigurableAnalyticsGraph';
 
@@ -21,8 +24,12 @@ export default function GrowthOverview() {
   const { data: funnel, isLoading: funnelLoading } = useFunnelAnalytics(90);
   const { data: integrations = [], isLoading: integrationsLoading } = useIntegrations();
   const { data: botPerformance = [], isLoading: perfLoading } = useBotPerformance();
+  const { data: retryHealth, isLoading: retryLoading } = useRetryHealth(30);
+  const { data: llmUsage, isLoading: llmLoading } = useLlmUsageSummary(30);
 
   const kpis = stats?.kpis || {};
+  const retrySummary = retryHealth?.summary || {};
+  const llmTotals = llmUsage?.totals || {};
   const csatScore = kpis.csat_score != null ? `${kpis.csat_score}%` : '—';
   const deflectionRate = `${kpis.deflection_rate ?? kpis.resolution_rate ?? 0}%`;
   const resolutionTime = kpis.avg_response_time || '—';
@@ -59,6 +66,8 @@ export default function GrowthOverview() {
   const convertedRate = leadsCaptured > 0
     ? Math.round((leadsConverted / leadsCaptured) * 100)
     : 0;
+  const llmCostUsd = Number(llmTotals.estimated_cost_usd ?? 0);
+  const topProvider = llmUsage?.by_provider?.[0]?.provider || 'n/a';
 
   return (
     <div className="animate-fade-in-up pb-12">
@@ -97,6 +106,53 @@ export default function GrowthOverview() {
 
       <div className="mb-6">
         <ConfigurableAnalyticsGraph />
+      </div>
+
+      <div className="mb-6 grid grid-cols-2 gap-4">
+        <div className="rounded-xl border border-border bg-white p-5 shadow-sm">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-[15px] font-bold text-text-primary">Inbound Reliability</h2>
+            <ShieldCheck size={15} className="text-text-muted" />
+          </div>
+
+          {retryLoading ? (
+            <div className="inline-flex items-center gap-2 text-[12px] font-bold text-text-muted">
+              <Loader2 size={14} className="animate-spin" /> Loading queue health...
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2.5">
+              <FunnelMetric label="Failed Jobs" value={retrySummary.failed_jobs ?? 0} />
+              <FunnelMetric label="DLQ" value={retrySummary.dlq_jobs ?? 0} />
+              <FunnelMetric
+                label="Oldest Retry"
+                value={formatAge(retrySummary.oldest_failed_job_age_seconds ?? 0)}
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-border bg-white p-5 shadow-sm">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-[15px] font-bold text-text-primary">AI Spend Monitor</h2>
+            <Bot size={15} className="text-text-muted" />
+          </div>
+
+          {llmLoading ? (
+            <div className="inline-flex items-center gap-2 text-[12px] font-bold text-text-muted">
+              <Loader2 size={14} className="animate-spin" /> Loading usage summary...
+            </div>
+          ) : (
+            <>
+              <p className="text-[22px] font-bold tracking-tight text-text-primary">${llmCostUsd.toFixed(2)}</p>
+              <p className="mt-1 text-[11px] font-medium text-text-muted">
+                {(llmTotals.requests ?? 0).toLocaleString()} requests • {(llmTotals.total_tokens ?? 0).toLocaleString()} tokens
+              </p>
+              <p className="mt-3 text-[11px] font-medium text-text-muted">
+                Dominant provider: <span className="font-bold text-text-secondary">{topProvider}</span>
+              </p>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -187,6 +243,25 @@ export default function GrowthOverview() {
       </div>
     </div>
   );
+}
+
+function formatAge(seconds) {
+  const total = Number(seconds);
+  if (!Number.isFinite(total) || total <= 0) {
+    return 'fresh';
+  }
+
+  const minutes = Math.floor(total / 60);
+  if (minutes < 60) {
+    return `${minutes}m`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) {
+    return `${hours}h`;
+  }
+
+  return `${Math.floor(hours / 24)}d`;
 }
 
 function KpiCard({ icon: Icon, title, value, subtitle }) {

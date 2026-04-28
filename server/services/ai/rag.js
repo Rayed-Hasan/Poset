@@ -42,6 +42,8 @@ export async function ragQuery(params) {
   const {
     message,
     botId,
+    workspaceId,
+    conversationId,
     personaPrompt,
     fallbackMessage,
     conversationHistory = [],
@@ -98,6 +100,15 @@ export async function ragQuery(params) {
     temperature,
     maxTokens: 512, // Safe for both WhatsApp and widget (corrected from 350)
     model,
+    usageContext: {
+      workspaceId,
+      conversationId,
+      operation: "rag_response",
+      metadata: {
+        confidence_tier: confidenceTier,
+        top_similarity: Number(topSimilarity.toFixed(4)),
+      },
+    },
   });
 
   logger.info({

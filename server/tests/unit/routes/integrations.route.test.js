@@ -9,7 +9,17 @@ vi.mock("../../../supabaseClient.js", () => ({
   supabase: { from: vi.fn() },
 }));
 
+vi.mock("../../../services/whatsapp/sender.js", () => ({
+  sendWhatsAppMessage: vi.fn(),
+}));
+
+vi.mock("../../../services/instagram/sender.js", () => ({
+  sendInstagramMessage: vi.fn(),
+}));
+
 import { supabase } from "../../../supabaseClient.js";
+import { sendWhatsAppMessage } from "../../../services/whatsapp/sender.js";
+import { sendInstagramMessage } from "../../../services/instagram/sender.js";
 import router from "../../../routes/integrations.js";
 import { createMockRequest, createMockResponse, createMockNext } from "../../helpers.js";
 import { getRouteHandler } from "./routeTestUtils.js";
@@ -441,6 +451,97 @@ describe("integrations route handlers", () => {
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400, code: "WRONG_CHANNEL" }));
   });
 
+  it("POST /whatsapp/test sends message and updates last_tested_at", async () => {
+    const handler = getRouteHandler(router, "post", "/whatsapp/test");
+
+    vi.mocked(supabase.from)
+      .mockReturnValueOnce(
+        queryChain({
+          data: {
+            id: "int-wa-1",
+            channel: "whatsapp",
+            status: "connected",
+            meta_access_token: "wa-token",
+            meta_phone_number_id: "wa-phone-id",
+          },
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(queryChain({ error: null }));
+
+    vi.mocked(sendWhatsAppMessage).mockResolvedValueOnce({ messageId: "wamid.123" });
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      body: {
+        integration_id: "int-wa-1",
+        recipient_phone: "919999999999",
+      },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(sendWhatsAppMessage).toHaveBeenCalledWith(
+      "wa-token",
+      "wa-phone-id",
+      "919999999999",
+      expect.stringContaining("Velora test message")
+    );
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ success: true, messageId: "wamid.123" })
+    );
+  });
+
+  it("POST /instagram/test sends message and updates last_tested_at", async () => {
+    const handler = getRouteHandler(router, "post", "/instagram/test");
+
+    vi.mocked(supabase.from)
+      .mockReturnValueOnce(
+        queryChain({
+          data: {
+            id: "int-ig-1",
+            channel: "instagram",
+            type: "instagram",
+            status: "connected",
+            meta_access_token: "ig-token",
+            config: {
+              instagram_business_account_id: "17841400000000000",
+            },
+          },
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(queryChain({ error: null }));
+
+    vi.mocked(sendInstagramMessage).mockResolvedValueOnce({ messageId: "igid.123" });
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      body: {
+        integration_id: "int-ig-1",
+        recipient_id: "1234567890",
+      },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(sendInstagramMessage).toHaveBeenCalledWith(
+      "ig-token",
+      "17841400000000000",
+      "1234567890",
+      expect.stringContaining("Velora test message")
+    );
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ success: true, messageId: "igid.123" })
+    );
+  });
+
   it("GET / returns integrations list", async () => {
     const handler = getRouteHandler(router, "get", "/");
 
@@ -460,6 +561,7 @@ describe("integrations route handlers", () => {
             },
             created_at: "2026-01-01T00:00:00.000Z",
             connected_at: "2026-01-01T00:00:00.000Z",
+            last_tested_at: "2026-01-02T00:00:00.000Z",
           },
         ],
         error: null,
@@ -488,6 +590,7 @@ describe("integrations route handlers", () => {
           },
           created_at: "2026-01-01T00:00:00.000Z",
           connected_at: "2026-01-01T00:00:00.000Z",
+          last_tested_at: "2026-01-02T00:00:00.000Z",
           credentials: {
             has_meta_access_token: true,
             has_instagram_access_token: true,

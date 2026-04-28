@@ -11,7 +11,11 @@ import {
   X,
   Send,
   Unplug,
-  CheckCircle2
+  CheckCircle2,
+  ExternalLink,
+  PlayCircle,
+  BookOpen,
+  HelpCircle
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -28,6 +32,8 @@ import {
   useConnectSlack,
   useDisconnectSlack,
   useTestSlack,
+  useTestWhatsApp,
+  useTestInstagram,
   useBots,
 } from '../../hooks/useApi';
 
@@ -51,19 +57,23 @@ function InstagramIcon({ size = 20, className }) {
 }
 
 function WizardProgress({ step, labels }) {
+  const totalSteps = labels.length;
   return (
     <div className="mb-6">
       <div className="mb-2 flex items-center justify-between">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">Step {step} of 3</p>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">Step {step} of {totalSteps}</p>
         <p className="text-[10px] font-bold uppercase tracking-widest text-text-light">{labels[step - 1]}</p>
       </div>
-      <div className="grid grid-cols-3 gap-2">
-        {[1, 2, 3].map((index) => (
+      <div
+        className="grid gap-2"
+        style={{ gridTemplateColumns: `repeat(${totalSteps}, minmax(0, 1fr))` }}
+      >
+        {labels.map((_, index) => (
           <div
-            key={index}
+            key={index + 1}
             className={cn(
               'h-1.5 rounded-full border-[0.5px] transition-colors',
-              step >= index
+              step >= index + 1
                 ? 'border-text-primary bg-text-primary'
                 : 'border-border bg-main/50'
             )}
@@ -72,6 +82,37 @@ function WizardProgress({ step, labels }) {
       </div>
     </div>
   );
+}
+
+const DEFAULT_HEALTH_WINDOW_HOURS = 24;
+
+function getHealthWindowHours() {
+  const rawValue = Number(import.meta.env.VITE_CHANNEL_HEALTH_WINDOW_HOURS);
+  if (!Number.isFinite(rawValue)) return DEFAULT_HEALTH_WINDOW_HOURS;
+  if (rawValue <= 0 || rawValue > 24 * 7) return DEFAULT_HEALTH_WINDOW_HOURS;
+  return rawValue;
+}
+
+const HEALTHY_WINDOW_MS = getHealthWindowHours() * 60 * 60 * 1000;
+
+function isChannelHealthy(status, lastTestedAt) {
+  if (status !== 'connected' || !lastTestedAt) return false;
+  const testedAt = Date.parse(lastTestedAt);
+  if (Number.isNaN(testedAt)) return false;
+  return Date.now() - testedAt <= HEALTHY_WINDOW_MS;
+}
+
+function formatLastVerified(lastTestedAt) {
+  if (!lastTestedAt) return 'Never';
+  const date = new Date(lastTestedAt);
+  if (Number.isNaN(date.getTime())) return 'Unknown';
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 export default function ChannelsPage() {
@@ -86,6 +127,8 @@ export default function ChannelsPage() {
   const { mutate: connectSlack, isPending: isConnectingSlack } = useConnectSlack();
   const { mutate: disconnectSlack } = useDisconnectSlack();
   const { mutate: testSlack, isPending: isTestingSlack } = useTestSlack();
+  const { mutate: testWhatsApp, isPending: isTestingWA } = useTestWhatsApp();
+  const { mutate: testInstagram, isPending: isTestingIG } = useTestInstagram();
 
   const [showWAModal, setShowWAModal] = useState(false);
   const [showIGModal, setShowIGModal] = useState(false);
@@ -95,8 +138,14 @@ export default function ChannelsPage() {
   const [waStep, setWAStep] = useState(1);
   const [igStep, setIGStep] = useState(1);
   const [slackStep, setSlackStep] = useState(1);
+  const [waHelpOpen, setWAHelpOpen] = useState(false);
+  const [igHelpOpen, setIGHelpOpen] = useState(false);
   const [waForm, setWAForm] = useState({ bot_id: '', meta_phone_number_id: '', meta_access_token: '' });
   const [igForm, setIGForm] = useState({ bot_id: '', instagram_business_account_id: '', instagram_page_id: '', instagram_access_token: '' });
+  const [waTestRecipient, setWATestRecipient] = useState('');
+  const [igTestRecipient, setIGTestRecipient] = useState('');
+  const [waConnectedIntegrationId, setWAConnectedIntegrationId] = useState(null);
+  const [igConnectedIntegrationId, setIGConnectedIntegrationId] = useState(null);
   const [slackForm, setSlackForm] = useState({ webhook_url: '', channel_name: '' });
   const [templateImportForm, setTemplateImportForm] = useState({
     waba_id: '',
@@ -106,22 +155,36 @@ export default function ChannelsPage() {
 
   const openWAModal = () => {
     setWAStep(1);
+    setWAHelpOpen(false);
+    setWATestRecipient('');
+    setWAConnectedIntegrationId(null);
     setShowWAModal(true);
   };
 
   const closeWAModal = () => {
     setShowWAModal(false);
     setWAStep(1);
+    setWAHelpOpen(false);
+    setWATestRecipient('');
+    setWAConnectedIntegrationId(null);
+    setWAForm({ bot_id: '', meta_phone_number_id: '', meta_access_token: '' });
   };
 
   const openIGModal = () => {
     setIGStep(1);
+    setIGHelpOpen(false);
+    setIGTestRecipient('');
+    setIGConnectedIntegrationId(null);
     setShowIGModal(true);
   };
 
   const closeIGModal = () => {
     setShowIGModal(false);
     setIGStep(1);
+    setIGHelpOpen(false);
+    setIGTestRecipient('');
+    setIGConnectedIntegrationId(null);
+    setIGForm({ bot_id: '', instagram_business_account_id: '', instagram_page_id: '', instagram_access_token: '' });
   };
 
   const openSlackModal = () => {
@@ -136,6 +199,12 @@ export default function ChannelsPage() {
 
   const API_BASE = (import.meta.env.VITE_API_URL || window.location.origin).replace(/\/$/, '');
   const widgetScriptUrl = `${API_BASE}/widget/velora-widget.min.js`;
+  const supportResources = {
+    videoTutorial: import.meta.env.VITE_CHANNELS_VIDEO_URL || '/faq',
+    whatsappGuide: import.meta.env.VITE_WHATSAPP_SETUP_GUIDE_URL || '/migrate/interakt',
+    instagramGuide: import.meta.env.VITE_INSTAGRAM_SETUP_GUIDE_URL || '/migrate/zoko',
+    support: import.meta.env.VITE_SUPPORT_CONTACT_URL || 'mailto:velora4services@gmail.com',
+  };
   const snippetBot = bots[0];
   const embedSnippet = snippetBot
     ? `<script src="${widgetScriptUrl}" data-api-base="${API_BASE}" data-bot-key="${snippetBot.api_key}" data-color="#0A0A0A"></script>`
@@ -158,6 +227,7 @@ export default function ChannelsPage() {
       bg: 'bg-accent-green-bg/50',
       onConnect: openWAModal,
       onDisconnect: () => waIntegration && disconnectWA(waIntegration.id),
+      lastTested: waIntegration?.last_tested_at || waIntegration?.connected_at || waIntegration?.created_at,
     },
     {
       name: 'Instagram Messaging',
@@ -170,6 +240,7 @@ export default function ChannelsPage() {
       bg: 'bg-[#f8e8ef]/70',
       onConnect: openIGModal,
       onDisconnect: () => igIntegration && disconnectIG(igIntegration.id),
+      lastTested: igIntegration?.last_tested_at || igIntegration?.connected_at || igIntegration?.created_at,
     },
     { 
       name: 'Slack Notifications', 
@@ -182,6 +253,7 @@ export default function ChannelsPage() {
       bg: 'bg-accent-purp-bg/50',
       onConnect: openSlackModal,
       onDisconnect: () => slackIntegration && disconnectSlack(slackIntegration.id),
+      lastTested: slackIntegration?.last_tested_at || slackIntegration?.connected_at || slackIntegration?.created_at,
     },
   ];
 
@@ -205,9 +277,9 @@ export default function ChannelsPage() {
   const handleWAConnect = () => {
     if (!waForm.bot_id || !waForm.meta_phone_number_id || !waForm.meta_access_token) return;
     connectWA(waForm, {
-      onSuccess: () => {
-        closeWAModal();
-        setWAForm({ bot_id: '', meta_phone_number_id: '', meta_access_token: '' });
+      onSuccess: (data) => {
+        setWAConnectedIntegrationId(data.id);
+        setWAStep(4);
       },
     });
   };
@@ -221,12 +293,25 @@ export default function ChannelsPage() {
     handleWAConnect();
   };
 
+  const handleWATest = () => {
+    const integrationId = waConnectedIntegrationId || waIntegration?.id;
+    if (!waTestRecipient || !integrationId) return;
+    testWhatsApp({ 
+      recipient_phone: waTestRecipient, 
+      integration_id: integrationId 
+    }, {
+      onSuccess: () => {
+        // Option to finish
+      }
+    });
+  };
+
   const handleIGConnect = () => {
     if (!igForm.bot_id || !igForm.instagram_business_account_id || !igForm.instagram_access_token) return;
     connectIG(igForm, {
-      onSuccess: () => {
-        closeIGModal();
-        setIGForm({ bot_id: '', instagram_business_account_id: '', instagram_page_id: '', instagram_access_token: '' });
+      onSuccess: (data) => {
+        setIGConnectedIntegrationId(data.id);
+        setIGStep(4);
       },
     });
   };
@@ -238,6 +323,15 @@ export default function ChannelsPage() {
       return;
     }
     handleIGConnect();
+  };
+
+  const handleIGTest = () => {
+    const integrationId = igConnectedIntegrationId || igIntegration?.id;
+    if (!igTestRecipient || !integrationId) return;
+    testInstagram({ 
+      recipient_id: igTestRecipient, 
+      integration_id: integrationId 
+    });
   };
 
   const handleSlackConnect = () => {
@@ -289,6 +383,17 @@ export default function ChannelsPage() {
     } finally {
       setIsImportingTemplates(false);
     }
+  };
+
+  const openSupportResource = (url) => {
+    if (!url) return;
+
+    if (/^(https?:\/\/|mailto:)/i.test(url)) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    navigate(url);
   };
 
   return (
@@ -389,7 +494,10 @@ export default function ChannelsPage() {
           [...Array(2)].map((_, i) => (
             <div key={i} className="bg-white border-[0.5px] border-border rounded-[18px] p-6 shadow-sm animate-pulse h-[200px]" />
           ))
-        ) : channels.map((ch, i) => (
+        ) : channels.map((ch, i) => {
+          const healthy = isChannelHealthy(ch.status, ch.lastTested);
+
+          return (
           <motion.div 
             key={i}
             initial={{ opacity: 0, y: 10 }}
@@ -416,11 +524,25 @@ export default function ChannelsPage() {
 
                 <div className="pt-4 border-t-[0.5px] border-sb flex justify-between items-center">
                    <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-1.5 opacity-60">
-                         <Zap size={10} className="text-text-light" />
-                         <span className="text-[10px] font-bold text-text-muted uppercase tracking-tighter">
-                           {ch.status === 'connected' ? 'Active' : 'Offline'}
-                         </span>
+                      <div className="flex items-center gap-1.5">
+                         {healthy ? (
+                           <>
+                             <div className="w-1.5 h-1.5 rounded-full bg-accent-green-text animate-pulse" />
+                             <span className="text-[10px] font-bold text-accent-green-text uppercase tracking-tighter">
+                               Healthy
+                             </span>
+                           </>
+                         ) : (
+                           <>
+                             <Zap size={10} className="text-text-light opacity-60" />
+                             <span className="text-[10px] font-bold text-text-muted uppercase tracking-tighter">
+                               Offline
+                             </span>
+                           </>
+                         )}
+                      </div>
+                      <div className="text-[9px] text-text-light font-medium">
+                        Last verified {formatLastVerified(ch.lastTested)}
                       </div>
                    </div>
                    {ch.status === 'connected' ? (
@@ -455,7 +577,8 @@ export default function ChannelsPage() {
                 </div>
              </div>
           </motion.div>
-        ))}
+              );
+              })}
 
         <div className="bg-main/30 border-[0.5px] border-dashed border-border rounded-[18px] p-6 flex flex-col items-center justify-center text-center group cursor-pointer hover:bg-main/50 transition-all min-h-[190px]">
            <div className="w-12 h-12 rounded-full bg-white border-[0.5px] border-border flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-xs">
@@ -475,6 +598,59 @@ export default function ChannelsPage() {
          <h2 className="text-[22px] font-bold text-text-primary tracking-tight mb-2">Deploy Web-Chat Widget</h2>
          <p className="text-[13.5px] text-text-muted font-medium mb-8">Embed your agent's front-line interface on any corporate domain to capture leads 24/7.</p>
         <WidgetPreview embedSnippet={embedSnippet} />
+      </div>
+
+      {/* Resources & Support Section */}
+      <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="p-6 bg-white border-[0.5px] border-border rounded-[20px] shadow-sm">
+          <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+            <PlayCircle size={20} />
+          </div>
+          <h3 className="text-[15px] font-bold text-text-primary mb-2">Video Walkthrough</h3>
+          <p className="text-[12px] text-text-muted mb-4 leading-relaxed">Watch our 5-minute setup guide to get your first bot live on WhatsApp.</p>
+          <button
+            onClick={() => openSupportResource(supportResources.videoTutorial)}
+            className="text-[11px] font-bold text-blue-600 flex items-center gap-1.5 hover:underline"
+          >
+            Watch Tutorial <ExternalLink size={12} />
+          </button>
+        </div>
+
+        <div className="p-6 bg-white border-[0.5px] border-border rounded-[20px] shadow-sm">
+          <div className="w-10 h-10 rounded-full bg-accent-green-bg text-accent-green-text flex items-center justify-center mb-4">
+            <BookOpen size={20} />
+          </div>
+          <h3 className="text-[15px] font-bold text-text-primary mb-2">Quickstart Guides</h3>
+          <p className="text-[12px] text-text-muted mb-4 leading-relaxed">Step-by-step documentation for Meta Business Manager configuration.</p>
+          <div className="space-y-2">
+            <button
+              onClick={() => openSupportResource(supportResources.whatsappGuide)}
+              className="text-[11px] font-bold text-text-primary flex items-center gap-1.5 hover:underline"
+            >
+              WhatsApp Setup Guide <ArrowRight size={12} />
+            </button>
+            <button
+              onClick={() => openSupportResource(supportResources.instagramGuide)}
+              className="text-[11px] font-bold text-text-primary flex items-center gap-1.5 hover:underline"
+            >
+              Instagram DM Setup <ArrowRight size={12} />
+            </button>
+          </div>
+        </div>
+
+        <div className="p-6 bg-white border-[0.5px] border-border rounded-[20px] shadow-sm">
+          <div className="w-10 h-10 rounded-full bg-accent-purp-bg text-accent-purp-text flex items-center justify-center mb-4">
+            <HelpCircle size={20} />
+          </div>
+          <h3 className="text-[15px] font-bold text-text-primary mb-2">Need Help?</h3>
+          <p className="text-[12px] text-text-muted mb-4 leading-relaxed">Facing token errors or webhook issues? Our team is here to help.</p>
+          <button
+            onClick={() => openSupportResource(supportResources.support)}
+            className="px-4 py-2 bg-main border-[0.5px] border-border rounded-lg text-[11px] font-bold text-text-primary hover:bg-main/50 transition-colors"
+          >
+            Contact Support
+          </button>
+        </div>
       </div>
 
       {/* Security Footer */}
@@ -511,7 +687,7 @@ export default function ChannelsPage() {
                 <h2 className="text-[18px] font-bold text-text-primary">Connect WhatsApp</h2>
               </div>
 
-              <WizardProgress step={waStep} labels={['Assign Bot', 'Credentials', 'Review']} />
+              <WizardProgress step={waStep} labels={['Assign Bot', 'Credentials', 'Review', 'Test Connection']} />
 
               {waStep === 1 && (
                 <div className="space-y-4">
@@ -532,8 +708,38 @@ export default function ChannelsPage() {
 
               {waStep === 2 && (
                 <div className="space-y-4">
-                  <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
                     <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Meta Phone Number ID</label>
+                    <button 
+                      onClick={() => setWAHelpOpen(!waHelpOpen)}
+                      className="text-[10px] font-bold text-blue-600 hover:underline flex items-center gap-1"
+                    >
+                      <HelpCircle size={12} /> Where to find?
+                    </button>
+                  </div>
+                  
+                  {waHelpOpen && (
+                    <motion.div 
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      className="bg-blue-50/50 border-[0.5px] border-blue-100 rounded-[12px] p-4 space-y-3"
+                    >
+                      <div className="flex gap-3">
+                        <div className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-bold flex-shrink-0">1</div>
+                        <p className="text-[11px] text-text-primary leading-relaxed">Go to <b>Meta Business Suite</b> → <b>Tools</b> → <b>WhatsApp Manager</b>.</p>
+                      </div>
+                      <div className="flex gap-3">
+                        <div className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-bold flex-shrink-0">2</div>
+                        <p className="text-[11px] text-text-primary leading-relaxed">Under <b>Phone Numbers</b>, copy the <b>Phone Number ID</b> (not the WABA ID).</p>
+                      </div>
+                      <div className="flex gap-3">
+                        <div className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-bold flex-shrink-0">3</div>
+                        <p className="text-[11px] text-text-primary leading-relaxed">Generate a <b>System User Access Token</b> in Business Settings with <code>whatsapp_business_messaging</code> permissions.</p>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  <div className="space-y-1.5">
                     <input
                       type="text"
                       value={waForm.meta_phone_number_id}
@@ -564,28 +770,63 @@ export default function ChannelsPage() {
                 </div>
               )}
 
+              {waStep === 4 && (
+                <div className="space-y-4">
+                  <div className="p-4 bg-accent-green-bg/20 border-[0.5px] border-accent-green-text/20 rounded-[12px] flex items-center gap-3">
+                    <CheckCircle2 size={20} className="text-accent-green-text" />
+                    <div>
+                      <p className="text-[13px] font-bold text-text-primary">Credentials Validated!</p>
+                      <p className="text-[11px] text-text-muted">Your WhatsApp account is now connected to Velora.</p>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Send Test Message</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={waTestRecipient}
+                        onChange={(e) => setWATestRecipient(e.target.value)}
+                        placeholder="Recipient phone (e.g. 919876543210)"
+                        className="flex-1 bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all"
+                      />
+                      <button 
+                        onClick={handleWATest}
+                        disabled={!waTestRecipient || isTestingWA || !(waConnectedIntegrationId || waIntegration?.id)}
+                        className="px-4 bg-text-primary text-shell rounded-[10px] text-[12px] font-bold flex items-center gap-2 disabled:opacity-50"
+                      >
+                        {isTestingWA ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                        Send
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="mt-6 flex gap-3">
                 <button
                   type="button"
-                  onClick={() => (waStep === 1 ? closeWAModal() : setWAStep((prev) => prev - 1))}
+                  onClick={() => (waStep === 1 ? closeWAModal() : waStep === 4 ? closeWAModal() : setWAStep((prev) => prev - 1))}
                   className="flex-1 py-3 bg-white border-[0.5px] border-border text-text-primary text-[13px] font-bold rounded-xl"
                 >
-                  {waStep === 1 ? 'Cancel' : 'Back'}
+                  {waStep === 1 ? 'Cancel' : waStep === 4 ? 'Finish' : 'Back'}
                 </button>
-                <motion.button
-                  whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
-                  onClick={handleWANext}
-                  disabled={!waStepReady || isConnectingWA}
-                  className="flex-1 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
-                >
-                  {waStep < 3 ? (
-                    <>Continue <ArrowRight size={16} /></>
-                  ) : isConnectingWA ? (
-                    <><Loader2 size={16} className="animate-spin" /> Connecting...</>
-                  ) : (
-                    <><CheckCircle2 size={16} /> Connect WhatsApp</>
-                  )}
-                </motion.button>
+                {waStep < 4 && (
+                  <motion.button
+                    whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
+                    onClick={handleWANext}
+                    disabled={!waStepReady || isConnectingWA}
+                    className="flex-1 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+                  >
+                    {waStep < 3 ? (
+                      <>Continue <ArrowRight size={16} /></>
+                    ) : isConnectingWA ? (
+                      <><Loader2 size={16} className="animate-spin" /> Connecting...</>
+                    ) : (
+                      <><CheckCircle2 size={16} /> Connect WhatsApp</>
+                    )}
+                  </motion.button>
+                )}
               </div>
             </motion.div>
           </motion.div>
@@ -611,7 +852,7 @@ export default function ChannelsPage() {
                 <h2 className="text-[18px] font-bold text-text-primary">Connect Instagram</h2>
               </div>
 
-              <WizardProgress step={igStep} labels={['Assign Bot', 'Credentials', 'Review']} />
+              <WizardProgress step={igStep} labels={['Assign Bot', 'Credentials', 'Review', 'Test Connection']} />
 
               {igStep === 1 && (
                 <div className="space-y-4">
@@ -632,8 +873,38 @@ export default function ChannelsPage() {
 
               {igStep === 2 && (
                 <div className="space-y-4">
-                  <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
                     <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Instagram Business Account ID</label>
+                    <button 
+                      onClick={() => setIGHelpOpen(!igHelpOpen)}
+                      className="text-[10px] font-bold text-[#cf3a7d] hover:underline flex items-center gap-1"
+                    >
+                      <HelpCircle size={12} /> Setup steps
+                    </button>
+                  </div>
+
+                  {igHelpOpen && (
+                    <motion.div 
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      className="bg-[#f8e8ef]/50 border-[0.5px] border-[#f8e8ef] rounded-[12px] p-4 space-y-3"
+                    >
+                      <div className="flex gap-3">
+                        <div className="w-5 h-5 rounded-full bg-[#f8e8ef] text-[#cf3a7d] flex items-center justify-center text-[10px] font-bold flex-shrink-0">1</div>
+                        <p className="text-[11px] text-text-primary leading-relaxed">Ensure your Instagram is a <b>Business Account</b> and linked to a <b>Facebook Page</b>.</p>
+                      </div>
+                      <div className="flex gap-3">
+                        <div className="w-5 h-5 rounded-full bg-[#f8e8ef] text-[#cf3a7d] flex items-center justify-center text-[10px] font-bold flex-shrink-0">2</div>
+                        <p className="text-[11px] text-text-primary leading-relaxed">In <b>Meta Events Manager</b> or <b>Graph Explorer</b>, find your <b>Instagram Business Account ID</b>.</p>
+                      </div>
+                      <div className="flex gap-3">
+                        <div className="w-5 h-5 rounded-full bg-[#f8e8ef] text-[#cf3a7d] flex items-center justify-center text-[10px] font-bold flex-shrink-0">3</div>
+                        <p className="text-[11px] text-text-primary leading-relaxed">Use a token with <code>instagram_basic</code> and <code>instagram_manage_messages</code> permissions.</p>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  <div className="space-y-1.5">
                     <input
                       type="text"
                       value={igForm.instagram_business_account_id}
@@ -675,28 +946,63 @@ export default function ChannelsPage() {
                 </div>
               )}
 
+              {igStep === 4 && (
+                <div className="space-y-4">
+                  <div className="p-4 bg-accent-green-bg/20 border-[0.5px] border-accent-green-text/20 rounded-[12px] flex items-center gap-3">
+                    <CheckCircle2 size={20} className="text-accent-green-text" />
+                    <div>
+                      <p className="text-[13px] font-bold text-text-primary">Credentials Validated!</p>
+                      <p className="text-[11px] text-text-muted">Your Instagram account is now connected to Velora.</p>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Send Test Message</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={igTestRecipient}
+                        onChange={(e) => setIGTestRecipient(e.target.value)}
+                        placeholder="Recipient Instagram ID (PSID)"
+                        className="flex-1 bg-main/20 border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-text-primary focus:outline-none focus:border-text-primary transition-all"
+                      />
+                      <button 
+                        onClick={handleIGTest}
+                        disabled={!igTestRecipient || isTestingIG || !(igConnectedIntegrationId || igIntegration?.id)}
+                        className="px-4 bg-text-primary text-shell rounded-[10px] text-[12px] font-bold flex items-center gap-2 disabled:opacity-50"
+                      >
+                        {isTestingIG ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                        Send
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="mt-6 flex gap-3">
                 <button
                   type="button"
-                  onClick={() => (igStep === 1 ? closeIGModal() : setIGStep((prev) => prev - 1))}
+                  onClick={() => (igStep === 1 ? closeIGModal() : igStep === 4 ? closeIGModal() : setIGStep((prev) => prev - 1))}
                   className="flex-1 py-3 bg-white border-[0.5px] border-border text-text-primary text-[13px] font-bold rounded-xl"
                 >
-                  {igStep === 1 ? 'Cancel' : 'Back'}
+                  {igStep === 1 ? 'Cancel' : igStep === 4 ? 'Finish' : 'Back'}
                 </button>
-                <motion.button
-                  whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
-                  onClick={handleIGNext}
-                  disabled={!igStepReady || isConnectingIG}
-                  className="flex-1 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
-                >
-                  {igStep < 3 ? (
-                    <>Continue <ArrowRight size={16} /></>
-                  ) : isConnectingIG ? (
-                    <><Loader2 size={16} className="animate-spin" /> Connecting...</>
-                  ) : (
-                    <><CheckCircle2 size={16} /> Connect Instagram</>
-                  )}
-                </motion.button>
+                {igStep < 4 && (
+                  <motion.button
+                    whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
+                    onClick={handleIGNext}
+                    disabled={!igStepReady || isConnectingIG}
+                    className="flex-1 py-3 bg-text-primary text-shell text-[13px] font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+                  >
+                    {igStep < 3 ? (
+                      <>Continue <ArrowRight size={16} /></>
+                    ) : isConnectingIG ? (
+                      <><Loader2 size={16} className="animate-spin" /> Connecting...</>
+                    ) : (
+                      <><CheckCircle2 size={16} /> Connect Instagram</>
+                    )}
+                  </motion.button>
+                )}
               </div>
             </motion.div>
           </motion.div>

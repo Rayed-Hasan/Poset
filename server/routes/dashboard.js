@@ -6,8 +6,9 @@
 import { Router } from "express";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace } from "../middleware/auth.js";
-import { AppError } from "../middleware/errorHandler.js";
 import { cacheFetch } from "../lib/cache.js";
+import { getInboundRetryDashboardSnapshot } from "../services/webhooks/retryTelemetry.js";
+import { getWorkspaceLlmUsageSummary } from "../services/ai/usageAggregation.js";
 
 const router = Router();
 
@@ -370,6 +371,55 @@ router.get(
           series,
         },
       });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/dashboard/retry-health — Queue retries + DLQ visibility
+// =============================================================================
+router.get(
+  "/retry-health",
+  verifyJWT,
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const limit = Math.min(Math.max(Number.parseInt(req.query?.limit, 10) || 50, 1), 200);
+      const cacheKey = `ops:inbound-retry-health:${limit}`;
+
+      const snapshot = await cacheFetch(cacheKey, 15, async () =>
+        getInboundRetryDashboardSnapshot({ failedJobLimit: limit })
+      );
+
+      return res.status(200).json({ data: snapshot });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/dashboard/llm-usage — Workspace LLM token + cost aggregation
+// =============================================================================
+router.get(
+  "/llm-usage",
+  verifyJWT,
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const rangeDays = parseRangeDays(req.query?.range_days);
+      const cacheKey = `ws:${req.workspaceId}:llm-usage:${rangeDays}`;
+
+      const summary = await cacheFetch(cacheKey, 30, async () =>
+        getWorkspaceLlmUsageSummary({
+          workspaceId: req.workspaceId,
+          rangeDays,
+        })
+      );
+
+      return res.status(200).json({ data: summary });
     } catch (err) {
       next(err);
     }

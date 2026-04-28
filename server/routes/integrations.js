@@ -11,6 +11,7 @@ import { supabase } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace, requireRole } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import { AppError } from "../middleware/errorHandler.js";
+import { requireWorkspaceFeatureFlag } from "../middleware/workspaceFeatures.js";
 import { z } from "zod";
 import { logger, getRequestId } from "../lib/logger.js";
 import { logAuditEvent } from "../services/automation/auditService.js";
@@ -18,8 +19,16 @@ import { hashContent, checkDuplicate } from "../services/knowledge/hasher.js";
 import { knowledgeQueue } from "../workers/queue.js";
 import { PLAN_LIMITS } from "./billing.js";
 import { attachWorkspacePlan, normalizePlan } from "../middleware/planGuard.js";
+import { sendWhatsAppMessage } from "../services/whatsapp/sender.js";
+import { sendInstagramMessage } from "../services/instagram/sender.js";
+import { encryptCredential, decryptCredential } from "../lib/credentials.js";
 
 const router = Router();
+const requireSelfServeIntegrations = requireWorkspaceFeatureFlag("self_serve_enabled", {
+  message:
+    "Self-serve integrations are disabled for this workspace. Contact Velora Concierge to manage channel integrations.",
+  code: "SELF_SERVE_DISABLED",
+});
 
 // =============================================================================
 // Validation Schemas
@@ -44,6 +53,16 @@ const InstagramConnectSchema = z.object({
 });
 
 const InstagramDisconnectSchema = z.object({
+  integration_id: z.string().uuid("Invalid integration_id format"),
+});
+
+const WhatsAppTestSchema = z.object({
+  recipient_phone: z.string().trim().min(7, "Recipient phone number is required").max(25),
+  integration_id: z.string().uuid("Invalid integration_id format"),
+});
+
+const InstagramTestSchema = z.object({
+  recipient_id: z.string().trim().min(1, "Recipient Instagram ID is required"),
   integration_id: z.string().uuid("Invalid integration_id format"),
 });
 
@@ -79,6 +98,7 @@ router.post(
   "/whatsapp/connect",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeIntegrations,
   attachWorkspacePlan,
   requireRole("admin"),
   validateBody(WhatsAppConnectSchema),
@@ -143,7 +163,7 @@ router.post(
         channel: "whatsapp",
         status: "connected",
         meta_phone_number_id,
-        meta_access_token, // TODO: Encrypt this in production
+        meta_access_token: encryptCredential(meta_access_token),
         meta_business_account_id: meta_business_account_id || null,
         last_tested_at: new Date().toISOString(),
       };
@@ -213,6 +233,7 @@ router.post(
   "/whatsapp/disconnect",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeIntegrations,
   requireRole("admin"),
   validateBody(WhatsAppDisconnectSchema),
   async (req, res, next) => {
@@ -283,6 +304,7 @@ router.post(
   "/instagram/connect",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeIntegrations,
   attachWorkspacePlan,
   requireRole("admin"),
   validateBody(InstagramConnectSchema),
@@ -348,18 +370,19 @@ router.post(
       }
 
       // 4. Create or update integration record
+      const encryptedInstagramToken = encryptCredential(instagram_access_token);
       const integrationData = {
         workspace_id: req.workspaceId,
         bot_id,
         channel: "instagram",
         type: "instagram",
         status: "connected",
-        meta_access_token: instagram_access_token, // TODO: Encrypt this in production
+        meta_access_token: encryptedInstagramToken,
         connected_at: new Date().toISOString(),
         config: {
           instagram_business_account_id,
           instagram_page_id: instagram_page_id || null,
-          instagram_access_token,
+          instagram_access_token: encryptedInstagramToken,
         },
       };
 
@@ -435,6 +458,7 @@ router.post(
   "/instagram/disconnect",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeIntegrations,
   requireRole("admin"),
   validateBody(InstagramDisconnectSchema),
   async (req, res, next) => {
@@ -506,6 +530,7 @@ router.post(
   "/import-templates",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeIntegrations,
   requireRole("admin"),
   validateBody(ImportTemplatesSchema),
   async (req, res, next) => {
@@ -633,6 +658,7 @@ router.post(
   "/slack/connect",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeIntegrations,
   requireRole("admin"),
   validateBody(SlackConnectSchema),
   async (req, res, next) => {
@@ -653,7 +679,7 @@ router.post(
         type: "slack",
         status: "connected",
         config: {
-          webhook_url,
+          webhook_url: encryptCredential(webhook_url),
           channel_name: channel_name || null,
           label: label || "Slack Notifications",
         },
@@ -719,6 +745,7 @@ router.post(
   "/slack/disconnect",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeIntegrations,
   requireRole("admin"),
   validateBody(SlackDisconnectSchema),
   async (req, res, next) => {
@@ -777,6 +804,7 @@ router.post(
   "/slack/test",
   verifyJWT,
   requireWorkspace,
+  requireSelfServeIntegrations,
   requireRole("admin"),
   async (req, res, next) => {
     try {
@@ -793,7 +821,7 @@ router.post(
         throw new AppError("No active Slack integration found.", 404, "NO_SLACK");
       }
 
-      const webhookUrl = integration.config?.webhook_url;
+      const webhookUrl = decryptCredential(integration.config?.webhook_url);
       if (!webhookUrl) {
         throw new AppError("Slack webhook URL not configured.", 400, "NO_WEBHOOK_URL");
       }
@@ -831,9 +859,163 @@ router.post(
         );
       }
 
+      const { error: updateError } = await supabase
+        .from("integrations")
+        .update({ last_tested_at: new Date().toISOString() })
+        .eq("id", integration.id)
+        .eq("workspace_id", req.workspaceId);
+
+      if (updateError) {
+        logger.warn(
+          {
+            requestId: getRequestId(req),
+            integrationId: integration.id,
+            workspaceId: req.workspaceId,
+            error: updateError.message,
+          },
+          "[integrations] Failed to update Slack last_tested_at"
+        );
+      }
+
       return res.status(200).json({
         success: true,
         message: "Test message sent to Slack successfully",
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/integrations/whatsapp/test — Send a test WhatsApp message
+// =============================================================================
+
+router.post(
+  "/whatsapp/test",
+  verifyJWT,
+  requireWorkspace,
+  requireSelfServeIntegrations,
+  requireRole("admin"),
+  validateBody(WhatsAppTestSchema),
+  async (req, res, next) => {
+    try {
+      const { recipient_phone, integration_id } = req.body;
+
+      // Look up integration
+      const { data: integration, error } = await supabase
+        .from("integrations")
+        .select("*")
+        .eq("id", integration_id)
+        .eq("workspace_id", req.workspaceId)
+        .eq("channel", "whatsapp")
+        .eq("status", "connected")
+        .single();
+
+      if (error || !integration) {
+        throw new AppError("Active WhatsApp integration not found.", 404, "NOT_FOUND");
+      }
+
+      const accessToken = decryptCredential(integration.meta_access_token);
+
+      const result = await sendWhatsAppMessage(
+        accessToken,
+        integration.meta_phone_number_id,
+        recipient_phone,
+        "✅ Velora test message — your WhatsApp integration is connected correctly!"
+      );
+
+      const { error: updateError } = await supabase
+        .from("integrations")
+        .update({ last_tested_at: new Date().toISOString() })
+        .eq("id", integration.id)
+        .eq("workspace_id", req.workspaceId);
+
+      if (updateError) {
+        logger.warn(
+          {
+            requestId: getRequestId(req),
+            integrationId: integration.id,
+            workspaceId: req.workspaceId,
+            error: updateError.message,
+          },
+          "[integrations] Failed to update WhatsApp last_tested_at"
+        );
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Test message sent successfully.",
+        messageId: result.messageId,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/integrations/instagram/test — Send a test Instagram message
+// =============================================================================
+
+router.post(
+  "/instagram/test",
+  verifyJWT,
+  requireWorkspace,
+  requireSelfServeIntegrations,
+  requireRole("admin"),
+  validateBody(InstagramTestSchema),
+  async (req, res, next) => {
+    try {
+      const { recipient_id, integration_id } = req.body;
+
+      // Look up integration
+      const { data: integration, error } = await supabase
+        .from("integrations")
+        .select("*")
+        .eq("id", integration_id)
+        .eq("workspace_id", req.workspaceId)
+        .or("channel.eq.instagram,type.eq.instagram")
+        .eq("status", "connected")
+        .single();
+
+      if (error || !integration) {
+        throw new AppError("Active Instagram integration not found.", 404, "NOT_FOUND");
+      }
+
+      const config = integration.config || {};
+      const accessToken = decryptCredential(
+        integration.meta_access_token || config.instagram_access_token
+      );
+      const result = await sendInstagramMessage(
+        accessToken,
+        config.instagram_business_account_id,
+        recipient_id,
+        "✅ Velora test message — your Instagram integration is connected correctly!"
+      );
+
+      const { error: updateError } = await supabase
+        .from("integrations")
+        .update({ last_tested_at: new Date().toISOString() })
+        .eq("id", integration.id)
+        .eq("workspace_id", req.workspaceId);
+
+      if (updateError) {
+        logger.warn(
+          {
+            requestId: getRequestId(req),
+            integrationId: integration.id,
+            workspaceId: req.workspaceId,
+            error: updateError.message,
+          },
+          "[integrations] Failed to update Instagram last_tested_at"
+        );
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Test message sent successfully.",
+        messageId: result.messageId,
       });
     } catch (err) {
       next(err);
@@ -854,7 +1036,7 @@ router.get(
       const { data: integrations, error } = await supabase
         .from("integrations")
         .select(
-          "id, channel, type, status, meta_phone_number_id, meta_access_token, bot_id, config, created_at, connected_at"
+          "id, channel, type, status, meta_phone_number_id, meta_access_token, bot_id, config, created_at, connected_at, last_tested_at"
         )
         .eq("workspace_id", req.workspaceId)
         .order("created_at", { ascending: false });
@@ -938,6 +1120,7 @@ function sanitizeIntegrationForClient(integration) {
     config: redactIntegrationConfig(rawConfig),
     created_at: integration.created_at,
     connected_at: integration.connected_at,
+    last_tested_at: integration.last_tested_at,
     credentials: {
       has_meta_access_token: Boolean(integration.meta_access_token),
       has_instagram_access_token: Boolean(rawConfig.instagram_access_token),
@@ -1088,14 +1271,14 @@ async function testMetaConnection(phoneNumberId, accessToken) {
   try {
     const url = `https://graph.facebook.com/v18.0/${phoneNumberId}?fields=id,display_phone_number`;
 
-    const response = await fetch(url, {
+    const response = await fetchWithTimeout(url, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
     });
 
-    const data = await response.json();
+    const data = await readJsonSafely(response);
 
     if (!response.ok) {
       return {
@@ -1127,14 +1310,14 @@ async function testInstagramConnection(instagramBusinessAccountId, accessToken) 
   try {
     const url = `https://graph.facebook.com/v18.0/${instagramBusinessAccountId}?fields=id,username`;
 
-    const response = await fetch(url, {
+    const response = await fetchWithTimeout(url, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
     });
 
-    const data = await response.json();
+    const data = await readJsonSafely(response);
 
     if (!response.ok) {
       return {
@@ -1149,6 +1332,28 @@ async function testInstagramConnection(instagramBusinessAccountId, accessToken) 
       success: false,
       error: err.message,
     };
+  }
+}
+
+async function fetchWithTimeout(url, options, timeoutMs = 10_000) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function readJsonSafely(response) {
+  try {
+    return await response.json();
+  } catch {
+    return {};
   }
 }
 

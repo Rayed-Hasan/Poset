@@ -483,6 +483,14 @@ export async function generateMonthlyReportForWorkspace({
       temperature: 0.2,
       maxTokens: 900,
       jsonMode: true,
+      usageContext: {
+        workspaceId,
+        operation: "monthly_report_generation",
+        metadata: {
+          month_key: targetMonth,
+          plan: normalizedPlan,
+        },
+      },
     });
 
     const reportJson = parseReportJson(llmText, metrics);

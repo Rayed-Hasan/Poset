@@ -95,6 +95,8 @@ await import("./workers/monthlyReportWorker.js");
 logger.info("[BullMQ] Monthly report worker booted");
 await import("./workers/webhookWorker.js");
 logger.info("[BullMQ] Webhook delivery worker booted");
+await import("./workers/incomingWebhookRetryWorker.js");
+logger.info("[BullMQ] Inbound webhook ingress workers booted");
 
 try {
   const {

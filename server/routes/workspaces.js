@@ -18,8 +18,26 @@ import { AppError } from "../middleware/errorHandler.js";
 import { logger, getRequestId } from "../lib/logger.js";
 import { PLAN_LIMITS } from "./billing.js";
 import { attachWorkspacePlan, normalizePlan } from "../middleware/planGuard.js";
+import {
+  extractWorkspaceFeatureFlags,
+  mergeWorkspaceFeatureFlags,
+} from "../lib/workspaceFeatureFlags.js";
 
 const router = Router();
+
+const WorkspaceFeatureFlagsSchema = z
+  .object({
+    concierge_enabled: z.boolean().optional(),
+    self_serve_enabled: z.boolean().optional(),
+  })
+  .refine(
+    (value) =>
+      Object.prototype.hasOwnProperty.call(value, "concierge_enabled") ||
+      Object.prototype.hasOwnProperty.call(value, "self_serve_enabled"),
+    {
+      message: "At least one feature flag must be provided.",
+    }
+  );
 
 // =============================================================================
 // POST /api/workspaces — Create a new workspace
@@ -50,6 +68,9 @@ router.post(
       const trialEndsAt = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toISOString();
       const initialPlan = isMigrationSignup ? "growth" : "starter";
       const resolvedPrimaryChannel = primary_channel || (isMigrationSignup ? "whatsapp" : "widget");
+      const defaultFeatureFlags = isMigrationSignup
+        ? { concierge_enabled: true, self_serve_enabled: false }
+        : { concierge_enabled: false, self_serve_enabled: true };
 
       const insertPayload = {
         owner_id: userId,
@@ -57,6 +78,9 @@ router.post(
         slug,
         plan: initialPlan,
         plan_expires_at: trialEndsAt,
+        settings: {
+          feature_flags: defaultFeatureFlags,
+        },
       };
 
       // Include optional two-product architecture fields
@@ -100,7 +124,12 @@ router.post(
         throw new AppError("Failed to create workspace membership.", 500);
       }
 
-      return res.status(201).json({ data: workspace });
+      return res.status(201).json({
+        data: {
+          ...workspace,
+          feature_flags: extractWorkspaceFeatureFlags(workspace.settings),
+        },
+      });
     } catch (err) {
       next(err);
     }
@@ -156,6 +185,7 @@ router.get(
       const result = workspaces.map((ws) => ({
         ...ws,
         user_role: memberships.find((m) => m.workspace_id === ws.id)?.role,
+        feature_flags: extractWorkspaceFeatureFlags(ws.settings),
       }));
 
       return res.status(200).json({
@@ -190,7 +220,95 @@ router.get(
         throw new AppError("Workspace not found.", 404, "NOT_FOUND");
       }
 
-      return res.status(200).json({ data: { ...workspace, user_role: req.userRole } });
+      return res.status(200).json({
+        data: {
+          ...workspace,
+          user_role: req.userRole,
+          feature_flags: extractWorkspaceFeatureFlags(workspace.settings),
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/workspaces/:id/features — Get workspace feature flags
+// =============================================================================
+router.get(
+  "/:id/features",
+  verifyJWT,
+  validateParams(UUIDParamSchema),
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const { data: workspace, error } = await supabaseAdmin
+        .from("workspaces")
+        .select("id, settings")
+        .eq("id", req.workspaceId)
+        .single();
+
+      if (error || !workspace) {
+        throw new AppError("Workspace not found.", 404, "NOT_FOUND");
+      }
+
+      return res.status(200).json({
+        data: {
+          workspace_id: workspace.id,
+          feature_flags: extractWorkspaceFeatureFlags(workspace.settings),
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// PATCH /api/workspaces/:id/features — Update workspace feature flags (admin)
+// =============================================================================
+router.patch(
+  "/:id/features",
+  verifyJWT,
+  validateParams(UUIDParamSchema),
+  requireWorkspace,
+  requireRole("admin"),
+  validateBody(WorkspaceFeatureFlagsSchema),
+  async (req, res, next) => {
+    try {
+      const { data: workspace, error: workspaceError } = await supabaseAdmin
+        .from("workspaces")
+        .select("id, settings")
+        .eq("id", req.workspaceId)
+        .single();
+
+      if (workspaceError || !workspace) {
+        throw new AppError("Workspace not found.", 404, "NOT_FOUND");
+      }
+
+      const mergedSettings = mergeWorkspaceFeatureFlags(workspace.settings, req.body);
+
+      const { data: updatedWorkspace, error } = await supabaseAdmin
+        .from("workspaces")
+        .update({
+          settings: mergedSettings,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", req.workspaceId)
+        .select("id, settings")
+        .single();
+
+      if (error || !updatedWorkspace) {
+        throw new AppError("Failed to update workspace feature flags.", 500);
+      }
+
+      return res.status(200).json({
+        data: {
+          workspace_id: updatedWorkspace.id,
+          feature_flags: extractWorkspaceFeatureFlags(updatedWorkspace.settings),
+        },
+      });
     } catch (err) {
       next(err);
     }
