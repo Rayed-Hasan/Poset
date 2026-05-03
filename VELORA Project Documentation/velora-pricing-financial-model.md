@@ -41,7 +41,7 @@ Your COGS is API calls. Every free user burns real money. **Don't do it.**
 
 Replace "Free Tier" with two things:
 
-1. **14-day Free Trial** — full Growth plan access, no credit card required.  
+1. **7-day Free Trial** — full Growth plan access, no credit card required.  
    Cost to you: ~₹200 per trial user max. Worth it because conversion to paid is high when they've already used the product.
 
 2. **Interactive Demo** — a live sandbox on your website with fake data.  
@@ -154,7 +154,7 @@ Factor this into margin calculations. Not a killer — just account for it.
 | Freshdesk | $15/agent/month | Add-on | Limited | Partial |
 | Tidio | $29/month | No | Yes | No |
 | Respond.io | $79/month | Yes | Yes | No |
-| **Velora** | **₹999/month** | **Yes, native** | **Yes, included** | **Yes** |
+| **Velora** | **₹2,999/month** | **Yes, native** | **Yes, included** | **Yes** |
 
 Your weapon: **WhatsApp-native + AI-included + India pricing**. No one else does all three.
 
@@ -162,7 +162,7 @@ Your weapon: **WhatsApp-native + AI-included + India pricing**. No one else does
 
 ### Recommended Pricing Tiers
 
-#### Tier 1 — Starter `₹999/month`
+#### Tier 1 — Starter `₹1,299/month`
 
 **Who it's for:** Solo founders, very small teams testing automation for the first time.
 
@@ -342,7 +342,7 @@ you have 10 months of runway instantly. Cash flow is oxygen for a solo founder.
 ```
                     Velora         Tidio       Freshdesk    Intercom    Zendesk
                     ──────         ─────       ─────────    ────────    ───────
-Entry price/mo      ₹999 ($12)    $29          $15/agent    $74         $55/agent
+Entry price/mo      ₹2,999 ($36)    $29          $15/agent    $74         $55/agent
 WhatsApp native     ✓              ✗            Add-on       ✗           Add-on
 AI included         ✓              ✓ (limited)  Limited      ✓ (extra)   ✓ (extra)
 India pricing       ✓              ✗            Partial      ✗           ✗
@@ -364,9 +364,7 @@ Pricing that makes sense for real businesses.
 
 ### Sub-copy:
 ```
-We built Velora because Intercom costs more than some businesses 
-make in a day. Start your 14-day free trial — no credit card, 
-no commitment, full access.
+We built Velora because Intercom costs more than some businesses make in a day. Start your 7-day free trial — no credit card, no commitment, full access.
 ```
 
 ### The "No Free Tier" Explanation (honest, on the pricing page):

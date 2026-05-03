@@ -17,12 +17,12 @@ Velora is a multi-tenant B2B SaaS platform. The stack is chosen for speed of dev
 
 | Layer | Technology | Version | Justification |
 |---|---|---|---|
-| Framework | React | 18.x | Industry standard, large ecosystem |
+| Framework | React | 19.x | Industry standard, large ecosystem |
 | Build Tool | Vite | 5.x | Fast HMR, ES module native |
 | Styling | TailwindCSS | 3.x | Utility-first, rapid UI development |
 | State Management | Zustand | 4.x | Lightweight, no boilerplate |
 | Server State / Cache | TanStack Query | 5.x | API caching, background refetch |
-| Routing | React Router | 6.x | SPA routing |
+| Routing | React Router | 6.x | SPA routing with lazy loading |
 | Forms | React Hook Form + Zod | latest | Performant validation |
 | Charts / Analytics | Recharts | 2.x | Lightweight, composable |
 | Icons | Lucide React | latest | Consistent icon set |
@@ -53,6 +53,10 @@ Velora is a multi-tenant B2B SaaS platform. The stack is chosen for speed of dev
 | Job Queue | BullMQ + Redis | — | Async workflow execution, embedding jobs |
 | Validation | Zod | 3.x | Runtime type safety |
 | Auth Middleware | Supabase JWT verification | — | Validates tokens from Supabase Auth |
+| MFA | otplib | latest | Custom TOTP implementation |
+| Redis Client | ioredis | latest | Redis connection management |
+| Error Tracking | Sentry | latest | Frontend + backend error capture |
+| Logging | Pino | latest | Structured JSON logs |
 
 ---
 
@@ -62,11 +66,11 @@ Velora is a multi-tenant B2B SaaS platform. The stack is chosen for speed of dev
 |---|---|---|
 | LLM Gateway | OpenRouter API | Model-agnostic. Default: `openai/gpt-4o-mini` |
 | Primary Model | GPT-4o-mini | Cost-efficient, fast, good reasoning |
-| Fallback Model | Mistral-7B (via OpenRouter) | Cost fallback for high-volume periods |
+| Scale Report Model | Claude Sonnet 3.5 | Executive analysis for Scale plan monthly reports |
 | Intent Classifier | GPT-4o-mini (structured JSON output) | Classifies message intent in same API call |
-| Embedding Model | OpenAI `text-embedding-ada-002` | 1536 dimensions |
+| Embedding Model | OpenAI `text-embedding-3-small` | 1536 dimensions |
 | Vector Search | Supabase pgvector (HNSW index) | Semantic similarity retrieval |
-| RAG Strategy | Top-k (k=5) cosine similarity | Context injected into system prompt |
+| RAG Strategy | Confidence-tiered (HIGH/MEDIUM/NONE) | Context injection based on similarity scores |
 | Chunking | Recursive text splitter | 512 tokens, 64 token overlap |
 
 ### 4.1 AI Sales Agent Logic Stack
@@ -101,7 +105,7 @@ Response sent via Meta WhatsApp Cloud API
 | Vector Extension | pgvector | Embedding storage and similarity search |
 | Auth | Supabase Auth | JWT, OAuth (Google), session management |
 | File Storage | Supabase Storage | Knowledge base documents |
-| Cache | Redis (Upstash) | Session cache, rate limiting, BullMQ backend |
+| Cache | Redis / Upstash | Session cache, rate limiting, BullMQ backend |
 
 ---
 
@@ -110,15 +114,15 @@ Response sent via Meta WhatsApp Cloud API
 | Component | Technology | Detail |
 |---|---|---|
 | Hosting — Backend | Oracle Cloud (OCI) | Container/VM-based, auto-deploy from GitHub |
-| Hosting — Frontend | Vercel | Edge-optimized React hosting |
+| Hosting — Frontend | Cloudflare | Edge-optimized React hosting |
 | CDN | Cloudflare | Widget JS delivery, DDoS protection |
 | Domain / DNS | Cloudflare DNS | — |
-| CI/CD | GitHub Actions | Lint → Test → Build → Deploy pipeline |
-| Container | Docker | Local dev parity |
+| CI/CD | GitHub Actions | Lint → Test → Build → Deploy pipeline with health-check rollback |
+| Container | Docker | Multi-stage build, `dumb-init` PID 1, `USER node`, HEALTHCHECK |
 | Secrets Management | Oracle env vars / OCI Vault | Never committed to repo |
 | Monitoring | Betterstack / UptimeRobot | Uptime monitoring, alerting |
 | Error Tracking | Sentry | Frontend + backend error capture |
-| Logging | Console + Betterstack Logs | Structured JSON logs |
+| Logging | Pino + Betterstack Logs | Structured JSON logs |
 
 ---
 
@@ -126,9 +130,10 @@ Response sent via Meta WhatsApp Cloud API
 
 | Integration | Technology | Detail |
 |---|---|---|
-| WhatsApp | Meta WhatsApp Cloud API | Inbound webhook + outbound API |
+| WhatsApp | Meta WhatsApp Cloud API | Inbound webhook + outbound API, BYOWA model |
+| Instagram | Meta Instagram Graph API | Full DM support with AI responses |
 | Email Notifications | Resend / SendGrid | Transactional emails |
-| Payments | Stripe | Subscriptions, invoices, customer portal |
+| Payments | Razorpay | Orders API, webhook verification, INR billing |
 | Analytics (internal) | Custom + Recharts | Dashboard metrics from Supabase queries |
 
 ---
@@ -155,7 +160,7 @@ Response sent via Meta WhatsApp Cloud API
 | OpenRouter / GPT-4o-mini | Cost pressure or capability need | Fine-tuned open-source model |
 | Supabase pgvector | >10M embeddings, performance degradation | Dedicated Qdrant or Weaviate cluster |
 | Redis (Upstash) | High queue volume | Self-hosted Redis on dedicated instance |
-| Oracle Cloud (OCI) | $10K MRR+ | AWS ECS / Kubernetes |
+| Oracle Cloud (OCI) | ₹10L MRR+ | AWS ECS / Kubernetes |
 | Single-region | Latency complaints from specific regions | Multi-region Supabase + CDN routing |
 
 ---

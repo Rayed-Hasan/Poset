@@ -25,7 +25,13 @@
 
 ## 1. Executive Summary
 
-Velora is a B2B SaaS platform that enables businesses to deploy AI-powered customer support and sales automation across WhatsApp and web chat. It combines a Large Language Model (LLM) backend with Retrieval-Augmented Generation (RAG), an integrated CRM, and no-code workflow automation in a single affordable product.
+Velora is a B2B SaaS platform that enables businesses to deploy AI-powered customer support and sales automation across WhatsApp, Instagram, and web chat — from a single dashboard.
+
+Built for small and growing businesses in India and emerging markets, Velora connects to a business's existing WhatsApp Business API account and website, trains an AI agent on their product knowledge base, and begins resolving customer queries, qualifying leads, and moving prospects through a sales funnel — without human intervention.
+
+The platform includes a confidence-tiered RAG engine that answers from verified knowledge (not hallucination), a sales strategy state machine that adapts conversation style based on buyer intent and funnel stage, a full CRM with lead scoring and pipeline tracking, a no-code automation workflow builder, and a monthly AI-generated performance report.
+
+Velora is priced for India: ₹1,299/month (Starter), ₹2,999/month (Growth), ₹7,999/month (Scale) — 6–10× cheaper than Intercom or Zendesk, with WhatsApp-native capabilities neither offers.
 
 ### 1.1 Strategic Rationale
 
@@ -59,7 +65,7 @@ The global conversational AI market is projected to exceed $32B by 2030, with Wh
 - Global SMB addressable market: 400M+ businesses worldwide
 - WhatsApp Business API adoption growing 35% YoY
 - $32B conversational AI market by 2030 (Grand View Research)
-- Competitor pricing gap: nothing quality exists below $49/month
+- Competitor pricing gap: nothing quality exists below ₹2,999/month
 - No affordable WhatsApp-native AI **sales** agent exists in market
 
 ---
@@ -71,10 +77,10 @@ The global conversational AI market is projected to exceed $32B by 2030, with Wh
 | Goal | Target Metric | Timeline |
 |---|---|---|
 | Acquire paying customers | 100 businesses at end of Month 3 | MVP Launch |
-| Prove product-market fit | $10K MRR | Month 6 |
+| Prove product-market fit | ₹10,00,000 MRR | Month 6 |
 | Validate WhatsApp channel | 50% of active users use WhatsApp integration | Month 4 |
 | Reduce churn | < 5% monthly churn | Ongoing |
-| Reach growth inflection | $50K MRR | Month 12 |
+| Reach growth inflection | ₹50,00,000 MRR | Month 12 |
 
 ### 3.2 Product Goals
 
@@ -92,7 +98,6 @@ The global conversational AI market is projected to exceed $32B by 2030, with Wh
 - Native mobile apps (iOS / Android)
 - AI appointment booking
 - Third-party integrations beyond WhatsApp (Shopify, HubSpot, Zapier)
-- Multi-language support beyond English
 - Marketing campaign automation
 
 ---
@@ -127,7 +132,7 @@ The global conversational AI market is projected to exceed $32B by 2030, with Wh
 | Daily Messages | 40–80 WhatsApp inquiries/day |
 | Pain Points | Misses leads at night. Repetitive queries. No CRM. |
 | Goals | Automate replies. Capture leads. Grow sales. |
-| Willingness to Pay | $15–$49/month |
+| Willingness to Pay | ₹1,299–₹2,999/month |
 
 ### Persona 2 — Startup Founder (Secondary)
 
@@ -138,7 +143,7 @@ The global conversational AI market is projected to exceed $32B by 2030, with Wh
 | Tech Comfort | High |
 | Pain Points | Support load killing product focus. No budget for team. |
 | Goals | Automate tier-1 support. API access. |
-| Willingness to Pay | $49–$99/month |
+| Willingness to Pay | ₹2,999–₹7,999/month |
 
 ### Persona 3 — Agency Manager (Tertiary)
 
@@ -228,11 +233,13 @@ The global conversational AI market is projected to exceed $32B by 2030, with Wh
 |---|---|
 | LLM Provider | OpenRouter (GPT-4o-mini default, configurable) |
 | Context Strategy | RAG — top-k vector similarity search (k=5) |
-| Embedding Model | text-embedding-ada-002 (1536 dimensions) |
+| Embedding Model | text-embedding-3-small (1536 dimensions) |
 | Vector Store | Supabase pgvector with HNSW indexing |
 | Hallucination Guard | Strict: bot only answers from retrieved chunks |
 | Response Format | Markdown supported |
 | Multi-turn Memory | Last 10 messages retained per session |
+| Confidence-Tiered RAG | HIGH (≥0.80), MEDIUM (≥0.65), NONE (<0.65) with different temperature and prompt framing per tier |
+| Prompt Injection Protection | 8-pattern regex sanitiser active before every AI call |
 
 ### 7.2 WhatsApp AI Sales Agent
 
@@ -252,7 +259,7 @@ The global conversational AI market is projected to exceed $32B by 2030, with Wh
 |---|---|
 | Ingestion Sources | PDF, DOCX, TXT, CSV, URL, manual FAQ |
 | Chunking | 512 token chunks, 64 token overlap |
-| Max Docs | 50 (Starter) / 200 (Growth) / Unlimited (Pro) |
+| Max Docs | 25 (Starter) / Unlimited (Growth) / Unlimited (Scale) |
 
 ### 7.4 CRM & Lead Management
 
@@ -283,7 +290,7 @@ Create Workspace
   ↓
 Choose Plan
   ↓
-Payment (Stripe)
+Payment (Razorpay)
   ↓
 Dashboard Access + Onboarding Checklist
 ```
@@ -330,15 +337,15 @@ Dashboard Access + Onboarding Checklist
 
 ## 10. Platform Layer
 
-### 10.1 Billing (Stripe)
+### 10.1 Billing (Razorpay)
 
 | Feature | Specification |
 |---|---|
-| Processor | Stripe — Subscriptions API |
-| Billing cycle | Monthly (Annual at 20% discount — roadmap v1.5) |
-| Plan upgrade | Prorated charge, immediate feature unlock |
-| Failed payment | Stripe retries 3x over 7 days, account locked after grace period |
-| Overage | $0.02/conversation above plan limit |
+| Processor | Razorpay — Orders API |
+| Billing cycle | Monthly (Annual — 2 months free, i.e. 16.7% discount) |
+| Plan upgrade | New Razorpay order created, plan unlocked on payment |
+| Failed payment | Grace period logic + plan downgrade |
+| Overage | ₹5 per 100 messages (Growth), ₹4 per 100 messages (Scale) |
 
 ### 10.2 Team Roles
 
@@ -350,14 +357,19 @@ Dashboard Access + Onboarding Checklist
 
 ### 10.3 Usage Limits
 
-| Limit | Starter | Growth | Pro | Enforcement |
+| Limit | Starter | Growth | Scale | Enforcement |
 |---|---|---|---|---|
-| Conversations/month | 500 | 3,000 | Unlimited | Hard |
-| Chatbots | 1 | 3 | Unlimited | Hard |
-| KB Documents | 50 | 200 | Unlimited | Hard |
-| Team members | 1 | 3 | Unlimited | Hard |
-| Active workflows | 0 | 5 | Unlimited | Hard |
-| WhatsApp | No | Yes | Yes | Hard |
+| AI messages/month | 1,000 | 5,000 | 20,000 | Hard (Starter), Overage (Growth/Scale) |
+| WhatsApp/Instagram channels | 1 | 3 | Unlimited | Hard |
+| KB Documents | 25 | Unlimited | Unlimited | Hard |
+| AI personas | 1 | 3 | Unlimited | Hard |
+| Team seats | 2 | 5 | 15 | Hard |
+| Lead scoring | No | Yes | Yes | Hard |
+| CRM sync | No | Yes | Yes | Hard |
+| API access | No | No | Yes | Hard |
+| White-label dashboard | No | No | Yes | Hard |
+| Monthly AI report | No | GPT-4o-mini | Claude Sonnet 3.5 | Hard |
+| Overage messaging | No (hard cap) | Yes | Yes | Hard |
 
 ---
 
@@ -424,9 +436,19 @@ CREATE POLICY leads_workspace_isolation ON leads
 | Feature | Specification |
 |---|---|
 | API | Meta WhatsApp Cloud API |
-| Connection | OAuth via Meta Business Manager |
+| Connection | Bring Your Own WABA — customer connects their own Meta WABA account |
 | 24h window | Template messages for re-engagement after window |
 | Opt-out | STOP/UNSUBSCRIBE respected; bot confirms and ceases |
+| Cost model | Meta bills customer directly — Velora pays ₹0 in WhatsApp costs |
+
+### 12.3 Instagram DMs
+
+| Feature | Specification |
+|---|---|
+| API | Meta Instagram Graph API |
+| Connection | OAuth via Meta Business Manager |
+| Support | Full Instagram DM support with AI responses |
+| Status | Currently in soft rollout — not fully in plan enforcement yet |
 
 ---
 
@@ -447,17 +469,20 @@ CREATE POLICY leads_workspace_isolation ON leads
 
 ## 14. Pricing & Monetization
 
-| Feature | Starter $15/mo | Growth $49/mo | Pro $99/mo |
+| Feature | Starter ₹1,299/mo | Growth ₹2,999/mo | Scale ₹7,999/mo |
 |---|---|---|---|
-| Chatbots | 1 | 3 | Unlimited |
-| Conversations/month | 500 | 3,000 | Unlimited |
-| WhatsApp integration | No | Yes | Yes |
-| WhatsApp Sales Agent | No | Yes | Yes |
-| Lead capture & CRM | Basic | Full | Full + Export |
-| Automation workflows | No | 5 active | Unlimited |
+| AI messages/month | 1,000 | 5,000 | 20,000 |
+| WhatsApp/Instagram channels | 1 | 3 | Unlimited |
+| KB documents | 25 | Unlimited | Unlimited |
+| AI personas | 1 | 3 | Unlimited |
+| Team seats | 2 | 5 | 15 |
 | Lead scoring | No | Yes | Yes |
+| CRM sync | No | Yes | Yes |
 | API access | No | No | Yes |
-| Team members | 1 | 3 | Unlimited |
+| White-label dashboard | No | No | Yes |
+| Monthly AI report | No | GPT-4o-mini | Claude Sonnet 3.5 |
+| Annual pricing | ₹12,990/year | ₹29,990/year | ₹79,990/year |
+| Trial | 7-day free trial | 7-day free trial | 7-day free trial |
 
 ---
 
@@ -466,9 +491,9 @@ CREATE POLICY leads_workspace_isolation ON leads
 | Phase | Timeline | Key Deliverables |
 |---|---|---|
 | MVP v1.0 | Month 1–3 | Website chatbot, RAG KB, lead capture, WhatsApp integration + Sales Agent, CRM dashboard |
-| Growth v1.5 | Month 4–6 | Workflow builder, analytics, human handoff (Slack), multi-language |
-| Scale v2.0 | Month 7–10 | API access, webhooks, Shopify, HubSpot |
-| Platform v3.0 | Month 11–18 | Voice AI, appointment booking, white-label/agency tier |
+| Growth v1.5 | Month 4–6 | Workflow builder, analytics, human handoff (Slack), Instagram DMs (shipped), monthly AI reports (shipped), audit logs (shipped), MFA (shipped) |
+| Scale v2.0 | Month 7–10 | API access, webhooks, competitor migration pages (shipped), white-label dashboard |
+| Platform v3.0 | Month 11–18 | Voice AI, appointment booking, agency tier |
 
 ---
 
@@ -488,7 +513,7 @@ CREATE POLICY leads_workspace_isolation ON leads
 
 | Metric | Target (Month 6) |
 |---|---|
-| MRR | $10,000 |
+| MRR | ₹10,00,000 |
 | Active Businesses | 150 |
 | Bot Resolution Rate | > 70% |
 | Lead Capture Rate | > 40% |
@@ -498,7 +523,65 @@ CREATE POLICY leads_workspace_isolation ON leads
 
 ---
 
-## 18. Appendix — Glossary
+## 18. Security Architecture
+
+### 18.1 Credential Management
+
+| Component | Implementation |
+|---|---|
+| Credential Encryption | AES-256-GCM with random IV per entry, versioned as `enc:v1:` prefix |
+| Storage | Encrypted credentials stored in `integrations` table |
+| Access | Decryption only in memory during API calls |
+
+### 18.2 Rate Limiting
+
+| Limiter | Scope | Limits |
+|---|---|---|
+| apiLimiter | General API endpoints | 100/min (Starter), 500/min (Growth), 2000/min (Scale) |
+| authLimiter | Authentication endpoints | 10/min per IP |
+| registerLimiter | Registration | 5/min per IP |
+| messageLimiter | Message endpoints | Plan-based limits |
+| webhookLimiter | Webhook endpoints | 1000/min per workspace |
+
+### 18.3 Input Validation & Security
+
+| Component | Implementation |
+|---|---|
+| Input Validation | Zod schemas on every route — env vars, request body, params, query |
+| Prompt Injection Protection | 8-pattern regex sanitiser active before every AI call |
+| Webhook Verification | HMAC-SHA256 signature verification with rawBody capture |
+| Audit Logging | Full workspace-level audit trail via `audit_logs` table |
+
+### 18.4 Authentication & Authorization
+
+| Component | Implementation |
+|---|---|
+| Auth Provider | Supabase JWT with `workspace_id` encoded in token |
+| MFA | Custom TOTP implementation using `otplib` |
+| Session Management | JWT tokens with 1h expiry, 30d refresh rotation |
+| Role-Based Access | Admin/Member roles with middleware enforcement |
+
+### 18.5 Data Protection
+
+| Layer | Implementation |
+|---|---|
+| Data at Rest | AES-256 encryption (Supabase default) |
+| Data in Transit | TLS 1.3 |
+| Tenant Isolation | Supabase RLS + API-layer `workspace_id` scoping |
+| PII Handling | No raw PII in server logs |
+
+### 18.6 Reliability & Monitoring
+
+| Component | Implementation |
+|---|---|
+| Job Queue | BullMQ with Redis backend |
+| Dead Letter Queue | `inboundWebhookDlqQueue` with `removeOnComplete: false, removeOnFail: false` |
+| Retry Logic | Exponential backoff on all jobs |
+| Error Tracking | Sentry integration for frontend + backend |
+
+---
+
+## 19. Appendix — Glossary
 
 | Term | Definition |
 |---|---|
@@ -511,3 +594,4 @@ CREATE POLICY leads_workspace_isolation ON leads
 | Intent Classification | ML/prompt step that categorizes user message purpose |
 | Lead Score | 1–100 score assigned by sales agent based on buying signals |
 | Handoff | Transfer of conversation from AI to human agent |
+| BYOWA | Bring Your Own WhatsApp Account |

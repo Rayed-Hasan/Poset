@@ -71,7 +71,7 @@
     │                   EXTERNAL SERVICES                         │
     │                                                             │
     │  ┌─────────────┐  ┌──────────────┐  ┌──────────────────┐  │
-    │  │  OpenRouter  │  │  Meta Cloud  │  │     Stripe       │  │
+    │  │  OpenRouter  │  │  Meta Cloud  │  │   Razorpay       │  │
     │  │  LLM API     │  │  WhatsApp API│  │  Subscriptions   │  │
     │  └─────────────┘  └──────────────┘  └──────────────────┘  │
     │                                                             │

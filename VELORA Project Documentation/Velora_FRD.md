@@ -89,12 +89,28 @@
 ### 1.8 Billing
 
 | Ref | Function | Input | Output | Rules |
-|---|---|---|---|---|
-| F-070 | Create Stripe Customer | user email, workspace_id | Stripe customer_id | On workspace creation |
-| F-071 | Start Subscription | plan, stripe_payment_method_id | Active subscription + plan unlocked | 14-day trial auto-applied |
-| F-072 | Upgrade Plan | new_plan | Prorated charge + immediate unlock | Admin only |
-| F-073 | Cancel Subscription | workspace_id | Scheduled cancellation at period end | Data retained 30 days post-cancel |
-| F-074 | Handle Stripe Webhook | Stripe event payload | Subscription status synced to DB | Events: payment_succeeded, payment_failed, subscription_deleted |
+|-----|----------|-------|--------|-------|
+| F-070 | Create Razorpay Order | plan, billing_cycle (monthly/annual) | Razorpay order_id + amount | Amount in paise (INR × 100) |
+| F-071 | Verify Payment | razorpay_order_id, payment_id, signature | HMAC verified → subscription activated | rawBody HMAC-SHA256 check required |
+| F-072 | Upgrade Plan | new_plan | New Razorpay order created, plan unlocked on payment | Admin only |
+| F-073 | Cancel Subscription | workspace_id | Cancellation scheduled at period end | Data retained 30 days |
+| F-074 | Handle Overage | workspace_id, overage_count | End-of-month Razorpay order for excess messages | Growth: ₹5/100, Scale: ₹4/100 |
+| F-075 | Get Billing Status | workspace_id | Current plan, usage, renewal date, overage estimate | Admin only |
+
+### 1.9 Monthly AI Reports
+
+| Ref | Function | Input | Output | Rules |
+|-----|----------|-------|--------|-------|
+| F-080 | Generate Monthly Report | workspace_id, month | AI-generated report object | Runs on 1st of each month via cron |
+| F-081 | Deliver Report Email | report_id | Email sent to workspace admins | Growth: GPT-4o-mini report; Scale: Claude Sonnet 3.5 executive report |
+| F-082 | Get Report History | workspace_id | List of past reports with download links | Last 12 months retained |
+
+### 1.10 Audit Log
+
+| Ref | Function | Input | Output | Rules |
+|-----|----------|-------|--------|-------|
+| F-090 | Log Audit Event | actor_id, workspace_id, action, resource, metadata | Audit record | Automatic — called by all mutating routes |
+| F-091 | Query Audit Log | workspace_id, filters | Paginated audit events | Admin only; 90-day retention |
 
 ---
 
@@ -110,3 +126,7 @@
 | NF-006 | Security | No raw PII in server logs |
 | NF-007 | Compliance | GDPR data deletion within 30 days of request |
 | NF-008 | Reliability | WhatsApp webhook processing: at-least-once delivery |
+| NF-009 | Security | Credentials encrypted at rest using AES-256-GCM with per-entry random IV |
+| NF-010 | Security | All webhook signatures verified via HMAC-SHA256 before processing |
+| NF-011 | Reliability | Failed webhook jobs stored in DLQ (BullMQ), never silently dropped |
+| NF-012 | Security | Prompt injection detection active on all user-facing AI inputs |

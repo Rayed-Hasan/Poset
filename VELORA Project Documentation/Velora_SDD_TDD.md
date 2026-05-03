@@ -59,7 +59,7 @@ Velora is a multi-tenant SaaS platform with three primary subsystems:
 │ Supabase         │  │ Redis        │  │ External APIs  │
 │ PostgreSQL+pgvec │  │ (Upstash)    │  │ OpenRouter LLM │
 │ Auth + Storage   │  │ Cache+Queue  │  │ Meta WhatsApp  │
-│ RLS policies     │  │              │  │ Stripe         │
+│ RLS policies     │  │              │  │ Razorpay         │
 └──────────────────┘  └──────────────┘  └────────────────┘
 ```
 
@@ -236,7 +236,7 @@ velora/
 │   │   ├── conversations.js   # GET/POST /api/conversations
 │   │   ├── leads.js           # CRUD /api/leads
 │   │   ├── bots.js            # CRUD /api/bots
-│   │   ├── billing.js         # Stripe routes
+│   │   ├── billing.js         # Razorpay routes
 │   │   ├── webhooks.js        # POST /api/webhooks/whatsapp
 │   │   └── integrations.js    # WhatsApp connect/disconnect
 │   ├── services/
@@ -255,7 +255,7 @@ velora/
 │   │   │   ├── embedder.js    # OpenAI embedding API call
 │   │   │   └── ingester.js    # URL scraper + document parser
 │   │   └── billing/
-│   │       ├── stripe.js      # Stripe client + helpers
+│   │       ├── razorpay.js    # Razorpay client + helpers
 │   │       └── usage.js       # Conversation counter, limit check
 │   └── jobs/
 │       ├── queue.js           # BullMQ setup

@@ -10,7 +10,7 @@
 
 ## 1. Business Purpose
 
-Velora exists to solve a specific, high-value problem: **small and medium businesses lose revenue because they cannot respond to customers fast enough, at scale, across the channels their customers actually use — primarily WhatsApp.**
+Velora exists to solve a specific, high-value problem: **small and medium businesses lose revenue because they cannot respond to customers fast enough, at scale, across the channels their customers actually use — primarily WhatsApp, Instagram, and web chat.**
 
 The product generates revenue by charging businesses a monthly subscription to deploy an AI agent that handles customer support and actively drives sales, 24/7, without additional headcount.
 
@@ -20,7 +20,7 @@ The product generates revenue by charging businesses a monthly subscription to d
 
 | Objective | Measurable Outcome | Timeline |
 |---|---|---|
-| Generate recurring revenue | Reach $10K MRR | Month 6 |
+| Generate recurring revenue | Reach ₹10,00,000 MRR | Month 6 |
 | Validate product-market fit | < 5% monthly churn | Month 6 |
 | Prove WhatsApp sales agent value | 20%+ of converted leads assisted by sales agent | Month 4 |
 | Build distribution | 100 paying businesses | Month 3 |
@@ -40,17 +40,21 @@ The product generates revenue by charging businesses a monthly subscription to d
 ### 3.2 Business Model
 
 **Primary:** Monthly recurring subscription (SaaS)  
-**Secondary:** Conversation overages ($0.02/conversation above plan limit)  
+**Secondary:** Conversation overages (₹5/100 msgs Growth, ₹4/100 msgs Scale)  
 **Future:** Agency / white-label licensing, marketplace add-ons
 
 ### 3.3 Revenue Model
 
 ```
-Starter  ($15/mo)  × volume  → baseline MRR, high acquisition
-Growth   ($49/mo)  × volume  → primary revenue driver
-Pro      ($99/mo)  × volume  → high-value, low-churn segment
-Agency   (custom)            → future enterprise/channel revenue
+Starter  (₹1,299/mo)  × volume  → baseline MRR, high acquisition
+Growth   (₹2,999/mo)  × volume  → primary revenue driver (push this)
+Scale    (₹7,999/mo)  × volume  → high-value, low-churn segment
+Agency   (custom)               → future enterprise/channel revenue
 ```
+
+**WhatsApp BYOWA Model:** Velora uses a Bring Your Own WABA model. Each business connects their own Meta WhatsApp Business Account. Velora routes messages through the customer's credentials — Meta billing is the customer's responsibility. This results in zero WhatsApp conversation costs for Velora, contributing to ~87-89% gross margins across all plans.
+
+**Overage Revenue:** ₹5/100 msgs (Growth), ₹4/100 msgs (Scale) — revenue after 51% / 39% margin respectively.
 
 ---
 
@@ -86,13 +90,16 @@ Agency   (custom)            → future enterprise/channel revenue
 - Acceptance: Agent detects buying intent, qualifies leads, and scores them — distinguishing Velora from FAQ-only competitors
 
 **BR-006: The product must be priced accessibly for SMBs.**
-- Acceptance: Entry tier at $15/month or less; core WhatsApp + sales features available at $49/month
+- Acceptance: Entry tier at ₹1,299/month; WhatsApp + sales features at ₹2,999/month
 
 **BR-007: The product must be compliant with Meta's WhatsApp Business Policy.**
 - Acceptance: No policy violations in first 6 months; opt-out mechanism fully functional
 
 **BR-008: The product must protect customer data with enterprise-grade isolation.**
 - Acceptance: No cross-tenant data leakage in security audit; RLS policies verified on all tables
+
+**BR-009: The product must support GST-compliant billing with Razorpay for the Indian market.**
+- Acceptance: Razorpay integration with proper GST invoicing and INR pricing
 
 ### 5.2 Business Rules
 
@@ -104,7 +111,7 @@ Agency   (custom)            → future enterprise/channel revenue
 | BRU-004 | STOP/UNSUBSCRIBE keywords must halt all outbound messaging to that contact | Opt-out handler, stored in contacts table |
 | BRU-005 | Lead scores ≥ 80 must trigger a real-time human notification | Async handoff check after every AI response |
 | BRU-006 | Billing access restricted to Admin role only | Role-based middleware |
-| BRU-007 | API keys may only be generated on Pro plan | Plan check in key generation route |
+| BRU-007 | API keys may only be generated on Scale plan | Plan check in key generation route |
 
 ---
 
@@ -124,7 +131,7 @@ Agency   (custom)            → future enterprise/channel revenue
 
 - Businesses in target markets have access to WhatsApp Business API (or can obtain it through a BSP)
 - Early customers are willing to onboard and provide feedback in exchange for discounted pricing
-- OpenRouter pricing remains stable enough to maintain margins at $15/month entry tier
+- OpenRouter pricing remains stable enough to maintain margins at ₹1,299/month entry tier
 - Meta's WhatsApp Business API policies do not materially change during the first year
 
 ---
@@ -135,8 +142,8 @@ Agency   (custom)            → future enterprise/channel revenue
 |---|---|---|
 | Meta WhatsApp Cloud API | External API | High — policy changes can disable core feature |
 | OpenRouter / LLM providers | External API | Medium — cost and availability risk |
-| Supabase | Infrastructure | Low — managed service with good uptime history |
-| Stripe | Payment processing | Low — industry standard |
+| Supabase | Infrastructure | Low — managed service with pgvector for RAG embeddings |
+| Razorpay | Payment processing | Low — 2% transaction fee, UPI/card/netbanking |
 
 ---
 
@@ -144,8 +151,8 @@ Agency   (custom)            → future enterprise/channel revenue
 
 | Criterion | Target | Measurement |
 |---|---|---|
-| Revenue | $10K MRR by Month 6 | Stripe MRR dashboard |
-| Retention | < 5% monthly churn | Stripe churn tracking |
+| Revenue | ₹10,00,000 MRR by Month 6 | Razorpay MRR dashboard |
+| Retention | < 5% monthly churn | Razorpay churn tracking |
 | Activation | 60% of signups deploy a working bot | Product analytics |
 | NPS | > 40 | Monthly customer survey |
 | Sales agent value | 20%+ of converted leads assisted by agent | CRM lead_source tracking |

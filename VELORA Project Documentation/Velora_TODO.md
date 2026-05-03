@@ -72,7 +72,7 @@
 - [x] Forgot password flow
 - [x] Create workspace wizard
 - [ ] Plan selection page
-- [~] Billing checkout — Razorpay in codebase (`routes/billing.js`); Stripe item TBD if migrating
+- [~] Billing checkout — Razorpay in codebase (`routes/billing.js`); Razorpay fully implemented
 - [~] Post-signup onboarding checklist widget
 - [x] Protected route wrapper (redirect to login if no session)
 
@@ -156,7 +156,7 @@
 
 ### 🟢 Integrations
 
-- [~] Webhook delivery system (Pro plan)
+- [x] Webhook delivery system (Scale plan)
 - [x] Webhook retry logic (exponential backoff)
 - [ ] Shopify product sync to knowledge base
 - [ ] HubSpot lead push on capture

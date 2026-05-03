@@ -53,10 +53,10 @@ CREATE TABLE workspaces (
   name             VARCHAR(255) NOT NULL,
   slug             VARCHAR(100) UNIQUE NOT NULL,
   plan             TEXT NOT NULL DEFAULT 'starter'
-                     CHECK (plan IN ('starter', 'growth', 'pro')),
+                     CHECK (plan IN ('starter', 'growth', 'scale')),
   plan_expires_at  TIMESTAMPTZ,
-  stripe_customer_id TEXT UNIQUE,
-  stripe_subscription_id TEXT UNIQUE,
+  razorpay_customer_id TEXT UNIQUE,
+  razorpay_subscription_id TEXT UNIQUE,
   conversation_count_this_month INTEGER DEFAULT 0,
   settings         JSONB DEFAULT '{}',
   created_at       TIMESTAMPTZ DEFAULT now(),
@@ -209,7 +209,7 @@ CREATE TABLE conversations (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   bot_id           UUID NOT NULL REFERENCES bots(id) ON DELETE CASCADE,
   workspace_id     UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-  channel          TEXT NOT NULL CHECK (channel IN ('web_widget','whatsapp')),
+  channel          TEXT NOT NULL CHECK (channel IN ('web_widget','whatsapp','instagram')),
   external_id      VARCHAR(255) UNIQUE,   -- WhatsApp thread ID from Meta
   visitor_id       VARCHAR(255) NOT NULL, -- anonymous UUID or WA contact phone
   status           TEXT NOT NULL DEFAULT 'active'
@@ -276,7 +276,7 @@ CREATE TABLE leads (
   name             VARCHAR(255),
   email            VARCHAR(255),
   phone            VARCHAR(50),
-  channel          TEXT NOT NULL CHECK (channel IN ('web_widget','whatsapp')),
+  channel          TEXT NOT NULL CHECK (channel IN ('web_widget','whatsapp','instagram')),
   query_summary    TEXT,          -- AI-generated summary of their inquiry
   status           TEXT NOT NULL DEFAULT 'new'
                      CHECK (status IN ('new','contacted','qualified','proposal','converted','lost')),
@@ -335,7 +335,7 @@ CREATE TABLE integrations (
   id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id          UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
   bot_id                UUID NOT NULL REFERENCES bots(id),
-  type                  TEXT NOT NULL CHECK (type IN ('whatsapp','email','slack')),
+  type                  TEXT NOT NULL CHECK (type IN ('whatsapp','instagram','email','slack')),
   status                TEXT NOT NULL DEFAULT 'disconnected'
                           CHECK (status IN ('connected','disconnected','error')),
   meta_phone_number_id  VARCHAR(255) UNIQUE,  -- for WhatsApp routing
@@ -406,8 +406,11 @@ CREATE POLICY workflows_isolation ON workflows
 
 ## 4. Migration Strategy
 
+**Current Migration Count: 33 numbered migrations**
+
 ```
-supabase/migrations/
+server/migrations/
+├── 000_FULL_PRODUCTION_SETUP.sql
 ├── 001_enable_pgvector.sql
 ├── 002_create_users.sql
 ├── 003_create_workspaces_and_members.sql
@@ -419,7 +422,34 @@ supabase/migrations/
 ├── 009_create_integrations.sql
 ├── 010_create_workflows.sql
 ├── 011_rls_policies.sql
-└── 012_seed_test_data.sql
+├── 012_seed_test_data.sql
+├── 013_match_embeddings_rpc.sql
+├── 014_add_content_hash.sql
+├── 015_create_rules_and_automation_logs.sql
+├── 016_add_rls_for_automation_tables.sql
+├── 017_create_audit_logs.sql
+├── 018_create_waitlist.sql
+├── 019_usage_metering.sql
+├── 020_auth_improvements.sql
+├── 021_increment_conversation_rpc.sql
+├── 022_add_instagram_channel_support.sql
+├── 023_create_monthly_reports.sql
+├── 024_trial_abuse_prevention.sql
+├── 025_ai_reliability.sql
+├── 026_two_product_architecture.sql
+├── 027_mfa_setup.sql
+├── 028_workspace_invites.sql
+├── 029_dashboard_rpc.sql
+├── 030_outbound_webhooks.sql
+├── 031_create_llm_usage_events.sql
+└── 032_allow_user_level_audit.sql
 ```
+
+**Key Recent Migrations:**
+- `017_create_audit_logs.sql` - Full audit trail for security compliance
+- `018_create_waitlist.sql` - Email capture with source tracking  
+- `022_add_instagram_channel_support.sql` - Instagram DM support
+- `023_create_monthly_reports.sql` - Automated AI report generation
+- `027_mfa_setup.sql` - TOTP MFA for enhanced security
 
 Run with: `supabase db push` (local) or via Supabase dashboard (production).

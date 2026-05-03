@@ -762,7 +762,7 @@ const plans = [
     annualTotal: 59990,
     annualEffective: 4999,
     cta: 'Talk to sales',
-    ctaNote: 'or start a 14-day trial',
+    ctaNote: 'or start a 7-day Trial',
     highlight: false,
     features: [
       { name: '20,000 AI messages/month',               included: true  },

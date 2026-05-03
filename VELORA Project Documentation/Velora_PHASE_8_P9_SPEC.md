@@ -53,9 +53,9 @@ Connect the "Precision Light" React frontend to the backend REST API, turning st
   - `GET /api/dashboard/stats`: Aggregates lead counts, resolution rates, and sales agent scores.
 - **Real-Time Engine (Supabase Realtime)**:
   - Subscribing to the `messages` table filtered by `workspace_id` to update the Inbox instantly without polling.
-- **Stripe Billing Lifecycle**:
-  - `POST /api/billing/checkout`: Generates Stripe hosted checkout URLs.
-  - `POST /api/webhooks/stripe`: Updates workspace plan/status upon payment success/failure.
+- **Razorpay Billing Lifecycle**:
+  - `POST /api/billing/checkout`: Generates Razorpay order URLs.
+  - `POST /api/webhooks/razorpay`: Updates workspace plan/status upon payment success/failure.
 
 ### 4. Security & Error-Free Protection
 - **Standardized Error Boundaries**: A global React Error Boundary to prevent "white screen" on API failures.
@@ -71,7 +71,7 @@ Connect the "Precision Light" React frontend to the backend REST API, turning st
 - **Storage**: Supabase Storage (Private Buckets).
 - **Caching/Queuing**: Upstash Redis + BullMQ.
 - **AI Gateway**: OpenRouter (GPT-4o-mini).
-- **Billing**: Stripe API + Webhooks.
+- **Billing**: Razorpay API + Webhooks.
 - **Real-time**: Supabase Realtime (Websocket).
 - **Frontend**: Vite + React + TanStack Query + Zustand.
 

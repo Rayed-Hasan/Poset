@@ -31,7 +31,7 @@ All merges to `main` trigger automatic deployment.
 4. Merge to main
 5. GitHub Actions CD runs:
    - Backend: docker build → deploy to Oracle Cloud VM
-   - Frontend: vercel build → deploy to Vercel edge
+   - Frontend: docker build → deploy to Cloudflare Pages
 6. Smoke tests run automatically (Playwright)
 7. Monitor Sentry + Betterstack for 15 minutes post-deploy
 ```
@@ -51,19 +51,19 @@ docker compose up -d --build
 docker compose logs -f backend
 ```
 
-### 2.3 Manual Frontend Deploy (Vercel)
+### 2.3 Manual Frontend Deploy (Cloudflare)
 
 ```bash
-# Install Vercel CLI
-npm install -g vercel
+# Install Wrangler CLI
+npm install -g wrangler
 
 cd client/
 
 # Deploy to preview
-vercel
+wrangler pages dev
 
 # Deploy to production
-vercel --prod
+wrangler pages deploy --prod
 ```
 
 ### 2.4 Database Migrations
@@ -109,9 +109,10 @@ OPENROUTER_API_KEY=sk-or-v1-xxxxx
 META_WEBHOOK_VERIFY_TOKEN=your-random-secret-string
 META_APP_SECRET=from-meta-developer-dashboard
 
-# Stripe
-STRIPE_SECRET_KEY=sk_live_xxxxx
-STRIPE_WEBHOOK_SECRET=whsec_xxxxx
+# Razorpay
+RAZORPAY_KEY_ID=rzp_live_xxxxx
+RAZORPAY_KEY_SECRET=your-secret-key
+RAZORPAY_WEBHOOK_SECRET=whsec_xxxxx
 
 # Redis
 REDIS_URL=rediss://xxxxx.upstash.io:6380
@@ -161,7 +162,7 @@ curl -X GET "https://api.velora.app/api/webhooks/whatsapp?hub.mode=subscribe&hub
 | Error rate > 5% | Over 5 min | Check Sentry errors; roll back if recent deploy |
 | Uptime < 99% | Any outage | Follow incident procedure (Section 6) |
 | Redis queue backed up > 1000 jobs | At any time | Scale worker count; check for hung jobs |
-| Stripe webhook failures | > 3 in 1 hour | Check Stripe dashboard; verify endpoint URL |
+| Razorpay webhook failures | > 3 in 1 hour | Check Razorpay dashboard; verify endpoint URL |
 
 ---
 
@@ -262,7 +263,7 @@ Detailed guides for specific failure scenarios:
 
 ```
 1. Customer signs up (automatic)
-2. If Growth/Pro: Stripe subscription confirmed
+2. If Growth/Scale: Razorpay subscription confirmed
 3. Customer goes through onboarding checklist
 4. If stuck after 3 days: send automated "need help?" email
 5. If still inactive after 7 days: manual outreach from founder
@@ -331,12 +332,12 @@ Detailed guides for specific failure scenarios:
 ## Playbook 5: Adding a New Plan or Changing Pricing
 
 ```
-1. Update Stripe products/prices in Stripe dashboard
+1. Update Razorpay products/prices in Razorpay dashboard
 2. Update plan_limits config in backend (constants or DB config table)
 3. Update pricing page in frontend
 4. Update PRD pricing table
 5. Communicate to existing customers (email) with 30 days notice
-6. Grandfather existing customers: create Stripe coupon if needed
+6. Grandfather existing customers: create Razorpay coupon if needed
 7. Deploy — pricing change is live immediately for new customers
 ```
 
@@ -351,7 +352,7 @@ Detailed guides for specific failure scenarios:
 2. If business owner account deletion:
    a. Soft-delete workspace: set deleted_at = now()
    b. Queue hard deletion for 30 days out
-   c. Revoke Stripe subscription
+   c. Revoke Razorpay subscription
    d. Invalidate all JWTs for workspace users
 3. If end-user (lead) deletion request:
    a. Find contact by email/phone in leads table

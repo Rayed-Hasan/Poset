@@ -21,9 +21,9 @@
 | CAGR | ~25% | Industry consensus |
 | WhatsApp Business users | 200M+ businesses | Meta |
 | SMBs actively using WhatsApp for sales | est. 50M+ | Estimated |
-| TAM (addressable with Velora) | ~$2B | Calculated: 50M × $40 ARPU |
-| SAM (reachable with current channels) | ~$200M | 10% of TAM in target regions |
-| SOM (realistic Year 1) | ~$2M | 5,000 customers × $400 ARPU |
+| TAM (addressable with Velora) | ~₹2,000Cr | Calculated: 50M × ₹40,000 ARPU |
+| SAM (reachable with current channels) | ~₹200Cr | 10% of TAM in target regions |
+| SOM (realistic Year 1) | ~₹20L | 5,000 customers × ₹4,000 ARPU |
 
 ### 1.3 Target Geographies (Priority Order)
 
@@ -43,10 +43,10 @@
 |---|---|
 | Business type | Online stores, fashion brands, food, beauty, home goods |
 | Size | 1–20 employees |
-| Revenue | $10K–$500K annual |
+| Revenue | ₹10L–₹50L annual |
 | Primary channel | Instagram + WhatsApp for sales |
 | Pain | Can't respond to 50+ daily WhatsApp inquiries; losing leads |
-| Willingness to pay | $15–$49/month if saves > 3 hours/week |
+| Willingness to pay | ₹1,299–₹2,999/month if saves > 3 hours/week |
 | Decision maker | Owner / founder (self-service purchase) |
 
 ### 2.2 Secondary Segment — Startups & SaaS
@@ -79,7 +79,7 @@
 
 | Product | Pricing | WhatsApp | AI Depth | Lead Capture | Sales Agent | Target |
 |---|---|---|---|---|---|---|
-| **Velora** | $15–$99/mo | Yes (native) | RAG + Sales Agent | Yes + CRM | Yes | SMB |
+| **Velora** | ₹1,299–₹7,999/mo | Yes (native) | RAG + Sales Agent | Yes + CRM | Yes | SMB |
 | Intercom | $74–$999/mo | Limited | Good | Yes | No | Mid-market |
 | Tidio | $19–$749/mo | Yes | Basic | Yes | No | SMB |
 | ManyChat | $15–$599/mo | Yes | Template-based | Basic | No | SMB/Creator |
@@ -93,7 +93,7 @@
 | Differentiator | Why It Matters |
 |---|---|
 | **WhatsApp-first AI sales agent** | Only product that actively sells — not just answers — via WhatsApp |
-| **Affordable entry price ($15)** | 5x cheaper than nearest comparable; lowers adoption barrier |
+| **Affordable entry price (₹1,299)** | 5x cheaper than nearest comparable; lowers adoption barrier |
 | **RAG-powered accuracy** | Responses grounded in business's own data — not generic AI |
 | **Built-in CRM + lead scoring** | No need for separate CRM tool at early stage |
 | **30-minute deployment** | Self-service; no technical skills required |
@@ -105,10 +105,10 @@
 
 ### MR-001: WhatsApp Must Be a Native, First-Class Channel
 **Rationale:** 70% of target customers say WhatsApp is their primary sales channel. A website-only chatbot would be rejected by this segment.  
-**Requirement:** Full WhatsApp send/receive with AI automation via official Meta API must be available at the $49/month tier.
+**Requirement:** Full WhatsApp send/receive with AI automation via official Meta API must be available at ₹2,999/month tier.
 
 ### MR-002: The Product Must Demonstrate Sales Revenue Generation
-**Rationale:** SMBs will not pay $49/month to "save time." They will pay to "make money." The value proposition must be revenue, not efficiency.  
+**Rationale:** SMBs will not pay ₹2,999/month to "save time." They will pay to "make money." The value proposition must be revenue, not efficiency.  
 **Requirement:** Sales agent must capture leads with contact info and contribute to demonstrable revenue events. Lead score and conversion tracking must be visible in dashboard.
 
 ### MR-003: Must Be Self-Service — No Sales Call Required
@@ -116,8 +116,8 @@
 **Requirement:** End-to-end self-service from signup to first live conversation, with no human intervention required.
 
 ### MR-004: Pricing Must Beat WATI and ManyChat at the Entry Tier
-**Rationale:** Primary alternatives for WhatsApp automation in emerging markets are WATI ($49) and ManyChat ($15 but limited). Velora must offer more value at the same or lower price.  
-**Requirement:** Starter plan at $15/month with website chatbot + lead capture. Growth at $49/month including WhatsApp AI sales agent.
+**Rationale:** Primary alternatives for WhatsApp automation in emerging markets are WATI (₹2,999) and ManyChat (₹1,299 but limited). Velora must offer more value at the same or lower price.  
+**Requirement:** Starter plan at ₹1,299/month with website chatbot + lead capture. Growth at ₹2,999/month including WhatsApp AI sales agent.
 
 ### MR-005: Product Must Be Operable in English
 **Rationale:** English is the primary language of target tech-forward SMB founders in India, SE Asia, and Africa.  

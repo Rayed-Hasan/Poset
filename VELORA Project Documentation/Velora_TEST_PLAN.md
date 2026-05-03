@@ -49,7 +49,7 @@
 | 1 | POST `/auth/signup` with valid email + password | `201` response, verification email sent |
 | 2 | Click verification link from email | Session created, redirected to onboarding |
 | 3 | Complete workspace creation | Workspace record created with unique slug |
-| 4 | Choose Growth plan + enter card | Stripe subscription created, plan = growth |
+| 4 | Choose Growth plan + enter card | Razorpay order created, plan = growth |
 | 5 | Dashboard loads | Onboarding checklist visible, 0/5 complete |
 
 **Pass Criteria:** All steps complete without error within 5 minutes.
@@ -181,14 +181,14 @@
 
 ---
 
-## TC-011: Stripe Plan Upgrade
+## TC-011: Razorpay Plan Upgrade
 **Priority:** High  
 **Type:** Integration
 
 | Step | Action | Expected Result |
 |---|---|---|
 | 1 | Workspace on Starter plan | Plan = starter, WhatsApp tab shows upgrade prompt |
-| 2 | Click "Upgrade to Growth" | Stripe prorated charge calculated |
+| 2 | Click "Upgrade to Growth" | Razorpay prorated charge calculated |
 | 3 | Confirm upgrade | Plan = growth immediately, WhatsApp tab unlocked |
 | 4 | Check invoice | Prorated amount shown in invoice history |
 

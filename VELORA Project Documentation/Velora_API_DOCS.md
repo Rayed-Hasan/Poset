@@ -171,7 +171,7 @@ Core chat endpoint. Called by the embedded widget and WhatsApp handler.
 **Response `200`**
 ```json
 {
-  "reply": "Our plans start at $15/month for the Starter plan...",
+  "reply": "Our plans start at ₹1,299/month for the Starter plan...",
   "conversation_id": "uuid",
   "lead_captured": false
 }
@@ -481,12 +481,12 @@ List billing invoices.
 {
   "invoices": [
     {
-      "id": "in_stripe_xxx",
-      "amount": 4900,
-      "currency": "usd",
+      "id": "in_razorpay_xxx",
+      "amount": 129900,
+      "currency": "inr",
       "status": "paid",
       "date": "2025-03-01",
-      "pdf_url": "https://stripe.com/invoice/..."
+      "pdf_url": "https://razorpay.com/invoice/..."
     }
   ]
 }

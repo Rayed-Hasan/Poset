@@ -345,10 +345,10 @@ MOST POPULAR — For growing teams ready to automate.
 ✓ CRM Sync
 ✓ Email Support
 
-[Start 14-Day Trial]
+[Start 7-Day Trial]
 ```
 
-**Tier 3 — Scale** `₹7,999/mo` *(or $95/mo)*
+**Tier 3 — Scale** `₹7,999/mo` *(or ₹95/mo)*
 ```
 For businesses running at full speed.
 

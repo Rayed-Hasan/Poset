@@ -17,7 +17,7 @@ Month:  1────2────3    4────5────6    7───
 
 ## Phase 1 — MVP (Month 1–3)
 
-**Theme:** Launch a working product that generates the first $10K MRR
+**Theme:** Launch a working product that generates first ₹10L MRR
 
 ### Deliverables
 
@@ -30,7 +30,7 @@ Month:  1────2────3    4────5────6    7───
 | Lead capture + CRM | Auto-capture, leads table, status tracking | 🔴 Must |
 | Dashboard | Overview, Inbox, AI Training, CRM, Channels | 🔴 Must |
 | Onboarding flow | Signup → workspace → plan → payment → checklist | 🔴 Must |
-| Billing (Stripe) | Subscriptions, plan enforcement, invoices | 🔴 Must |
+| Billing (Razorpay) | Orders API, plan enforcement, invoices | 🔴 Must |
 | Multi-tenant isolation | RLS, workspace scoping, JWT auth | 🔴 Must |
 | Human takeover | One-click takeover + resume AI in Inbox | 🟠 High |
 
@@ -58,8 +58,8 @@ Month:  1────2────3    4────5────6    7───
 | Bot A/B testing | Test 2 persona prompts; measure resolution rate | 🟢 Low |
 
 ### Success Criteria
-- $25K MRR
-- 60%+ of Growth/Pro users have ≥ 1 active workflow
+- ₹25L MRR
+- 60%+ of Growth/Scale users have ≥ 1 active workflow
 - Monthly churn < 4%
 
 ---
@@ -70,8 +70,8 @@ Month:  1────2────3    4────5────6    7───
 
 | Feature | Description | Priority |
 |---|---|---|
-| Public REST API (Pro) | Programmatic access to leads, conversations, bots | 🔴 Must |
-| Webhook delivery (Pro) | POST to external URL on lead capture, new conversation | 🔴 Must |
+| Public REST API (Scale) | Programmatic access to leads, conversations, bots | 🔴 Must |
+| Webhook delivery (Scale) | POST to external URL on lead capture, new conversation | 🔴 Must |
 | Shopify integration | Sync product catalog to knowledge base | 🟠 High |
 | HubSpot lead push | Sync Velora leads to HubSpot CRM | 🟠 High |
 | Zapier connector | 1000+ app connections via Zapier | 🟠 High |
@@ -79,7 +79,7 @@ Month:  1────2────3    4────5────6    7───
 | SSO / SAML | Enterprise sign-on for larger customers | 🟢 Low |
 
 ### Success Criteria
-- $50K MRR
+- ₹50L MRR
 - 10+ active integrations in use
 - NPS > 45
 
@@ -133,7 +133,7 @@ Month:  1────2────3    4────5────6    7───
 4. **React Dashboard** — All 8 navigation sections fully functional
 5. **Embeddable Widget** — Vanilla JS, < 50KB, CDN-deployed
 6. **Database** — All Supabase tables, RLS policies, migrations
-7. **Billing** — Stripe subscriptions, plan enforcement, invoice history
+7. **Billing** — Razorpay subscriptions, plan enforcement, invoice history
 8. **Auth** — Supabase Auth, JWT, Google OAuth, workspace-scoped sessions
 9. **CI/CD** — GitHub Actions pipeline, Oracle Cloud + Vercel deployment
 
@@ -203,8 +203,8 @@ Month:  1────2────3    4────5────6    7───
 | Leads CRUD routes + dedup logic | Dev | 2 |
 | Lead notes endpoint | Dev | 1 |
 | CSV export | Dev | 1 |
-| Stripe customer + subscription creation | Dev | 2 |
-| Stripe webhook handler | Dev | 2 |
+| Razorpay customer + subscription creation | Dev | 2 |
+| Razorpay webhook handler | Dev | 2 |
 | Plan enforcement middleware | Dev | 1 |
 | Usage counting (conversation meter) | Dev | 1 |
 
@@ -258,7 +258,7 @@ Month:  1────2────3    4────5────6    7───
 |---|---|
 | Meta WhatsApp API approval delay | Launch with web widget only; WA as v1.1 |
 | OpenRouter API outage | Fallback to direct OpenAI API |
-| Stripe setup complexity | Use Stripe hosted checkout as interim |
+| Razorpay setup complexity | Use Razorpay hosted checkout as interim |
 | Team bandwidth constraint | Cut workflow builder to v1.5; keep core lean |
 
 ---

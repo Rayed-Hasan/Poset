@@ -70,7 +70,7 @@
 │                                                             │
 │  [Demo video / product screenshot]                          │
 │                                                             │
-│  Pricing: $15 · $49 · $99                                  │
+│  Pricing: ₹1,299 · ₹2,999 · ₹7,999                                  │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -124,8 +124,8 @@
 │  Choose your plan                                           │
 │                                                             │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐        │
-│  │  Starter    │  │  Growth ★  │  │    Pro      │        │
-│  │   $15/mo   │  │   $49/mo   │  │   $99/mo   │        │
+│  │  Starter    │  │  Growth ★  │  │    Scale      │        │
+│  │   ₹1,299/mo   │  │   ₹2,999/mo   │  │   ₹7,999/mo   │        │
 │  │             │  │  ← Selected │  │             │        │
 │  │ 1 bot       │  │ 3 bots      │  │ Unlimited   │        │
 │  │ Web only    │  │ + WhatsApp  │  │ + API       │        │
@@ -134,7 +134,7 @@
 │  │[Start Free] │  │[Start Free] │  │[Start Free] │        │
 │  └─────────────┘  └─────────────┘  └─────────────┘        │
 │                                                             │
-│  All plans include 14-day free trial                        │
+│  All plans include 7-day free Trial                        │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -268,7 +268,7 @@
 │         │  │                                             │ │
 │         │  │  [Connect via Meta Business Manager →]      │ │
 │         │  │                                             │ │
-│         │  │  Requires: Growth or Pro plan               │ │
+│         │  │  Requires: Growth or Scale plan               │ │
 │         │  └─────────────────────────────────────────────┘ │
 └─────────┴───────────────────────────────────────────────────┘
 ```
@@ -281,7 +281,7 @@
 ┌─────────┬───────────────────────────────────────────────────┐
 │ SIDEBAR │  Billing                                          │
 │         │                                                   │
-│         │  Current Plan: Growth  •  $49/month              │
+│         │  Current Plan: Growth  •  ₹2,999/month              │
 │         │  Next billing: April 1, 2025                     │
 │         │  Status: ● Active                                │
 │         │                                                   │
@@ -291,8 +291,8 @@
 │         │  [Upgrade to Pro →]                              │
 │         │                                                   │
 │         │  Invoices:                                        │
-│         │  Mar 2025  $49.00  ✓ Paid  [PDF]                │
-│         │  Feb 2025  $49.00  ✓ Paid  [PDF]                │
+│         │  Mar 2025  ₹2,999.00  ✓ Paid  [PDF]                │
+│         │  Feb 2025  ₹2,999.00  ✓ Paid  [PDF]                │
 │         │                                                   │
 │         │  [Manage Payment Method] [Cancel Subscription]   │
 └─────────┴───────────────────────────────────────────────────┘
@@ -317,7 +317,7 @@
                     │        │ plan?          │││
                     │        └────────────────┘│
                     │                          │
-                    │  Our Pro plan is $99/mo  │
+                    │  Our Scale plan is ₹7,999/mo  │
                     │  and includes unlimited  │
                     │  conversations + API...  │
                     │                          │
