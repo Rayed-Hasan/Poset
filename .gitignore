@@ -16,3 +16,4 @@ build/
 !*.sql
 client/build_err.txt
 client/eslint-errors.txt
+server/coverage-critical/

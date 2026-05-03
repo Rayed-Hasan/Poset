@@ -120,7 +120,7 @@ describe('GET /api/webhooks/whatsapp (verification)', () => {
   });
 
   it('should verify instagram webhook challenge with correct token', async () => {
-    process.env.INSTAGRAM_VERIFY_TOKEN = 'test-instagram-verify-token';
+    process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN = 'test-instagram-verify-token';
 
     const res = await request(app)
       .get('/api/webhooks/instagram')

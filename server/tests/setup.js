@@ -18,6 +18,7 @@ process.env.PORT = '5001';
 process.env.WHATSAPP_VERIFY_TOKEN = 'test-verify-token';
 process.env.WHATSAPP_WEBHOOK_SECRET = 'test-webhook-secret';
 process.env.WHATSAPP_APP_SECRET = 'test-app-secret';
+process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN = 'test-instagram-verify-token';
 
 // ── Mock: Supabase ─────────────────────────────────────────────────────────
 vi.mock('../supabaseClient.js', () => {

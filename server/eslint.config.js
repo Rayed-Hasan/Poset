@@ -31,6 +31,19 @@ export default [
     }
   },
   {
+    files: ['tests/load/**/*.js'],
+    languageOptions: {
+      globals: {
+        __ENV: 'readonly',
+        __VU: 'readonly',
+        http: 'readonly',
+        check: 'readonly',
+        sleep: 'readonly',
+        group: 'readonly',
+      }
+    }
+  },
+  {
     ignores: [
       'node_modules/**',
       'dist/**',

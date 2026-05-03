@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockNext, createMockRequest, createMockResponse } from "../../helpers.js";
 import { getRouteHandler } from "./routeTestUtils.js";
+import { AppError } from "../../../middleware/errorHandler.js";
 
 vi.mock("../../../middleware/rateLimit.js", () => ({
   webhookLimiter: (_req, _res, next) => next(),
@@ -60,46 +61,40 @@ vi.mock("../../../routes/message.js", () => ({
   runAIPipeline: vi.fn(),
 }));
 
+vi.mock("../../../services/webhooks/inboundIngressQueue.js", () => ({
+  enqueueInboundWebhookIngress: vi.fn(),
+}));
+
 vi.mock("../../../workers/queue.js", () => ({
-  inboundWebhookRetryQueue: {
+  inboundWebhookIngressQueue: {
     add: vi.fn(),
   },
 }));
 
 import router from "../../../routes/webhooks.js";
-import { inboundWebhookRetryQueue } from "../../../workers/queue.js";
-import {
-  extractInstagramWebhookMetadata,
-  routeInstagramWebhookToWorkspace,
-} from "../../../services/instagram/router.js";
-import { extractWebhookMetadata, routeWebhookToWorkspace } from "../../../services/whatsapp/router.js";
+import { enqueueInboundWebhookIngress } from "../../../services/webhooks/inboundIngressQueue.js";
 
 function signPayload(secret, payload) {
   const body = JSON.stringify(payload);
   return `sha256=${crypto.createHmac("sha256", secret).update(body).digest("hex")}`;
 }
 
-describe("webhooks route retry fallback", () => {
+describe("webhooks route ingress queue", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.WHATSAPP_WEBHOOK_SECRET = "wa-test-secret";
     process.env.INSTAGRAM_WEBHOOK_SECRET = "ig-test-secret";
   });
 
-  it("queues failed WhatsApp webhook payloads for retry", async () => {
+  it("queues webhook payloads for ingress processing", async () => {
     const handler = getRouteHandler(router, "post", "/whatsapp");
 
     const payload = { entry: [{ id: "1" }] };
-    vi.mocked(extractWebhookMetadata).mockReturnValue({
-      senderId: "wa-sender",
-      messageText: "hello",
-      phoneNumberId: "phone-1",
-      messageId: "wamid-1",
-      timestamp: "1700000000",
+    vi.mocked(enqueueInboundWebhookIngress).mockResolvedValue({ 
+      accepted: true, 
+      duplicate: false, 
+      queueJobId: "ingress-job-1" 
     });
-
-    vi.mocked(routeWebhookToWorkspace).mockRejectedValue(new Error("temporary db outage"));
-    vi.mocked(inboundWebhookRetryQueue.add).mockResolvedValue({ id: "retry-job-1" });
 
     const req = createMockRequest({
       body: payload,
@@ -107,41 +102,33 @@ describe("webhooks route retry fallback", () => {
       headers: {
         "x-hub-signature-256": signPayload(process.env.WHATSAPP_WEBHOOK_SECRET, payload),
       },
+      id: "test-request-id",
     });
     const res = createMockResponse();
     const next = createMockNext();
 
     await handler(req, res, next);
 
-    expect(inboundWebhookRetryQueue.add).toHaveBeenCalledWith(
-      "incoming-webhook-retry",
-      expect.objectContaining({
-        provider: "whatsapp",
-        payload,
-      })
-    );
-    expect(res.status).toHaveBeenCalledWith(200);
+    expect(enqueueInboundWebhookIngress).toHaveBeenCalledWith({
+      provider: "whatsapp",
+      payload,
+      requestId: "test-request-id",
+      source: "provider",
+    });
+    expect(res.status).toHaveBeenCalledWith(202);
     expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ success: true, message: "Webhook accepted for retry processing" })
+      expect.objectContaining({ success: true, accepted: true })
     );
     expect(next).not.toHaveBeenCalled();
   });
 
-  it("does not queue non-retryable webhook failures", async () => {
+  it("handles webhook ingress queue failures", async () => {
     const handler = getRouteHandler(router, "post", "/whatsapp");
 
     const payload = { entry: [{ id: "1" }] };
-    const error = new Error("workspace is invalid");
-    error.code = "WORKSPACE_NOT_FOUND";
-
-    vi.mocked(extractWebhookMetadata).mockReturnValue({
-      senderId: "wa-sender",
-      messageText: "hello",
-      phoneNumberId: "phone-1",
-      messageId: "wamid-1",
-      timestamp: "1700000000",
-    });
-    vi.mocked(routeWebhookToWorkspace).mockRejectedValue(error);
+    const error = new AppError("Inbound webhook queue unavailable.", 503, "INGRESS_QUEUE_UNAVAILABLE");
+    
+    vi.mocked(enqueueInboundWebhookIngress).mockRejectedValue(error);
 
     const req = createMockRequest({
       body: payload,
@@ -149,30 +136,31 @@ describe("webhooks route retry fallback", () => {
       headers: {
         "x-hub-signature-256": signPayload(process.env.WHATSAPP_WEBHOOK_SECRET, payload),
       },
+      id: "test-request-id",
     });
     const res = createMockResponse();
     const next = createMockNext();
 
     await handler(req, res, next);
 
-    expect(inboundWebhookRetryQueue.add).not.toHaveBeenCalled();
+    expect(enqueueInboundWebhookIngress).toHaveBeenCalledWith({
+      provider: "whatsapp",
+      payload,
+      requestId: "test-request-id",
+      source: "provider",
+    });
     expect(next).toHaveBeenCalledWith(error);
   });
 
-  it("queues failed Instagram webhook payloads for retry", async () => {
+  it("queues Instagram webhook payloads for ingress processing", async () => {
     const handler = getRouteHandler(router, "post", "/instagram");
 
     const payload = { entry: [{ id: "2" }] };
-    vi.mocked(extractInstagramWebhookMetadata).mockReturnValue({
-      senderId: "ig-sender",
-      messageText: "hi",
-      instagramBusinessAccountId: "ig-business-1",
-      messageId: "igmid-1",
-      timestamp: "1700000000",
+    vi.mocked(enqueueInboundWebhookIngress).mockResolvedValue({ 
+      accepted: true, 
+      duplicate: false, 
+      queueJobId: "ingress-job-2" 
     });
-
-    vi.mocked(routeInstagramWebhookToWorkspace).mockRejectedValue(new Error("temporary timeout"));
-    vi.mocked(inboundWebhookRetryQueue.add).mockResolvedValue({ id: "retry-job-2" });
 
     const req = createMockRequest({
       body: payload,
@@ -180,20 +168,23 @@ describe("webhooks route retry fallback", () => {
       headers: {
         "x-hub-signature-256": signPayload(process.env.INSTAGRAM_WEBHOOK_SECRET, payload),
       },
+      id: "test-request-id",
     });
     const res = createMockResponse();
     const next = createMockNext();
 
     await handler(req, res, next);
 
-    expect(inboundWebhookRetryQueue.add).toHaveBeenCalledWith(
-      "incoming-webhook-retry",
-      expect.objectContaining({
-        provider: "instagram",
-        payload,
-      })
+    expect(enqueueInboundWebhookIngress).toHaveBeenCalledWith({
+      provider: "instagram",
+      payload,
+      requestId: "test-request-id",
+      source: "provider",
+    });
+    expect(res.status).toHaveBeenCalledWith(202);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ success: true, accepted: true })
     );
-    expect(res.status).toHaveBeenCalledWith(200);
     expect(next).not.toHaveBeenCalled();
   });
 });

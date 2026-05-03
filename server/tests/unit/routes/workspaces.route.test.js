@@ -15,7 +15,7 @@ import router from "../../../routes/workspaces.js";
 import { createMockRequest, createMockResponse, createMockNext } from "../../helpers.js";
 import { getRouteHandler } from "./routeTestUtils.js";
 
-function queryChain(result) {
+function queryChain(result, count = null) {
   return {
     select: vi.fn().mockReturnThis(),
     insert: vi.fn().mockReturnThis(),
@@ -24,8 +24,9 @@ function queryChain(result) {
     eq: vi.fn().mockReturnThis(),
     in: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
+    range: vi.fn().mockReturnThis(),
     single: vi.fn().mockResolvedValue(result),
-    then: (onFulfilled) => Promise.resolve(result).then(onFulfilled),
+    then: (onFulfilled) => Promise.resolve({ ...result, count }).then(onFulfilled),
   };
 }
 
@@ -96,14 +97,14 @@ describe("workspaces route handlers", () => {
 
     vi.mocked(supabaseAdmin.from).mockReturnValueOnce(queryChain({ data: [], error: null }));
 
-    const req = createMockRequest({ user: { id: "user-1" } });
+    const req = createMockRequest({ user: { id: "user-1" }, query: { page: 1, limit: 20 } });
     const res = createMockResponse();
     const next = createMockNext();
 
     await handler(req, res, next);
 
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json).toHaveBeenCalledWith({ data: [] });
+    expect(res.json).toHaveBeenCalledWith({ data: [], total: 0, page: 1, limit: 20 });
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -121,10 +122,10 @@ describe("workspaces route handlers", () => {
         queryChain({
           data: [{ id: "ws-1", name: "Workspace 1" }],
           error: null,
-        })
+        }, 1)
       );
 
-    const req = createMockRequest({ user: { id: "user-1" } });
+    const req = createMockRequest({ user: { id: "user-1" }, query: { page: 1, limit: 20 } });
     const res = createMockResponse();
     const next = createMockNext();
 
@@ -132,7 +133,18 @@ describe("workspaces route handlers", () => {
 
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({
-      data: [{ id: "ws-1", name: "Workspace 1", user_role: "admin" }],
+      data: [{ 
+        id: "ws-1", 
+        name: "Workspace 1", 
+        user_role: "admin",
+        feature_flags: {
+          concierge_enabled: false,
+          self_serve_enabled: true,
+        }
+      }],
+      total: 1,
+      page: 1,
+      limit: 20,
     });
   });
 
@@ -151,7 +163,15 @@ describe("workspaces route handlers", () => {
 
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({
-      data: { id: "ws-1", name: "Workspace 1", user_role: "admin" },
+      data: { 
+        id: "ws-1", 
+        name: "Workspace 1", 
+        user_role: "admin",
+        feature_flags: {
+          concierge_enabled: false,
+          self_serve_enabled: true,
+        }
+      },
     });
   });
 
@@ -175,6 +195,9 @@ describe("workspaces route handlers", () => {
   it("DELETE /:id deletes workspace", async () => {
     const handler = getRouteHandler(router, "delete", "/:id");
 
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      queryChain({ data: { id: "ws-1", name: "Workspace 1" }, error: null })
+    );
     vi.mocked(supabase.from).mockReturnValueOnce(queryChain({ error: null }));
 
     const req = createMockRequest({ workspaceId: "ws-1", params: { id: "ws-1" } });
