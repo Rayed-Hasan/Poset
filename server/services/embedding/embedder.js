@@ -11,7 +11,7 @@ import { logger } from "../../lib/logger.js";
 import { recordAiCall } from "../../lib/metrics.js";
 
 const OPENAI_EMBEDDING_URL = "https://api.openai.com/v1/embeddings";
-const EMBEDDING_MODEL = "text-embedding-ada-002";
+const EMBEDDING_MODEL = "text-embedding-3-small";
 
 /**
  * Generates an embedding vector for a single text string.
