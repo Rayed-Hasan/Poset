@@ -134,7 +134,7 @@ This is essentially free. Ignore it in your pricing model.
 
 ```
 Razorpay charges 2% per successful transaction (capped at certain thresholds).
-On ₹999/month plan:   ₹19.98 fee → you net ₹979
+On ₹1,299/month plan:   ₹25.98 fee → you net ₹1,273
 On ₹2,499/month plan: ₹49.98 fee → you net ₹2,449
 On ₹5,999/month plan: ₹119.98 fee → you net ₹5,879
 
@@ -189,13 +189,13 @@ Trial: 14 days free, no card required
 
 **Your unit economics on Starter:**
 ```
-Revenue:          ₹999/month
-Razorpay (2%):   -₹20
+Revenue:          ₹1,299/month
+Razorpay (2%):   -₹26
 AI cost (1K msg): -₹24
 WhatsApp:         -₹50 (conservative)
 Infra (shared):  -₹100 (prorated infra cost at 50 customers)
 ─────────────────────────────────────────
-Gross Profit:     ₹805/month per customer
+Gross Profit:     ₹1,099/month per customer
 Gross Margin:     ~80%
 ```
 
@@ -325,7 +325,7 @@ After COGS and infra: ~₹72,000/month in your pocket. That's a real salary.
 Offer annual billing at **2 months free** (effectively 16.7% discount):
 
 ```
-Starter Annual:  ₹999 × 10  = ₹9,990/year  (instead of ₹11,988)
+Starter Annual:  ₹1,299 × 10  = ₹12,990/year  (instead of ₹15,588)
 Growth Annual:   ₹2,499 × 10 = ₹24,990/year (instead of ₹29,988)
 Scale Annual:    ₹5,999 × 10 = ₹59,990/year (instead of ₹71,988)
 ```
@@ -386,7 +386,7 @@ This is actually a trust signal, not a weakness. It says: "we're a real business
 | Free tier | ❌ Remove it | Costs ₹79/user/month, zero revenue |
 | Free trial | ✅ 14 days, no card | Industry standard, high conversion |
 | Demo mode | ✅ Interactive sandbox | Zero cost, high trust |
-| Starter price | ₹999/month | Psychological barrier is low, covers COGS with margin |
+| Starter price | ₹1,299/month | Psychological barrier is low, covers COGS with margin |
 | Growth price | ₹2,499/month | 81% gross margin, your core revenue driver |
 | Scale price | ₹5,999/month | Still 4-8× cheaper than Intercom, high margin |
 | AI model | GPT-4o-mini default | 10× cheaper than GPT-4o, quality is sufficient for support |

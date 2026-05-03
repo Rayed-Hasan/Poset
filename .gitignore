@@ -10,6 +10,7 @@ dist/
 build/
 .vs/
 *.log
+server/server.log
 *.txt
 !PROGRESS.md
 !README.md
