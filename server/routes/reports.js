@@ -11,7 +11,9 @@ import { validateBody, validateParams, validateQuery } from "../middleware/valid
 import { AppError } from "../middleware/errorHandler.js";
 import { requirePlanAtLeast } from "../middleware/planGuard.js";
 import { getPreviousMonthKey } from "../services/reports/monthlyReportService.js";
+import { getMonthlyReportAnalytics } from "../services/reports/reportAnalyticsService.js";
 import { enqueueWorkspaceMonthlyReportJob } from "../services/reports/reportQueue.js";
+import { buildMonthlyReportPdf } from "../services/reports/reportPdfService.js";
 import { logger, getRequestId } from "../lib/logger.js";
 
 const router = Router();
@@ -97,6 +99,96 @@ router.get(
       }
 
       return res.status(200).json({ data });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/reports/monthly/:monthKey/analytics
+// =============================================================================
+router.get(
+  "/monthly/:monthKey/analytics",
+  verifyJWT,
+  requireWorkspace,
+  requireGrowthOrHigher,
+  validateParams(MonthKeyParamSchema),
+  async (req, res, next) => {
+    try {
+      const analytics = await getMonthlyReportAnalytics({
+        workspaceId: req.workspaceId,
+        monthKey: req.params.monthKey,
+      });
+
+      return res.status(200).json({ data: analytics });
+    } catch (err) {
+      if (err?.message === "Monthly report not found.") {
+        return next(new AppError("Monthly report not found.", 404, "NOT_FOUND"));
+      }
+      return next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/reports/monthly/:monthKey/pdf
+// =============================================================================
+router.get(
+  "/monthly/:monthKey/pdf",
+  verifyJWT,
+  requireWorkspace,
+  requireGrowthOrHigher,
+  validateParams(MonthKeyParamSchema),
+  async (req, res, next) => {
+    try {
+      const { data: report, error } = await supabaseAdmin
+        .from("monthly_reports")
+        .select("*")
+        .eq("workspace_id", req.workspaceId)
+        .eq("month_key", req.params.monthKey)
+        .maybeSingle();
+
+      if (error) {
+        throw new AppError("Failed to fetch monthly report.", 500);
+      }
+
+      if (!report) {
+        throw new AppError("Monthly report not found.", 404, "NOT_FOUND");
+      }
+
+      if (report.status !== "completed") {
+        throw new AppError("Monthly report is not ready for download.", 409, "REPORT_NOT_READY");
+      }
+
+      const { data: workspace, error: workspaceError } = await supabaseAdmin
+        .from("workspaces")
+        .select("name")
+        .eq("id", req.workspaceId)
+        .single();
+
+      if (workspaceError) {
+        throw new AppError("Failed to load workspace.", 500);
+      }
+
+      const analytics = await getMonthlyReportAnalytics({
+        workspaceId: req.workspaceId,
+        monthKey: req.params.monthKey,
+      });
+
+      const pdfBuffer = await buildMonthlyReportPdf({
+        workspaceName: workspace?.name || "Workspace",
+        report,
+        analytics,
+      });
+
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="velora_report_${req.params.monthKey}.pdf"`
+      );
+
+      return res.status(200).send(pdfBuffer);
     } catch (err) {
       return next(err);
     }

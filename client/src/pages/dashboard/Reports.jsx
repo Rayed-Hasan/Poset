@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   FileBarChart,
@@ -8,10 +8,13 @@ import {
   Calendar,
   Sparkles,
   RefreshCw,
+  Download,
 } from 'lucide-react';
 import {
+  useDownloadMonthlyReportPdf,
   useGenerateMonthlyReport,
   useMonthlyReport,
+  useMonthlyReportAnalytics,
   useMonthlyReports,
   useWorkspace,
 } from '../../hooks/useApi';
@@ -41,11 +44,29 @@ export default function Reports() {
   const { data: reports = [], isLoading: reportsLoading } = useMonthlyReports(12, hasReportAccess);
   const activeMonth = selectedMonth || reports[0]?.month_key || null;
   const { data: activeReport, isLoading: activeLoading } = useMonthlyReport(activeMonth, hasReportAccess);
+  const { data: reportAnalytics, isLoading: analyticsLoading } = useMonthlyReportAnalytics(activeMonth, hasReportAccess);
+  const { mutate: downloadPdf, isPending: downloadingPdf } = useDownloadMonthlyReportPdf();
   const generateMutation = useGenerateMonthlyReport();
 
   const reportModelHint = plan === 'scale' ? 'anthropic/claude-3.5-sonnet' : 'openai/gpt-4o-mini';
 
   const generateDisabled = !targetMonth || generateMutation.isPending;
+  const canDownloadPdf = Boolean(activeReport?.month_key) && activeReport?.status === 'completed';
+
+  const analyticsSeries = reportAnalytics?.series || {};
+  const conversationSeries = analyticsSeries.conversations || [];
+  const leadSeries = analyticsSeries.leads || [];
+
+  const channelRows = [
+    { label: 'Web', value: reportAnalytics?.channels?.web_widget ?? 0 },
+    { label: 'WhatsApp', value: reportAnalytics?.channels?.whatsapp ?? 0 },
+    { label: 'Instagram', value: reportAnalytics?.channels?.instagram ?? 0 },
+  ];
+
+  const funnelRows = (reportAnalytics?.funnel?.stages || []).map((stage) => ({
+    label: stage.stage,
+    value: stage.count,
+  }));
 
   const canShowContent = hasReportAccess;
 
@@ -200,9 +221,24 @@ export default function Reports() {
                   </p>
                 </div>
 
-                <div className="rounded-full border border-border bg-main/20 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-text-secondary">
-                  <Mail size={12} className="mr-1 inline" />
-                  {activeReport.email_sent_at ? 'Email sent' : 'Email pending'}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="rounded-full border border-border bg-main/20 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-text-secondary">
+                    <Mail size={12} className="mr-1 inline" />
+                    {activeReport.email_sent_at ? 'Email sent' : 'Email pending'}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => downloadPdf({ monthKey: activeReport.month_key })}
+                    disabled={!canDownloadPdf || downloadingPdf}
+                    className="inline-flex items-center gap-2 rounded-full bg-text-primary px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-shell transition hover:opacity-90 disabled:opacity-60"
+                  >
+                    {downloadingPdf ? (
+                      <><Loader2 size={12} className="animate-spin" /> Downloading</>
+                    ) : (
+                      <><Download size={12} /> Download PDF</>
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -211,6 +247,42 @@ export default function Reports() {
                 <p className="text-[13px] font-medium leading-relaxed text-text-secondary">
                   {activeReport.report_json?.executive_summary || 'No summary available yet.'}
                 </p>
+              </div>
+
+              <div className="mb-4 rounded-lg border border-border bg-main/20 p-4">
+                <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-text-muted">
+                  Business Review Charts
+                </p>
+                {analyticsLoading ? (
+                  <div className="inline-flex items-center gap-2 text-[12px] font-bold text-text-muted">
+                    <Loader2 size={14} className="animate-spin" /> Loading analytics
+                  </div>
+                ) : reportAnalytics ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    <ReportLineChartCard
+                      title="Daily conversations"
+                      series={conversationSeries}
+                      filename={`velora_conversations_${activeReport.month_key}.svg`}
+                    />
+                    <ReportLineChartCard
+                      title="Daily leads"
+                      series={leadSeries}
+                      filename={`velora_leads_${activeReport.month_key}.svg`}
+                    />
+                    <ReportBarChartCard
+                      title="Channel split"
+                      data={channelRows}
+                      filename={`velora_channels_${activeReport.month_key}.svg`}
+                    />
+                    <ReportBarChartCard
+                      title="Lead funnel"
+                      data={funnelRows}
+                      filename={`velora_funnel_${activeReport.month_key}.svg`}
+                    />
+                  </div>
+                ) : (
+                  <p className="text-[12px] font-medium text-text-muted">Analytics data not available.</p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -258,6 +330,152 @@ function ReportListCard({ title, items }) {
             <li key={`${title}-${idx}`}>- {item}</li>
           ))}
         </ul>
+      )}
+    </div>
+  );
+}
+
+function downloadSvg(svgEl, filename) {
+  if (!svgEl) return;
+  const serializer = new XMLSerializer();
+  const svgText = serializer.serializeToString(svgEl);
+  const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+}
+
+function ReportLineChartCard({ title, series, filename }) {
+  const svgRef = useRef(null);
+  const width = 640;
+  const height = 200;
+  const padding = 24;
+  const hasData = Array.isArray(series) && series.length > 0;
+  const values = hasData ? series.map((point) => Number(point.value) || 0) : [];
+  const maxValue = Math.max(...values, 1);
+  const step = hasData && series.length > 1
+    ? (width - padding * 2) / (series.length - 1)
+    : 0;
+
+  const points = hasData
+    ? series.map((point, idx) => {
+        const x = padding + idx * step;
+        const y = height - padding - (Number(point.value) || 0) / maxValue * (height - padding * 2);
+        return { x, y };
+      })
+    : [];
+
+  const polyline = points.map((point) => `${point.x},${point.y}`).join(' ');
+  const areaPath = points.length > 0
+    ? `M ${points[0].x} ${height - padding} L ${points.map((point) => `${point.x} ${point.y}`).join(' L ')} L ${points[points.length - 1].x} ${height - padding} Z`
+    : '';
+
+  const firstLabel = hasData ? (series[0]?.label || '') : '';
+  const lastLabel = hasData ? (series[series.length - 1]?.label || '') : '';
+
+  return (
+    <div className="rounded-lg border border-border bg-shell p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-text-muted">{title}</p>
+        <button
+          type="button"
+          onClick={() => downloadSvg(svgRef.current, filename)}
+          disabled={!hasData}
+          className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-text-secondary transition hover:text-text-primary disabled:opacity-60"
+        >
+          <Download size={12} /> SVG
+        </button>
+      </div>
+
+      {hasData ? (
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-[180px] w-full"
+          role="img"
+          aria-label={title}
+        >
+          <rect x="0" y="0" width={width} height={height} fill="white" />
+          {areaPath ? <path d={areaPath} fill="rgba(59,130,246,0.2)" /> : null}
+          {polyline ? (
+            <polyline
+              points={polyline}
+              fill="none"
+              stroke="#1f2937"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+          ) : null}
+          <text x="6" y="14" fontSize="10" fill="#6b7280">{maxValue}</text>
+          <text x="8" y={height - 6} fontSize="10" fill="#9ca3af">{firstLabel}</text>
+          <text x={width - 8} y={height - 6} fontSize="10" fill="#9ca3af" textAnchor="end">{lastLabel}</text>
+        </svg>
+      ) : (
+        <p className="text-[12px] font-medium text-text-muted">No data available.</p>
+      )}
+    </div>
+  );
+}
+
+function ReportBarChartCard({ title, data, filename }) {
+  const svgRef = useRef(null);
+  const width = 640;
+  const height = 200;
+  const padding = 24;
+  const hasData = Array.isArray(data) && data.length > 0;
+  const values = hasData ? data.map((item) => Number(item.value) || 0) : [];
+  const maxValue = Math.max(...values, 1);
+  const step = hasData ? (width - padding * 2) / data.length : 0;
+  const barWidth = step * 0.6;
+
+  return (
+    <div className="rounded-lg border border-border bg-shell p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-text-muted">{title}</p>
+        <button
+          type="button"
+          onClick={() => downloadSvg(svgRef.current, filename)}
+          disabled={!hasData}
+          className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-text-secondary transition hover:text-text-primary disabled:opacity-60"
+        >
+          <Download size={12} /> SVG
+        </button>
+      </div>
+
+      {hasData ? (
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-[180px] w-full"
+          role="img"
+          aria-label={title}
+        >
+          <rect x="0" y="0" width={width} height={height} fill="white" />
+          {data.map((item, idx) => {
+            const value = Number(item.value) || 0;
+            const barHeight = maxValue ? (value / maxValue) * (height - padding * 2) : 0;
+            const x = padding + idx * step + (step - barWidth) / 2;
+            const y = height - padding - barHeight;
+            return (
+              <g key={`${item.label}-${idx}`}>
+                <rect x={x} y={y} width={barWidth} height={barHeight} fill="#1f2937" />
+                <text x={x + barWidth / 2} y={y - 6} fontSize="10" fill="#6b7280" textAnchor="middle">
+                  {value}
+                </text>
+                <text x={x + barWidth / 2} y={height - 6} fontSize="10" fill="#9ca3af" textAnchor="middle">
+                  {item.label}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      ) : (
+        <p className="text-[12px] font-medium text-text-muted">No data available.</p>
       )}
     </div>
   );

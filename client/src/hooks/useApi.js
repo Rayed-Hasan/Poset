@@ -312,7 +312,7 @@ export function useUpdateMemberRole() {
   });
 }
 
-export function useWorkspaceInvites() {
+export function useWorkspaceInvites(enabled = true) {
   const workspaceId = localStorage.getItem("workspaceId");
 
   return useQuery({
@@ -321,7 +321,7 @@ export function useWorkspaceInvites() {
       const res = await api.get(`/api/workspaces/${workspaceId}/invites`);
       return res.data?.data || [];
     },
-    enabled: !!workspaceId,
+    enabled: !!workspaceId && enabled,
     staleTime: 60_000,
     retry: 1,
   });
@@ -1107,6 +1107,19 @@ export function useMonthlyReport(monthKey, enabled = true) {
   });
 }
 
+export function useMonthlyReportAnalytics(monthKey, enabled = true) {
+  return useQuery({
+    queryKey: ["monthly-report-analytics", monthKey],
+    queryFn: async () => {
+      const res = await api.get(`/api/reports/monthly/${monthKey}/analytics`);
+      return res.data?.data || null;
+    },
+    enabled: Boolean(monthKey) && enabled,
+    staleTime: 120_000,
+    retry: 1,
+  });
+}
+
 export function useGenerateMonthlyReport() {
   const queryClient = useQueryClient();
 
@@ -1124,6 +1137,32 @@ export function useGenerateMonthlyReport() {
     },
     onError: (err) => {
       toast.error(err.response?.data?.error || "Failed to queue monthly report.");
+    },
+  });
+}
+
+export function useDownloadMonthlyReportPdf() {
+  return useMutation({
+    mutationFn: async ({ monthKey }) => {
+      const res = await api.get(`/api/reports/monthly/${monthKey}/pdf`, {
+        responseType: "blob",
+      });
+
+      const blob = new Blob([res.data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `velora_report_${monthKey}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    },
+    onSuccess: () => {
+      toast.success("Report PDF downloaded.");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || "Failed to download report PDF.");
     },
   });
 }

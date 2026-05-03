@@ -52,9 +52,8 @@ router.get("/instagram", (req, res) => {
   const token = req.query["hub.verify_token"];
   const challenge = req.query["hub.challenge"];
   const verifyToken =
-    process.env.INSTAGRAM_VERIFY_TOKEN ||
-    process.env.WHATSAPP_VERIFY_TOKEN ||
-    process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN;
+    process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN ||
+    process.env.INSTAGRAM_VERIFY_TOKEN;
 
   if (mode !== "subscribe" || token !== verifyToken) {
     logger.warn(
@@ -114,7 +113,7 @@ router.post("/instagram", webhookLimiter, async (req, res, next) => {
   try {
     verifyWebhookSignature(
       req,
-      process.env.INSTAGRAM_WEBHOOK_SECRET || process.env.WHATSAPP_WEBHOOK_SECRET,
+      process.env.INSTAGRAM_WEBHOOK_SECRET,
       "webhook/instagram"
     );
 

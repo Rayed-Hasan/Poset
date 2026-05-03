@@ -197,13 +197,6 @@ async function processWhatsAppWebhook({ payload, sourceRequestId }) {
     }
   );
 
-  if (aiResult.lead_score > 0) {
-    await supabase
-      .from("leads")
-      .update({ score: aiResult.lead_score })
-      .eq("id", conversation.lead_id)
-      .eq("workspace_id", context.workspace_id);
-  }
 
   return {
     status: "processed",
@@ -339,13 +332,6 @@ async function processInstagramWebhook({ payload, sourceRequestId }) {
     }
   );
 
-  if (aiResult.lead_score > 0) {
-    await supabase
-      .from("leads")
-      .update({ score: aiResult.lead_score })
-      .eq("id", conversation.lead_id)
-      .eq("workspace_id", context.workspace_id);
-  }
 
   return {
     status: "processed",

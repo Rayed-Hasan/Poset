@@ -7,7 +7,7 @@
 // =============================================================================
 
 import { Router } from "express";
-import { supabase } from "../supabaseClient.js";
+import { supabase, supabaseAdmin } from "../supabaseClient.js";
 import { verifyJWT, requireWorkspace, requireRole } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import { AppError } from "../middleware/errorHandler.js";
@@ -21,7 +21,7 @@ import { PLAN_LIMITS } from "./billing.js";
 import { attachWorkspacePlan, normalizePlan } from "../middleware/planGuard.js";
 import { sendWhatsAppMessage } from "../services/whatsapp/sender.js";
 import { sendInstagramMessage } from "../services/instagram/sender.js";
-import { encryptCredential, decryptCredential } from "../lib/credentials.js";
+import { encryptCredential, decryptCredential, isEncryptedCredential } from "../lib/credentials.js";
 
 const router = Router();
 const requireSelfServeIntegrations = requireWorkspaceFeatureFlag("self_serve_enabled", {
@@ -80,6 +80,10 @@ const SlackConnectSchema = z.object({
 
 const SlackDisconnectSchema = z.object({
   integration_id: z.string().uuid("Invalid integration_id format"),
+});
+
+const RotateIntegrationSecretsSchema = z.object({
+  dry_run: z.boolean().optional().default(false),
 });
 
 const ImportTemplatesSchema = z.object({
@@ -1024,6 +1028,94 @@ router.post(
 );
 
 // =============================================================================
+// POST /api/integrations/rotate-secrets — Re-encrypt stored credentials
+// =============================================================================
+
+router.post(
+  "/rotate-secrets",
+  verifyJWT,
+  requireWorkspace,
+  requireRole("admin"),
+  validateBody(RotateIntegrationSecretsSchema),
+  async (req, res, next) => {
+    try {
+      const { dry_run } = req.body;
+
+      const { data: integrations, error } = await supabaseAdmin
+        .from("integrations")
+        .select("id, meta_access_token, config")
+        .eq("workspace_id", req.workspaceId);
+
+      if (error) {
+        throw new AppError("Failed to scan integrations.", 500);
+      }
+
+      let updated = 0;
+      const scanned = integrations?.length ?? 0;
+
+      for (const integration of integrations || []) {
+        const updates = {};
+
+        if (
+          integration.meta_access_token &&
+          !isEncryptedCredential(integration.meta_access_token)
+        ) {
+          updates.meta_access_token = encryptCredential(integration.meta_access_token);
+        }
+
+        const { config: nextConfig, changed } = encryptConfigSecrets(integration.config);
+        if (changed) {
+          updates.config = nextConfig;
+        }
+
+        if (Object.keys(updates).length === 0) {
+          continue;
+        }
+
+        updated += 1;
+
+        if (!dry_run) {
+          const { error: updateError } = await supabaseAdmin
+            .from("integrations")
+            .update({
+              ...updates,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", integration.id)
+            .eq("workspace_id", req.workspaceId);
+
+          if (updateError) {
+            throw new AppError("Failed to update integration secrets.", 500);
+          }
+        }
+      }
+
+      if (!dry_run && updated > 0) {
+        await logAuditEvent({
+          workspaceId: req.workspaceId,
+          userId: req.user.id,
+          action: "integration.secrets_rotated",
+          resourceType: "integration",
+          resourceId: null,
+          metadata: { updated, scanned },
+          ipAddress: req.ip,
+        });
+      }
+
+      return res.status(200).json({
+        data: {
+          scanned,
+          updated,
+          dry_run: Boolean(dry_run),
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
 // GET /api/integrations — List integrations for workspace
 // =============================================================================
 
@@ -1064,10 +1156,51 @@ router.get(
 const SECRET_CONFIG_KEYS = new Set([
   "webhook_url",
   "instagram_access_token",
+  "stripe_api_key",
+  "stripe_secret",
+  "stripe_secret_key",
+  "client_secret",
+  "client_secret_key",
+  "secret_key",
+  "api_key",
   "access_token",
   "token",
   "authorization",
 ]);
+
+function encryptConfigSecrets(config) {
+  if (!config || typeof config !== "object" || Array.isArray(config)) {
+    return { config: config ?? {}, changed: false };
+  }
+
+  let changed = false;
+  const encrypted = {};
+
+  for (const [key, value] of Object.entries(config)) {
+    if (SECRET_CONFIG_KEYS.has(key) && typeof value === "string" && value) {
+      if (!isEncryptedCredential(value)) {
+        encrypted[key] = encryptCredential(value);
+        changed = true;
+      } else {
+        encrypted[key] = value;
+      }
+      continue;
+    }
+
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      const nested = encryptConfigSecrets(value);
+      encrypted[key] = nested.config;
+      if (nested.changed) {
+        changed = true;
+      }
+      continue;
+    }
+
+    encrypted[key] = value;
+  }
+
+  return { config: encrypted, changed };
+}
 
 function redactSecretValue(value) {
   if (typeof value !== "string") {

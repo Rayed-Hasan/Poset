@@ -5,6 +5,7 @@
 // =============================================================================
 
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, ChevronRight, X, PlayCircle } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
@@ -52,6 +53,7 @@ const STEPS = [
 export default function OnboardingChecklist() {
   const { workspace } = useAuthStore();
   const api = useApi();
+  const navigate = useNavigate();
   const [steps, setSteps] = useState({});
   const [dismissed, setDismissed] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -195,7 +197,7 @@ export default function OnboardingChecklist() {
                 }`}
                 onClick={() => {
                   if (!done && selfServeEnabled) {
-                    window.location.href = step.href;
+                    navigate(step.href);
                   }
                 }}
               >

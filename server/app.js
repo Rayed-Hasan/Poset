@@ -27,6 +27,7 @@ import leadRoutes from "./routes/leads.js";
 import billingRoutes from "./routes/billing.js";
 import automationRoutes from "./routes/automation.js";
 import reportRoutes from "./routes/reports.js";
+import auditLogRoutes from "./routes/auditLogs.js";
 import widgetRoutes from "./routes/widget.js";
 import publicRoutes from "./routes/public.js";
 import healthRoutes from "./routes/health.js";
@@ -166,6 +167,7 @@ v1Router.use("/leads", leadRoutes);
 v1Router.use("/billing", billingRoutes);
 v1Router.use("/automation", automationRoutes);
 v1Router.use("/reports", reportRoutes);
+v1Router.use("/audit-logs", auditLogRoutes);
 v1Router.use("/public", publicApiLimiter, publicRoutes);
 v1Router.use("/widget", publicApiLimiter, widgetRoutes);
 

@@ -23,6 +23,7 @@ const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
 const AuthCallback = lazy(() => import('./pages/auth/AuthCallback'));
 const MfaSetup = lazy(() => import('./pages/auth/MfaSetup'));
 const MfaChallenge = lazy(() => import('./pages/auth/MfaChallenge'));
+const InviteAccept = lazy(() => import('./pages/auth/InviteAccept'));
 
 // Public Landing & Legal
 const Landing = lazy(() => import('./pages/Landing'));
@@ -189,6 +190,7 @@ function App() {
           <Route path="/auth/callback" element={withSuspense(<AuthCallback />)} />
           <Route path="/auth/mfa/setup" element={<ProtectedRoute>{withSuspense(<MfaSetup />)}</ProtectedRoute>} />
           <Route path="/auth/mfa/challenge" element={withSuspense(<MfaChallenge />)} />
+          <Route path="/invite/:token" element={withSuspense(<InviteAccept />)} />
           <Route path="/onboarding" element={<ProtectedRoute>{withSuspense(<CreateWorkspace />)}</ProtectedRoute>} />
 
           {/* Redirect root to dashboard */}

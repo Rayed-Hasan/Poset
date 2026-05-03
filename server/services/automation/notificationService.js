@@ -8,6 +8,7 @@
 
 import { supabaseAdmin } from "../../supabaseClient.js";
 import { logger } from "../../lib/logger.js";
+import { decryptCredential } from "../../lib/credentials.js";
 import { sendHandoffAlertEmail } from "../email/resend.js";
 
 /**
@@ -17,26 +18,34 @@ import { sendHandoffAlertEmail } from "../email/resend.js";
  * @param {Object} options
  * @param {string} options.text     — Fallback plain text
  * @param {Array}  [options.blocks] — Slack Block Kit blocks
+ * @param {string} [options.webhookUrl] — Optional override webhook URL (alias: webhook_url)
  * @returns {Promise<{success: boolean, error?: string}>}
  */
 export async function sendSlackNotification(workspaceId, options = {}) {
   try {
-    // Look up the stored Slack webhook for this workspace
-    const { data: integration, error } = await supabaseAdmin
-      .from("integrations")
-      .select("config")
-      .eq("workspace_id", workspaceId)
-      .eq("type", "slack")
-      .eq("status", "connected")
-      .single();
+    const overrideWebhookUrl = options.webhookUrl || options.webhook_url;
+    let webhookUrl = overrideWebhookUrl ? decryptCredential(overrideWebhookUrl) : null;
 
-    if (error || !integration) {
-      return { success: false, error: "No active Slack integration found." };
-    }
-
-    const webhookUrl = integration.config?.webhook_url;
     if (!webhookUrl) {
-      return { success: false, error: "Slack webhook URL not configured." };
+      // Look up the stored Slack webhook for this workspace
+      const { data: integration, error } = await supabaseAdmin
+        .from("integrations")
+        .select("config")
+        .eq("workspace_id", workspaceId)
+        .eq("type", "slack")
+        .eq("status", "connected")
+        .single();
+
+      if (error || !integration) {
+        return { success: false, error: "No active Slack integration found." };
+      }
+
+      const storedWebhookUrl = integration.config?.webhook_url;
+      webhookUrl = storedWebhookUrl ? decryptCredential(storedWebhookUrl) : null;
+
+      if (!webhookUrl) {
+        return { success: false, error: "Slack webhook URL not configured." };
+      }
     }
 
     const payload = {

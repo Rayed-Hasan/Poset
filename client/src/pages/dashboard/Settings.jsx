@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Settings2, Users, ShieldAlert, KeyRound, 
   Mail, Zap, CheckCircle2, UserPlus, 
-  Trash2, Copy, Loader2, AlertTriangle, Building2, Lock, Brain, Plus, X
+  Trash2, Copy, Loader2, AlertTriangle, Building2, Lock, Brain, Plus, X,
+  Activity, RefreshCw
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { 
@@ -11,7 +12,8 @@ import {
   useWorkspaceMembers, useInviteMember, useRemoveMember,
   useUpdateMemberRole, useWorkspaceInvites, useCreateWorkspaceInvite, useRevokeWorkspaceInvite,
   useBots, useUpdateBot,
-  useWorkspaceFeatureFlags, useUpdateWorkspaceFeatureFlags
+  useWorkspaceFeatureFlags, useUpdateWorkspaceFeatureFlags,
+  useRetryHealth
 } from '../../hooks/useApi';
 import { api } from '../../lib/api';
 import { useAuthStore } from '../../store/authStore';
@@ -61,6 +63,7 @@ export default function Settings() {
     { id: 'guardrails', label: 'AI Guardrails', icon: Brain },
     { id: 'team', label: 'Team Members', icon: Users },
     { id: 'api', label: 'Developer API Keys', icon: KeyRound, lockedToScale: true },
+    { id: 'developer_logs', label: 'Developer / Logs', icon: Activity },
     { id: 'danger', label: 'Danger Zone', icon: ShieldAlert, danger: true },
   ];
 
@@ -194,9 +197,11 @@ export default function Settings() {
                  />
                )}
 
-               {activeTab === 'team' && <TeamMembersTab />}
+               {activeTab === 'team' && <TeamMembersTab workspace={workspace} />}
 
                {activeTab === 'api' && <ApiKeysTab workspacePlan={workspace?.plan} />}
+
+               {activeTab === 'developer_logs' && <DeveloperLogsTab />}
 
                {activeTab === 'danger' && (
                  <div className="space-y-6">
@@ -336,12 +341,164 @@ function ExperienceModeTab({ workspace, featureFlags, isLoading, isSaving, onSav
   );
 }
 
+function formatRetryAge(seconds) {
+  const total = Number(seconds);
+  if (!Number.isFinite(total) || total <= 0) return 'fresh';
+  const minutes = Math.floor(total / 60);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours}h`;
+  return `${Math.floor(hours / 24)}d`;
+}
+
+function DeveloperLogsTab() {
+  const [limit, setLimit] = useState(50);
+  const { data, isLoading, isFetching, refetch } = useRetryHealth(limit);
+
+  const summary = data?.summary || {};
+  const providerBreakdown = data?.provider_breakdown || {};
+  const failedJobs = data?.failed_jobs || [];
+  const dlqJobs = data?.dlq_jobs || [];
+
+  const providerRows = Object.entries(providerBreakdown).map(([provider, counts]) => ({
+    provider,
+    failed: counts?.failed || 0,
+    dlq: counts?.dlq || 0,
+  }));
+
+  const isBusy = isLoading || isFetching;
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white border-[0.5px] border-border rounded-[14px] shadow-sm overflow-hidden">
+        <div className="p-6 border-b-[0.5px] border-sb bg-main/10 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Activity size={20} className="text-text-muted" />
+            <div>
+              <h2 className="text-[15px] font-bold text-text-primary mb-1">Developer / Logs</h2>
+              <p className="text-[12.5px] text-text-muted font-medium">
+                Monitor inbound webhook retries and dead-letter queue health.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isBusy}
+            className="inline-flex items-center gap-2 rounded-[10px] border border-border bg-white px-3 py-2 text-[11px] font-bold text-text-primary shadow-sm transition disabled:opacity-60"
+          >
+            {isBusy ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
+            Refresh
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-text-muted">
+            <span className="uppercase tracking-widest">Failed Job Limit</span>
+            <select
+              value={limit}
+              onChange={(e) => setLimit(Number(e.target.value))}
+              className="rounded-[8px] border border-border bg-white px-3 py-1.5 text-[12px] font-bold text-text-primary"
+            >
+              {[25, 50, 100, 200].map((value) => (
+                <option key={value} value={value}>{value}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-[12px] border border-border bg-main/20 px-4 py-3">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">Failed Jobs</p>
+              <p className="mt-1 text-[18px] font-bold text-text-primary">{summary.failed_jobs ?? 0}</p>
+            </div>
+            <div className="rounded-[12px] border border-border bg-main/20 px-4 py-3">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">DLQ Jobs</p>
+              <p className="mt-1 text-[18px] font-bold text-text-primary">{summary.dlq_jobs ?? 0}</p>
+            </div>
+            <div className="rounded-[12px] border border-border bg-main/20 px-4 py-3">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">Oldest Failed</p>
+              <p className="mt-1 text-[18px] font-bold text-text-primary">
+                {formatRetryAge(summary.oldest_failed_age_seconds)}
+              </p>
+            </div>
+            <div className="rounded-[12px] border border-border bg-main/20 px-4 py-3">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">Avg Attempts</p>
+              <p className="mt-1 text-[18px] font-bold text-text-primary">{summary.average_failed_attempts ?? 0}</p>
+            </div>
+          </div>
+
+          <div className="rounded-[12px] border border-border bg-white px-4 py-3">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">Provider Breakdown</p>
+            {providerRows.length === 0 ? (
+              <p className="mt-2 text-[12px] font-medium text-text-muted">No failed providers recorded.</p>
+            ) : (
+              <div className="mt-3 grid gap-2">
+                {providerRows.map((row) => (
+                  <div key={row.provider} className="flex items-center justify-between rounded-[10px] border border-border bg-main/20 px-3 py-2">
+                    <span className="text-[11px] font-bold uppercase tracking-widest text-text-muted">{row.provider}</span>
+                    <span className="text-[12px] font-bold text-text-primary">
+                      {row.failed} failed · {row.dlq} dlq
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <RetryJobList title="Ingress Failures" items={failedJobs} emptyText="No failed ingress jobs." />
+        <RetryJobList title="Dead-Letter Queue" items={dlqJobs} emptyText="No DLQ entries." />
+      </div>
+    </div>
+  );
+}
+
+function RetryJobList({ title, items, emptyText }) {
+  return (
+    <div className="bg-white border-[0.5px] border-border rounded-[14px] shadow-sm overflow-hidden">
+      <div className="p-5 border-b-[0.5px] border-sb bg-main/10 flex items-center gap-3">
+        <AlertTriangle size={18} className="text-text-muted" />
+        <div>
+          <h3 className="text-[14px] font-bold text-text-primary">{title}</h3>
+          <p className="text-[11.5px] text-text-muted font-medium">Last {items.length} entries</p>
+        </div>
+      </div>
+      <div className="p-4 space-y-3">
+        {items.length === 0 ? (
+          <p className="text-[12px] font-medium text-text-muted">{emptyText}</p>
+        ) : (
+          items.map((item) => (
+            <div key={`${item.source}-${item.queue_job_id}`} className="rounded-[12px] border border-border bg-main/10 px-3 py-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-text-muted">{item.provider}</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-text-muted">{item.source}</span>
+              </div>
+              <p className="mt-1 text-[12px] font-bold text-text-primary">
+                {item.error_message || 'No error payload'}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2 text-[10px] font-bold text-text-muted">
+                <span>Job {item.queue_job_id}</span>
+                <span>{item.attempts_made}/{item.max_attempts} attempts</span>
+                <span>{formatRetryAge(item.age_seconds)} old</span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
 // =============================================================================
 // Team Members Sub-Tab
 // =============================================================================
-function TeamMembersTab() {
+function TeamMembersTab({ workspace }) {
+  const isAdmin = workspace?.user_role === 'admin';
+  const currentUserId = useAuthStore((s) => s.user?.id);
   const { data: members = [], isLoading: membersLoading } = useWorkspaceMembers();
-  const { data: invites = [], isLoading: invitesLoading } = useWorkspaceInvites();
+  const { data: invites = [], isLoading: invitesLoading } = useWorkspaceInvites(isAdmin);
   const { mutate: inviteMember, isPending: isInviting } = useInviteMember();
   const { mutate: createInvite, isPending: isCreatingInvite } = useCreateWorkspaceInvite();
   const { mutate: revokeInvite } = useRevokeWorkspaceInvite();
@@ -392,18 +549,28 @@ function TeamMembersTab() {
           <div className="flex gap-2">
             <button 
               onClick={() => { setShowInvite(!showInvite); setShowInviteLink(false); }}
-              className="px-4 py-2 bg-main border border-border text-text-primary text-[12px] font-bold rounded-xl flex items-center gap-2 hover:bg-white transition-all"
+              disabled={!isAdmin}
+              className="px-4 py-2 bg-main border border-border text-text-primary text-[12px] font-bold rounded-xl flex items-center gap-2 hover:bg-white transition-all disabled:opacity-50"
             >
               <UserPlus size={14} /> Direct Add
             </button>
             <button 
               onClick={() => { setShowInviteLink(!showInviteLink); setShowInvite(false); setGeneratedInvite(null); }}
-              className="px-4 py-2 bg-text-primary text-shell text-[12px] font-bold rounded-xl flex items-center gap-2"
+              disabled={!isAdmin}
+              className="px-4 py-2 bg-text-primary text-shell text-[12px] font-bold rounded-xl flex items-center gap-2 disabled:opacity-50"
             >
               <Plus size={14} /> Invite Link
             </button>
           </div>
         </div>
+
+        {!isAdmin && (
+          <div className="px-6 py-4 bg-main/10 border-b-[0.5px] border-border">
+            <p className="text-[11.5px] text-text-muted font-medium">
+              Only workspace admins can invite, remove, or change member roles.
+            </p>
+          </div>
+        )}
 
         {/* Direct Add Form */}
         <AnimatePresence>
@@ -425,7 +592,7 @@ function TeamMembersTab() {
                   </select>
                 </div>
                 <button 
-                  onClick={handleInvite} disabled={isInviting || !inviteEmail}
+                  onClick={handleInvite} disabled={!isAdmin || isInviting || !inviteEmail}
                   className="px-5 py-2.5 bg-text-primary text-shell text-[13px] font-bold rounded-[10px] h-10 disabled:opacity-50"
                 >
                   {isInviting ? <Loader2 size={16} className="animate-spin" /> : 'Add Now'}
@@ -459,7 +626,7 @@ function TeamMembersTab() {
                     </div>
                   </div>
                   <button 
-                    onClick={handleCreateInviteLink} disabled={isCreatingInvite}
+                    onClick={handleCreateInviteLink} disabled={!isAdmin || isCreatingInvite}
                     className="px-5 py-2.5 bg-text-primary text-shell text-[13px] font-bold rounded-[10px] h-10 disabled:opacity-50"
                   >
                     {isCreatingInvite ? <Loader2 size={16} className="animate-spin" /> : 'Generate Link'}
@@ -491,7 +658,9 @@ function TeamMembersTab() {
              <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-text-light" /></div>
           ) : (
             <div className="divide-y-[0.5px] divide-border">
-              {members.map(m => (
+              {members.map(m => {
+                const isSelf = m.user_id && currentUserId && m.user_id === currentUserId;
+                return (
                 <div key={m.id} className="p-5 flex items-center justify-between hover:bg-main/10 transition-colors">
                    <div className="flex items-center gap-4">
                      <div className="w-10 h-10 rounded-[10px] bg-main text-text-secondary flex items-center justify-center font-bold text-[14px]">
@@ -503,38 +672,61 @@ function TeamMembersTab() {
                      </div>
                    </div>
                    <div className="flex items-center gap-4">
-                     <select 
-                        value={m.role}
-                        onChange={(e) => updateRole({ memberId: m.id, role: e.target.value })}
-                        className={cn(
-                          "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border-none focus:ring-0 cursor-pointer bg-transparent",
-                          m.role === 'admin' ? "text-accent-purp-text" : "text-text-secondary"
-                        )}
-                     >
-                       <option value="member">Member</option>
-                       <option value="admin">Admin</option>
-                     </select>
-                      <button
-                        onClick={() => {
-                          if (window.confirm(`Remove ${m.users?.full_name || m.users?.email} from this workspace?`)) {
-                            removeMember(m.id);
-                          }
-                        }}
-                        className="text-text-light hover:text-accent-red-text transition-colors p-2"
-                        title="Remove User"
-                      >
-                       <Trash2 size={16} />
-                     </button>
+                     {isAdmin ? (
+                       <select 
+                          value={m.role}
+                          onChange={(e) => updateRole({ memberId: m.id, role: e.target.value })}
+                          disabled={isSelf}
+                          className={cn(
+                            "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border-none focus:ring-0 cursor-pointer bg-transparent disabled:opacity-50",
+                            m.role === 'admin' ? "text-accent-purp-text" : "text-text-secondary"
+                          )}
+                       >
+                         <option value="member">Member</option>
+                         <option value="admin">Admin</option>
+                       </select>
+                     ) : (
+                       <span className={cn(
+                         "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
+                         m.role === 'admin' ? "text-accent-purp-text" : "text-text-secondary"
+                       )}
+                       >
+                         {m.role}
+                       </span>
+                     )}
+                      {isAdmin && (
+                        <button
+                          onClick={() => {
+                            if (window.confirm(`Remove ${m.users?.full_name || m.users?.email} from this workspace?`)) {
+                              removeMember(m.id);
+                            }
+                          }}
+                          disabled={isSelf}
+                          className="text-text-light hover:text-accent-red-text transition-colors p-2 disabled:opacity-50"
+                          title={isSelf ? "You can't remove yourself" : "Remove User"}
+                        >
+                         <Trash2 size={16} />
+                       </button>
+                      )}
                    </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
       </div>
 
       {/* Active Invites */}
-      {invites.length > 0 && (
+      {isAdmin && invitesLoading && (
+        <div className="p-6 bg-white border-[0.5px] border-border rounded-[14px] shadow-sm">
+          <div className="flex items-center gap-2 text-[12px] font-bold text-text-muted">
+            <Loader2 size={14} className="animate-spin" /> Loading invite links...
+          </div>
+        </div>
+      )}
+
+      {isAdmin && invites.length > 0 && (
         <div className="bg-white border-[0.5px] border-border rounded-[14px] shadow-sm overflow-hidden">
           <div className="p-5 border-b-[0.5px] border-sb bg-main/5 flex items-center gap-3">
             <Mail size={18} className="text-text-muted" />

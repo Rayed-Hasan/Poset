@@ -4,10 +4,15 @@ import { connection } from "./queue.js";
 import { logger } from "../lib/logger.js";
 import { PLAN_LIMITS } from "../routes/billing.js";
 import { normalizePlan } from "../middleware/planGuard.js";
+import { decryptCredential } from "../lib/credentials.js";
+import {
+  sendEmailNotification,
+  sendSlackNotification,
+} from "../services/automation/notificationService.js";
 
-async function postJson(url, payload, headers = {}) {
+async function postJson(url, payload, headers = {}, method = "POST") {
   const response = await fetch(url, {
-    method: "POST",
+    method,
     headers: {
       "Content-Type": "application/json",
       ...headers,
@@ -21,40 +26,98 @@ async function postJson(url, payload, headers = {}) {
   }
 }
 
-async function runSlackAction(actionConfig, payload) {
-  const webhookUrl = actionConfig?.webhook_url;
-  if (!webhookUrl) {
-    throw new Error("Missing Slack webhook_url.");
+function normalizeWebhookHeaders(headers) {
+  if (!headers || typeof headers !== "object") {
+    return {};
   }
 
-  await postJson(webhookUrl, {
-    text: actionConfig.message || "Velora automation triggered",
-    blocks: actionConfig.blocks || undefined,
-    context: payload,
-  });
+  return Object.entries(headers).reduce((acc, [key, value]) => {
+    if (typeof value === "string" && value.trim()) {
+      acc[key] = value;
+    }
+    return acc;
+  }, {});
 }
 
-async function runEmailAction(actionConfig, payload) {
-  const resendApiKey = process.env.RESEND_API_KEY;
-  const from = actionConfig?.from || process.env.AUTOMATION_EMAIL_FROM;
-  const to = actionConfig?.to;
+function normalizeWebhookMethod(method) {
+  const normalized = String(method || "POST").toUpperCase();
+  if (normalized === "PUT" || normalized === "PATCH") {
+    return normalized;
+  }
+  return "POST";
+}
 
-  if (!resendApiKey || !from || !to) {
-    throw new Error("Email action requires RESEND_API_KEY, from, and to.");
+async function resolveWorkspaceOwnerEmail(workspaceId) {
+  const { data: workspace, error } = await supabaseAdmin
+    .from("workspaces")
+    .select("owner_id")
+    .eq("id", workspaceId)
+    .single();
+
+  if (error || !workspace?.owner_id) {
+    return null;
   }
 
-  await postJson(
-    "https://api.resend.com/emails",
-    {
-      from,
-      to: Array.isArray(to) ? to : [to],
-      subject: actionConfig.subject || "Velora automation alert",
-      text: actionConfig.text || `Automation triggered.\n\n${JSON.stringify(payload, null, 2)}`,
-    },
-    {
-      Authorization: `Bearer ${resendApiKey}`,
+  const { data: owner, error: ownerError } = await supabaseAdmin
+    .from("users")
+    .select("email")
+    .eq("id", workspace.owner_id)
+    .single();
+
+  if (ownerError || !owner?.email) {
+    return null;
+  }
+
+  return owner.email;
+}
+
+async function resolveEmailRecipients(workspaceId, actionConfig) {
+  const to = actionConfig?.to;
+
+  if (Array.isArray(to)) {
+    const filtered = to.filter((entry) => typeof entry === "string" && entry.trim());
+    if (filtered.length > 0) {
+      return filtered;
     }
-  );
+  }
+
+  if (typeof to === "string" && to.trim()) {
+    return to.trim();
+  }
+
+  return resolveWorkspaceOwnerEmail(workspaceId);
+}
+
+async function runSlackAction(workspaceId, actionConfig) {
+  const result = await sendSlackNotification(workspaceId, {
+    text: actionConfig?.message || "Velora automation triggered",
+    blocks: actionConfig?.blocks || undefined,
+    webhookUrl: actionConfig?.webhook_url || actionConfig?.webhookUrl,
+  });
+
+  if (!result.success) {
+    throw new Error(result.error || "Slack notification failed.");
+  }
+}
+
+async function runEmailAction(workspaceId, actionConfig, payload) {
+  const to = await resolveEmailRecipients(workspaceId, actionConfig);
+
+  if (!to) {
+    throw new Error("Email action requires a recipient address.");
+  }
+
+  const result = await sendEmailNotification({
+    to,
+    from: actionConfig?.from || process.env.AUTOMATION_EMAIL_FROM,
+    subject: actionConfig?.subject || "Velora automation alert",
+    text: actionConfig?.text || `Automation triggered.\n\n${JSON.stringify(payload, null, 2)}`,
+    html: actionConfig?.html || undefined,
+  });
+
+  if (!result.success) {
+    throw new Error(result.error || "Email notification failed.");
+  }
 }
 
 async function logAutomationResult(payload) {
@@ -95,26 +158,33 @@ async function performAction(job) {
   try {
     const payload = {
       workspace_id: workspaceId,
+      rule_id: ruleId,
       trigger_type: triggerType,
+      action_type: actionType,
+      fired_at: new Date().toISOString(),
       context,
     };
 
     if (actionType === "webhook") {
       await assertWebhookExecutionAllowed(workspaceId);
 
-      const url = actionConfig?.url;
-      if (!url) {
+      const url = actionConfig?.url || actionConfig?.webhook_url || actionConfig?.webhookUrl;
+      if (typeof url !== "string" || !url.trim()) {
         throw new Error("Missing webhook URL.");
       }
-      await postJson(url, payload);
+
+      const resolvedUrl = decryptCredential(url.trim());
+      const headers = normalizeWebhookHeaders(actionConfig?.headers);
+      const method = normalizeWebhookMethod(actionConfig?.method);
+      await postJson(resolvedUrl, payload, headers, method);
     }
 
     if (actionType === "slack") {
-      await runSlackAction(actionConfig, payload);
+      await runSlackAction(workspaceId, actionConfig);
     }
 
     if (actionType === "email") {
-      await runEmailAction(actionConfig, payload);
+      await runEmailAction(workspaceId, actionConfig, payload);
     }
 
     await logAutomationResult({

@@ -197,6 +197,16 @@ router.post(
         created_at: bot.created_at,
       });
 
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "bot.created",
+        resourceType: "bot",
+        resourceId: bot.id,
+        metadata: { name: bot.name },
+        ipAddress: req.ip,
+      });
+
       return res.status(201).json({ data: bot });
     } catch (err) {
       next(err);
@@ -333,6 +343,16 @@ router.patch(
         throw new AppError("Failed to update bot.", 500);
       }
 
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "bot.updated",
+        resourceType: "bot",
+        resourceId: bot.id,
+        metadata: { updates: Object.keys(req.body || {}) },
+        ipAddress: req.ip,
+      });
+
       return res.status(200).json({ data: bot });
     } catch (err) {
       next(err);
@@ -353,7 +373,7 @@ router.delete(
       // Verify bot belongs to workspace before deleting
       const { data: bot, error: findError } = await supabaseAdmin
         .from("bots")
-        .select("id")
+        .select("id, name")
         .eq("id", req.params.id)
         .eq("workspace_id", req.workspaceId)
         .single();
@@ -375,6 +395,16 @@ router.delete(
         }, "[bots/delete] Failed to delete bot");
         throw new AppError("Failed to delete bot.", 500);
       }
+
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "bot.deleted",
+        resourceType: "bot",
+        resourceId: bot.id,
+        metadata: { name: bot.name },
+        ipAddress: req.ip,
+      });
 
       return res.status(200).json({ message: "Bot deleted successfully." });
     } catch (err) {

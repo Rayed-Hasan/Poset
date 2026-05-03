@@ -59,6 +59,11 @@ export default function Login() {
     setIsLoading(true);
     try {
       await login(email, password);
+      const pendingInviteToken = localStorage.getItem('pendingInviteToken');
+      if (pendingInviteToken) {
+        navigate(`/invite/${pendingInviteToken}`);
+        return;
+      }
       const wsId = localStorage.getItem('workspaceId');
       navigate(wsId ? '/dashboard' : '/onboarding');
     } catch (err) {

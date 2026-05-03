@@ -95,6 +95,11 @@ export default function Signup() {
         companyName: company,
         deviceFingerprint: getDeviceFingerprint(),
       });
+      const pendingInviteToken = localStorage.getItem('pendingInviteToken');
+      if (pendingInviteToken) {
+        navigate(`/invite/${pendingInviteToken}`);
+        return;
+      }
       const onboardingParams = new URLSearchParams();
       if (hasCheckoutIntent) {
         const intent = buildCheckoutIntentSearch(checkoutIntent);

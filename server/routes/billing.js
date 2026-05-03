@@ -11,6 +11,7 @@ import { validateBody } from "../middleware/validate.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { z } from "zod";
 import { logger, getRequestId } from "../lib/logger.js";
+import { logAuditEvent } from "../services/automation/auditService.js";
 
 const router = Router();
 
@@ -309,6 +310,21 @@ router.post(
         },
         "[billing] Workspace upgraded successfully"
       );
+
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "billing.plan_updated",
+        resourceType: "workspace",
+        resourceId: req.workspaceId,
+        metadata: {
+          plan,
+          billing,
+          order_id: razorpay_order_id,
+          payment_id: razorpay_payment_id,
+        },
+        ipAddress: req.ip,
+      });
 
       return res.status(200).json({
         success: true,

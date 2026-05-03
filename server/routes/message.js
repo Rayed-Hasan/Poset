@@ -266,6 +266,28 @@ async function runAIPipeline(params) {
       .eq("workspace_id", workspaceId);
   }
 
+  if (leadScoringEnabled && conversation?.lead_id && scoreResult.score > previousScore) {
+    const { error: leadUpdateError } = await supabase
+      .from("leads")
+      .update({
+        score: scoreResult.score,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", conversation.lead_id)
+      .eq("workspace_id", workspaceId);
+
+    if (leadUpdateError) {
+      logger.warn(
+        {
+          workspaceId,
+          leadId: conversation.lead_id,
+          error: leadUpdateError.message,
+        },
+        "[message] Failed to persist lead score"
+      );
+    }
+  }
+
   // 9. Store messages (user message + AI reply) with confidence tier logging
   // NOTE: Webhook flows set skipMessageStorage=true and store messages
   // themselves with channel-specific metadata (Meta message IDs, etc.)

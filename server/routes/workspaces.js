@@ -22,6 +22,7 @@ import {
   extractWorkspaceFeatureFlags,
   mergeWorkspaceFeatureFlags,
 } from "../lib/workspaceFeatureFlags.js";
+import { logAuditEvent } from "../services/automation/auditService.js";
 
 const router = Router();
 
@@ -123,6 +124,21 @@ router.post(
         await supabaseAdmin.from("workspaces").delete().eq("id", workspace.id);
         throw new AppError("Failed to create workspace membership.", 500);
       }
+
+      await logAuditEvent({
+        workspaceId: workspace.id,
+        userId,
+        action: "workspace.created",
+        resourceType: "workspace",
+        resourceId: workspace.id,
+        metadata: {
+          name: workspace.name,
+          plan: workspace.plan,
+          primary_channel: workspace.primary_channel ?? null,
+          signup_source: signup_source || null,
+        },
+        ipAddress: req.ip,
+      });
 
       return res.status(201).json({
         data: {
@@ -303,6 +319,16 @@ router.patch(
         throw new AppError("Failed to update workspace feature flags.", 500);
       }
 
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "workspace.settings_updated",
+        resourceType: "workspace",
+        resourceId: req.workspaceId,
+        metadata: { feature_flags: req.body },
+        ipAddress: req.ip,
+      });
+
       return res.status(200).json({
         data: {
           workspace_id: updatedWorkspace.id,
@@ -355,6 +381,16 @@ router.patch(
         throw new AppError("Failed to update workspace.", 500);
       }
 
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "workspace.settings_updated",
+        resourceType: "workspace",
+        resourceId: req.workspaceId,
+        metadata: { updates: Object.keys(req.body || {}) },
+        ipAddress: req.ip,
+      });
+
       return res.status(200).json({ data: workspace });
     } catch (err) {
       next(err);
@@ -373,6 +409,22 @@ router.delete(
   requireRole("admin"),
   async (req, res, next) => {
     try {
+      const { data: workspace } = await supabaseAdmin
+        .from("workspaces")
+        .select("id, name")
+        .eq("id", req.workspaceId)
+        .single();
+
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "workspace.deleted",
+        resourceType: "workspace",
+        resourceId: req.workspaceId,
+        metadata: { name: workspace?.name || null },
+        ipAddress: req.ip,
+      });
+
       const { error } = await supabase
         .from("workspaces")
         .delete()
@@ -522,6 +574,20 @@ router.post(
         throw new AppError("Failed to invite member.", 500);
       }
 
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "member.invited",
+        resourceType: "member",
+        resourceId: member.id,
+        metadata: {
+          invited_user_id: users.id,
+          email,
+          role,
+        },
+        ipAddress: req.ip,
+      });
+
       return res.status(201).json({ data: member });
     } catch (err) {
       next(err);
@@ -573,6 +639,20 @@ router.post(
         }, "[workspaces/invites/create] Create failed");
         throw new AppError("Failed to create invite.", 500);
       }
+
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "member.invite_link_created",
+        resourceType: "invite",
+        resourceId: invite.id,
+        metadata: {
+          role,
+          expires_at: expiresAt,
+          max_uses,
+        },
+        ipAddress: req.ip,
+      });
 
       return res.status(201).json({
         data: {
@@ -639,6 +719,16 @@ router.delete(
       if (error) {
         throw new AppError("Failed to revoke invite.", 500);
       }
+
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "member.invite_revoked",
+        resourceType: "invite",
+        resourceId: inviteId,
+        metadata: {},
+        ipAddress: req.ip,
+      });
 
       return res.status(200).json({ message: "Invite revoked successfully." });
     } catch (err) {
@@ -710,6 +800,16 @@ router.post(
         })
         .eq("id", invite.id);
 
+      await logAuditEvent({
+        workspaceId: invite.workspace_id,
+        userId: req.user.id,
+        action: "member.invite_accepted",
+        resourceType: "invite",
+        resourceId: invite.id,
+        metadata: { role: invite.role },
+        ipAddress: req.ip,
+      });
+
       return res.status(200).json({ message: "Joined workspace successfully.", workspace_id: invite.workspace_id });
     } catch (err) {
       next(err);
@@ -757,6 +857,16 @@ router.delete(
         throw new AppError("Failed to remove member.", 500);
       }
 
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "member.removed",
+        resourceType: "member",
+        resourceId: memberId,
+        metadata: { user_id: targetMember?.user_id || null },
+        ipAddress: req.ip,
+      });
+
       return res.status(200).json({ message: "Member removed successfully." });
     } catch (err) {
       next(err);
@@ -788,6 +898,16 @@ router.patch(
       if (error) {
         throw new AppError("Failed to update member role.", 500);
       }
+
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "member.role_changed",
+        resourceType: "member",
+        resourceId: memberId,
+        metadata: { role },
+        ipAddress: req.ip,
+      });
 
       return res.status(200).json({ message: "Member role updated successfully." });
     } catch (err) {

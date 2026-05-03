@@ -26,6 +26,7 @@ import { z } from "zod";
 import { PLAN_LIMITS } from "./billing.js";
 import { normalizePlan } from "../middleware/planGuard.js";
 import { sanitizeKnowledgeText, sanitizePlainText } from "../lib/sanitizer.js";
+import { logAuditEvent } from "../services/automation/auditService.js";
 
 const router = Router();
 const requireSelfServeKnowledge = requireWorkspaceFeatureFlag("self_serve_enabled", {
@@ -506,7 +507,7 @@ router.delete(
     try {
       const { data: doc } = await supabaseAdmin
         .from("knowledge_base_documents")
-        .select("id")
+        .select("id, bot_id, file_name, source_type")
         .eq("id", req.params.id)
         .eq("workspace_id", req.workspaceId)
         .single();
@@ -524,6 +525,20 @@ router.delete(
       if (error) {
         throw new AppError("Failed to delete document.", 500);
       }
+
+      await logAuditEvent({
+        workspaceId: req.workspaceId,
+        userId: req.user.id,
+        action: "knowledge.deleted",
+        resourceType: "knowledge",
+        resourceId: doc.id,
+        metadata: {
+          bot_id: doc.bot_id,
+          file_name: doc.file_name,
+          source_type: doc.source_type,
+        },
+        ipAddress: req.ip,
+      });
 
       return res.status(200).json({ message: "Document and embeddings deleted." });
     } catch (err) {
