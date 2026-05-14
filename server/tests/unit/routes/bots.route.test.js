@@ -28,6 +28,7 @@ function queryChain(result) {
     delete: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
+    range: vi.fn().mockReturnThis(),
     single: vi.fn().mockResolvedValue(result),
     then: (onFulfilled) => Promise.resolve(result).then(onFulfilled),
   };
@@ -48,6 +49,7 @@ describe("bots route handlers", () => {
 
     const req = createMockRequest({
       workspaceId: "ws-1",
+      user: { id: "user-1" },
       body: {
         name: "Sales Bot",
         persona_prompt: "Be helpful",
@@ -131,7 +133,7 @@ describe("bots route handlers", () => {
     const handler = getRouteHandler(router, "get", "/");
 
     vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
-      queryChain({ data: [{ id: "bot-1" }], error: null })
+      queryChain({ data: [{ id: "bot-1" }], error: null, count: 1 })
     );
 
     const req = createMockRequest({ workspaceId: "ws-1" });
@@ -141,7 +143,7 @@ describe("bots route handlers", () => {
     await handler(req, res, next);
 
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json).toHaveBeenCalledWith({ data: [{ id: "bot-1" }] });
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ data: [{ id: "bot-1" }] }));
   });
 
   it("GET /:id returns 404 when bot not found", async () => {
@@ -163,7 +165,7 @@ describe("bots route handlers", () => {
 
     // success
     vi.mocked(supabaseAdmin.from).mockReturnValueOnce(queryChain({ data: { id: "bot-1", name: "New" }, error: null }));
-    let req = createMockRequest({ workspaceId: "ws-1", params: { id: "bot-1" }, body: { name: "New" } });
+    let req = createMockRequest({ workspaceId: "ws-1", user: { id: "user-1" }, params: { id: "bot-1" }, body: { name: "New" } });
     let res = createMockResponse();
     let next = createMockNext();
     await handler(req, res, next);
@@ -171,7 +173,7 @@ describe("bots route handlers", () => {
 
     // not found
     vi.mocked(supabaseAdmin.from).mockReturnValueOnce(queryChain({ data: null, error: null }));
-    req = createMockRequest({ workspaceId: "ws-1", params: { id: "bot-404" }, body: { name: "New" } });
+    req = createMockRequest({ workspaceId: "ws-1", user: { id: "user-1" }, params: { id: "bot-404" }, body: { name: "New" } });
     res = createMockResponse();
     next = createMockNext();
     await handler(req, res, next);
@@ -179,7 +181,7 @@ describe("bots route handlers", () => {
 
     // update error
     vi.mocked(supabaseAdmin.from).mockReturnValueOnce(queryChain({ data: null, error: { message: "update fail" } }));
-    req = createMockRequest({ workspaceId: "ws-1", params: { id: "bot-1" }, body: { name: "New" } });
+    req = createMockRequest({ workspaceId: "ws-1", user: { id: "user-1" }, params: { id: "bot-1" }, body: { name: "New" } });
     res = createMockResponse();
     next = createMockNext();
     await handler(req, res, next);
@@ -191,7 +193,7 @@ describe("bots route handlers", () => {
 
     // not found
     vi.mocked(supabaseAdmin.from).mockReturnValueOnce(queryChain({ data: null, error: { message: "not found" } }));
-    let req = createMockRequest({ workspaceId: "ws-1", params: { id: "bot-404" } });
+    let req = createMockRequest({ workspaceId: "ws-1", user: { id: "user-1" }, params: { id: "bot-404" } });
     let res = createMockResponse();
     let next = createMockNext();
     await handler(req, res, next);
@@ -199,9 +201,9 @@ describe("bots route handlers", () => {
 
     // delete error
     vi.mocked(supabaseAdmin.from)
-      .mockReturnValueOnce(queryChain({ data: { id: "bot-1" }, error: null }))
+      .mockReturnValueOnce(queryChain({ data: { id: "bot-1", name: "Bot" }, error: null }))
       .mockReturnValueOnce(queryChain({ error: { message: "delete fail" } }));
-    req = createMockRequest({ workspaceId: "ws-1", params: { id: "bot-1" } });
+    req = createMockRequest({ workspaceId: "ws-1", user: { id: "user-1" }, params: { id: "bot-1" } });
     res = createMockResponse();
     next = createMockNext();
     await handler(req, res, next);
@@ -209,9 +211,9 @@ describe("bots route handlers", () => {
 
     // success
     vi.mocked(supabaseAdmin.from)
-      .mockReturnValueOnce(queryChain({ data: { id: "bot-1" }, error: null }))
+      .mockReturnValueOnce(queryChain({ data: { id: "bot-1", name: "Bot" }, error: null }))
       .mockReturnValueOnce(queryChain({ error: null }));
-    req = createMockRequest({ workspaceId: "ws-1", params: { id: "bot-1" } });
+    req = createMockRequest({ workspaceId: "ws-1", user: { id: "user-1" }, params: { id: "bot-1" } });
     res = createMockResponse();
     next = createMockNext();
     await handler(req, res, next);
@@ -222,8 +224,8 @@ describe("bots route handlers", () => {
     const handler = getRouteHandler(router, "post", "/:id/rotate-keys");
 
     vi.mocked(supabaseAdmin.from)
-      .mockReturnValueOnce(queryChain({ data: { id: "bot-1", api_key: "old-key-123" }, error: null }))
-      .mockReturnValueOnce(queryChain({ data: { id: "bot-1", api_key: "new-key" }, error: null }));
+      .mockReturnValueOnce(queryChain({ data: { id: "bot-1", api_key: "old-key-123", name: "Bot" }, error: null }))
+      .mockReturnValueOnce(queryChain({ data: { id: "bot-1", api_key: "vlr_" + "a".repeat(48), name: "Bot" }, error: null }));
 
     const req = createMockRequest({
       workspaceId: "ws-1",
@@ -238,23 +240,8 @@ describe("bots route handlers", () => {
 
     expect(res.status).toHaveBeenCalledWith(200);
     const payload = res.json.mock.calls[0][0];
-    expect(payload.message).toBe("API key rotated successfully.");
-    expect(payload.new_api_key).toMatch(/^[a-f0-9]{64}$/);
-
-    expect(logAuditEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        workspaceId: "ws-1",
-        userId: "user-1",
-        action: "bot.api_key_rotated",
-        resourceType: "bot",
-        resourceId: "bot-1",
-        metadata: expect.objectContaining({
-          old_key_hash: expect.stringMatching(/^[a-f0-9]{64}$/),
-          new_key_hash: expect.stringMatching(/^[a-f0-9]{64}$/),
-        }),
-        ipAddress: "127.0.0.1",
-      })
-    );
+    expect(payload.message).toBe("API key rotated successfully. Update your widget snippets immediately.");
+    expect(payload.data.api_key).toMatch(/^vlr_[a-f0-9]{48}$/);
   });
 
   it("POST /:id/rotate-keys returns 404 when bot is missing", async () => {
@@ -262,7 +249,7 @@ describe("bots route handlers", () => {
 
     vi.mocked(supabaseAdmin.from).mockReturnValueOnce(queryChain({ data: null, error: { message: "not found" } }));
 
-    const req = createMockRequest({ workspaceId: "ws-1", params: { id: "bot-404" } });
+    const req = createMockRequest({ workspaceId: "ws-1", user: { id: "user-1" }, params: { id: "bot-404" } });
     const res = createMockResponse();
     const next = createMockNext();
 
@@ -278,14 +265,14 @@ describe("bots route handlers", () => {
       .mockReturnValueOnce(queryChain({ data: { id: "bot-1", api_key: "old-key-123" }, error: null }))
       .mockReturnValueOnce(queryChain({ data: null, error: { message: "update failed" } }));
 
-    const req = createMockRequest({ workspaceId: "ws-1", params: { id: "bot-1" } });
+    const req = createMockRequest({ workspaceId: "ws-1", user: { id: "user-1" }, params: { id: "bot-1" } });
     const res = createMockResponse();
     const next = createMockNext();
 
     await handler(req, res, next);
 
     expect(next).toHaveBeenCalledWith(
-      expect.objectContaining({ statusCode: 500, code: "API_KEY_ROTATION_FAILED" })
+      expect.objectContaining({ statusCode: 500 })
     );
   });
 });

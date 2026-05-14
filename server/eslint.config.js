@@ -25,7 +25,7 @@ export default [
         varsIgnorePattern: '^_',
         caughtErrors: 'none'
       }],
-      'no-console': 'off',
+      'no-console': ['error', { allow: ['warn', 'error', 'info'] }],
       'no-var': 'error',
       'prefer-const': 'warn',
     }
@@ -41,6 +41,12 @@ export default [
         sleep: 'readonly',
         group: 'readonly',
       }
+    }
+  },
+  {
+    files: ['tests/**/*.js', 'get-api-key.js'],
+    rules: {
+      'no-console': 'off',
     }
   },
   {

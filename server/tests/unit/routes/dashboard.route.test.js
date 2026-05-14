@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../../../supabaseClient.js", () => ({
-  supabaseAdmin: { from: vi.fn() },
+  supabaseAdmin: { from: vi.fn(), rpc: vi.fn() },
 }));
 
 import { supabaseAdmin } from "../../../supabaseClient.js";
@@ -34,20 +34,27 @@ describe("dashboard route handlers", () => {
   it("GET /stats returns aggregated KPI payload", async () => {
     const handler = getRouteHandler(router, "get", "/stats");
 
+    vi.mocked(supabaseAdmin.rpc).mockReturnValueOnce({
+      data: {
+        total_convos: 10,
+        open_convos: 4,
+        resolved_convos: 6,
+        today_convos: 3,
+        today_open: 2,
+        today_resolved: 1,
+        total_leads: 3,
+        hot_leads: 2,
+        converted_leads: 1,
+        total_automation_runs: 5,
+        automation_success_runs: 4,
+        web_convos: 6,
+        wa_convos: 3,
+        ig_convos: 1
+      },
+      error: null
+    });
+
     vi.mocked(supabaseAdmin.from)
-      // Promise.all queries
-      .mockReturnValueOnce(queryChain({ count: 10 }))
-      .mockReturnValueOnce(queryChain({ count: 4 }))
-      .mockReturnValueOnce(queryChain({ count: 6 }))
-      .mockReturnValueOnce(queryChain({ count: 3 }))
-      .mockReturnValueOnce(queryChain({ count: 2 }))
-      .mockReturnValueOnce(queryChain({ count: 1 }))
-      .mockReturnValueOnce(queryChain({ count: 5 }))
-      .mockReturnValueOnce(queryChain({ count: 2 }))
-      .mockReturnValueOnce(queryChain({ count: 3 }))
-      .mockReturnValueOnce(queryChain({ count: 6 }))
-      .mockReturnValueOnce(queryChain({ count: 3 }))
-      .mockReturnValueOnce(queryChain({ count: 1 }))
       .mockReturnValueOnce(
         queryChain({
           data: [{ id: "conv-1", channel: "whatsapp", status: "active" }],
@@ -58,9 +65,6 @@ describe("dashboard route handlers", () => {
           data: [{ id: "lead-1", name: "Asha", score: 85 }],
         })
       )
-      // Automation runs and successes
-      .mockReturnValueOnce(queryChain({ count: 5 }))
-      .mockReturnValueOnce(queryChain({ count: 4 }))
       // Avg response time messages
       .mockReturnValueOnce(
         queryChain({

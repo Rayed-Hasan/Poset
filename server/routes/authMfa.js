@@ -12,10 +12,6 @@ import express from 'express';
 import { generateSecret, verifySync, generateURI } from 'otplib';
 import qrcode from 'qrcode';
 import crypto from 'crypto';
-import { authenticator } from "otplib";
-
-// Fix unused variable
-const _generateSync = authenticator.generateSync;
 import { supabaseAdmin } from '../supabaseClient.js';
 import { verifyJWT } from '../middleware/auth.js';
 import { logger } from '../lib/logger.js';

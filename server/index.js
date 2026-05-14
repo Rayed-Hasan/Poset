@@ -43,7 +43,7 @@ try {
   logger.info("[env] Environment variables validated successfully");
 } catch (err) {
   if (err instanceof z.ZodError) {
-    const missing = err.errors.map((e) => `${e.path.join(".")}: ${e.message}`);
+    const missing = err.issues.map((e) => `${e.path.join(".")}: ${e.message}`);
     logger.fatal({ missing }, "FATAL: Invalid environment configuration. Exiting.");
   } else {
     logger.fatal({ error: err.message }, "FATAL: Unexpected error during env validation.");

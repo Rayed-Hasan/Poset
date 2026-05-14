@@ -1,14 +1,17 @@
 // =============================================================================
-// Embedding Generator — OpenAI text-embedding-ada-002
+// Embedding Generator — OpenAI text-embedding-3-small
 // services/embedding/embedder.js
 //
 // Generates 1536-dimension embeddings for text chunks and queries.
+// Includes Redis-backed caching for repeated text inputs.
 // =============================================================================
 
+import crypto from "crypto";
 import fetch from "node-fetch";
 import { AppError } from "../../middleware/errorHandler.js";
 import { logger } from "../../lib/logger.js";
 import { recordAiCall } from "../../lib/metrics.js";
+import { getCachedEmbedding, cacheEmbedding } from "../../lib/cache.js";
 
 const OPENAI_EMBEDDING_URL = "https://api.openai.com/v1/embeddings";
 const EMBEDDING_MODEL = "text-embedding-3-small";
@@ -61,6 +64,30 @@ export async function embedBatch(texts) {
     return [];
   }
 
+  // --- Cache layer: check for cached embeddings ---
+  const hashes = cleanTexts.map((t) =>
+    crypto.createHash("sha256").update(t, "utf8").digest("hex")
+  );
+
+  const results = new Array(cleanTexts.length).fill(null);
+  const uncachedIndices = [];
+
+  for (let i = 0; i < cleanTexts.length; i++) {
+    const cached = await getCachedEmbedding(hashes[i]);
+    if (cached) {
+      results[i] = cached;
+    } else {
+      uncachedIndices.push(i);
+    }
+  }
+
+  // All embeddings already cached — skip API call
+  if (uncachedIndices.length === 0) {
+    return results;
+  }
+
+  const textsToEmbed = uncachedIndices.map((i) => cleanTexts[i]);
+
   let response;
   const startedAt = Date.now();
   try {
@@ -71,7 +98,7 @@ export async function embedBatch(texts) {
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        input: cleanTexts,
+        input: textsToEmbed,
         model: EMBEDDING_MODEL,
       }),
     });
@@ -139,5 +166,15 @@ export async function embedBatch(texts) {
 
   // Sort by index to ensure order matches input
   const sorted = data.data.sort((a, b) => a.index - b.index);
-  return sorted.map((item) => item.embedding);
+  const freshEmbeddings = sorted.map((item) => item.embedding);
+
+  // Cache fresh embeddings and merge into results
+  for (let j = 0; j < uncachedIndices.length; j++) {
+    const originalIdx = uncachedIndices[j];
+    results[originalIdx] = freshEmbeddings[j];
+    // Fire-and-forget cache write
+    cacheEmbedding(hashes[originalIdx], freshEmbeddings[j]).catch(() => {});
+  }
+
+  return results;
 }

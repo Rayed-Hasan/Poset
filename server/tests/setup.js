@@ -81,15 +81,43 @@ vi.mock('bullmq', () => ({
   })),
 }));
 
-vi.mock('ioredis', () => ({
-  default: vi.fn().mockImplementation(() => ({
-    ping: vi.fn().mockResolvedValue('PONG'),
-    get: vi.fn().mockResolvedValue(null),
-    set: vi.fn().mockResolvedValue('OK'),
-    del: vi.fn().mockResolvedValue(1),
-    quit: vi.fn().mockResolvedValue('OK'),
-  })),
-}));
+vi.mock('ioredis', () => {
+  const store = new Map();
+  const RedisMock = vi.fn().mockImplementation(function() {
+    return {
+      ping: vi.fn().mockResolvedValue('PONG'),
+      get: vi.fn().mockImplementation(async (k) => store.get(k) || null),
+      set: vi.fn().mockImplementation(async (k, v, ...args) => {
+        if (args.includes('NX') && store.has(k)) return null;
+        store.set(k, v);
+        return 'OK';
+      }),
+      setex: vi.fn().mockImplementation(async (k, ttl, v) => {
+        store.set(k, v);
+        return 'OK';
+      }),
+      del: vi.fn().mockImplementation(async (...keys) => {
+        let deleted = 0;
+        for (const k of keys) {
+          if (store.has(k)) {
+            store.delete(k);
+            deleted++;
+          }
+        }
+        return deleted;
+      }),
+      keys: vi.fn().mockImplementation(async (pattern) => {
+        // Simple prefix match for testing
+        const prefix = pattern.replace('*', '');
+        return Array.from(store.keys()).filter(k => k.startsWith(prefix));
+      }),
+      scan: vi.fn().mockResolvedValue(['0', []]),
+      quit: vi.fn().mockResolvedValue('OK'),
+      on: vi.fn().mockReturnThis(),
+    };
+  });
+  return { default: RedisMock };
+});
 
 // ── Mock: node-fetch ───────────────────────────────────────────────────────
 vi.mock('node-fetch', () => ({

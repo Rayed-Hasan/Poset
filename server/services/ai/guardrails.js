@@ -153,6 +153,14 @@ function formatGuardrails(guardrails) {
 /**
  * Invalidates the guardrail cache for a bot (call after bot config update).
  */
-export function invalidateGuardrailCache(botId) {
-  guardrailCache.delete(botId);
+export async function invalidateGuardrailCache(botId) {
+  fallbackCache.delete(botId);
+  const client = await getRedisClient();
+  if (client) {
+    try {
+      await client.del(`${REDIS_KEY_PREFIX}${botId}`);
+    } catch (err) {
+      logger.warn({ botId, error: err.message }, "[Guardrails] Failed to invalidate Redis cache");
+    }
+  }
 }

@@ -174,7 +174,7 @@ describe('embedBatch', () => {
     await embedBatch(['test']);
 
     const body = JSON.parse(fetch.mock.calls[0][1].body);
-    expect(body.model).toBe('text-embedding-ada-002');
+    expect(body.model).toBe('text-embedding-3-small');
   });
 
   it('should include Authorization header with API key', async () => {

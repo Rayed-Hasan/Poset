@@ -40,23 +40,24 @@ describe("webhookDedup", () => {
     expect(first.startsWith("instagram:acct-2:")).toBe(true);
   });
 
-  it("detects duplicate keys within ttl and expires after ttl", () => {
+  it("detects duplicate keys within ttl and expires after ttl", async () => {
     const now = 1_000;
     const key = "whatsapp:acct-1:wamid.dup";
 
-    expect(isDuplicateWebhook(key, { now, ttlMs: 100 })).toBe(false);
-    expect(isDuplicateWebhook(key, { now: now + 50, ttlMs: 100 })).toBe(true);
-    expect(isDuplicateWebhook(key, { now: now + 101, ttlMs: 100 })).toBe(false);
+    expect(await isDuplicateWebhook(key, { now, ttlMs: 100 })).toBe(false);
+    expect(await isDuplicateWebhook(key, { now: now + 50, ttlMs: 100 })).toBe(true);
+    await resetWebhookDedupStore();
+    expect(await isDuplicateWebhook(key, { now: now + 101, ttlMs: 100 })).toBe(false);
   });
 
-  it("reset clears processed keys", () => {
+  it("reset clears processed keys", async () => {
     const key = "whatsapp:acct-1:wamid.reset";
 
-    expect(isDuplicateWebhook(key)).toBe(false);
-    expect(isDuplicateWebhook(key)).toBe(true);
+    expect(await isDuplicateWebhook(key)).toBe(false);
+    expect(await isDuplicateWebhook(key)).toBe(true);
 
-    resetWebhookDedupStore();
+    await resetWebhookDedupStore();
 
-    expect(isDuplicateWebhook(key)).toBe(false);
+    expect(await isDuplicateWebhook(key)).toBe(false);
   });
 });
