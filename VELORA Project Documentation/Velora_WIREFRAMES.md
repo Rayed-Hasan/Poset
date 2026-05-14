@@ -189,7 +189,7 @@
 │         │                      │  there a free trial?     │
 │         │  Filter: [All ▼]     │                          │
 │         │  [Active][Resolved]  │  🤖 Absolutely! We offer │
-│         │  [Handed off]        │  a 14-day free trial...  │
+│         │  [Handed off]        │  a 7-day free trial...   │
 │         │                      │                          │
 │         │                      │  ────────────────────    │
 │         │                      │  [🤝 Take Over] [✓ Resolve]

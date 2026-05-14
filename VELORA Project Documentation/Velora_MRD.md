@@ -23,7 +23,7 @@
 | SMBs actively using WhatsApp for sales | est. 50M+ | Estimated |
 | TAM (addressable with Velora) | ~₹2,000Cr | Calculated: 50M × ₹40,000 ARPU |
 | SAM (reachable with current channels) | ~₹200Cr | 10% of TAM in target regions |
-| SOM (realistic Year 1) | ~₹20L | 5,000 customers × ₹4,000 ARPU |
+| SOM (realistic Year 1) | ~₹60L | 150 customers × ₹4,000 ARPU |
 
 ### 1.3 Target Geographies (Priority Order)
 
@@ -85,7 +85,7 @@
 | ManyChat | $15–$599/mo | Yes | Template-based | Basic | No | SMB/Creator |
 | Freshdesk | $15–$79/mo | Add-on | Limited | Yes | No | SMB/Mid |
 | Zendesk | $55–$115/mo | Add-on | Good | Yes | No | Mid-market |
-| WATI | $49–$299/mo | Yes (core) | Basic | Basic | No | SMB |
+| WATI | $99–$499/mo | Yes (core) | Basic | Basic | No | SMB |
 | Respond.io | $79–$299/mo | Yes | Medium | Yes | No | Mid-market |
 
 ### 3.2 Velora's Competitive Differentiation
@@ -144,9 +144,9 @@
 
 ### 5.2 Pricing Strategy
 
-- **14-day Growth trial** — default for all signups (no credit card for first 7 days)
+- **7-day Growth trial** — default for all signups (no credit card for first 7 days)
 - **Starter as retention tier** — when Growth trial ends, downgrade to Starter rather than full churn
-- **Annual discount** — 20% off for annual commitment (v1.5)
+- **Annual discount** — 20% off for annual commitment (live feature)
 - **Agency pricing** — custom, negotiated; anchor at $199/month for 10 workspaces
 
 ### 5.3 Key Metrics to Track
@@ -158,5 +158,5 @@
 | Monthly churn | < 5% |
 | NPS | > 40 |
 | CAC | < $30 |
-| LTV | > $300 |
+| LTV | > ₹45,900 (~$550) |
 | LTV:CAC ratio | > 10:1 |

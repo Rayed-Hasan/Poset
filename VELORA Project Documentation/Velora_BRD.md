@@ -20,7 +20,7 @@ The product generates revenue by charging businesses a monthly subscription to d
 
 | Objective | Measurable Outcome | Timeline |
 |---|---|---|
-| Generate recurring revenue | Reach ₹10,00,000 MRR | Month 6 |
+| Generate recurring revenue | Reach ₹1,80,000 MRR | Month 6 |
 | Validate product-market fit | < 5% monthly churn | Month 6 |
 | Prove WhatsApp sales agent value | 20%+ of converted leads assisted by sales agent | Month 4 |
 | Build distribution | 100 paying businesses | Month 3 |
@@ -151,7 +151,7 @@ Agency   (custom)               → future enterprise/channel revenue
 
 | Criterion | Target | Measurement |
 |---|---|---|
-| Revenue | ₹10,00,000 MRR by Month 6 | Razorpay MRR dashboard |
+| Revenue | ₹1,80,000 MRR by Month 6 | Razorpay MRR dashboard |
 | Retention | < 5% monthly churn | Razorpay churn tracking |
 | Activation | 60% of signups deploy a working bot | Product analytics |
 | NPS | > 40 | Monthly customer survey |

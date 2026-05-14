@@ -34,7 +34,7 @@
 
 | Item | v1.0 (OLD) | v2.1 (NOW) |
 |------|-----------|-----------| 
-| Free trial length | 14 days everywhere | **7-day trial on Starter plan only. Growth & Scale do not have a trial.** |
+| Free trial length | Longer trial everywhere | **7-day trial on Starter plan only. Growth & Scale do not have a trial.** |
 | Instagram | Missing entirely | **Featured as core channel across all pages** |
 | Audience | SMB-focused, India-first | **All business sizes, global-first** |
 | Channels | WhatsApp + Widget | **WhatsApp + Instagram DM + Web Widget** |
@@ -151,7 +151,7 @@ Drop "AI-powered support" from the tagline. It's a brand statement, not a featur
 
 ### ❌ SECTION: Free Trial Language — Global Find & Replace
 
-The old playbook said "14-day free trial" everywhere. The live codebase has a **7-day free trial on the Starter plan only**.
+The old playbook said a longer free trial everywhere. The live codebase has a **7-day free trial on the Starter plan only**.
 
 **Correct framing rules:**
 - Always say "7-day free trial" — never 14

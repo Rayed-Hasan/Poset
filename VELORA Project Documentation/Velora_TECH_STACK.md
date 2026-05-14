@@ -160,7 +160,7 @@ Response sent via Meta WhatsApp Cloud API
 | OpenRouter / GPT-4o-mini | Cost pressure or capability need | Fine-tuned open-source model |
 | Supabase pgvector | >10M embeddings, performance degradation | Dedicated Qdrant or Weaviate cluster |
 | Redis (Upstash) | High queue volume | Self-hosted Redis on dedicated instance |
-| Oracle Cloud (OCI) | ₹10L MRR+ | AWS ECS / Kubernetes |
+| Oracle Cloud (OCI) | ₹4L MRR+ | AWS ECS / Kubernetes |
 | Single-region | Latency complaints from specific regions | Multi-region Supabase + CDN routing |
 
 ---

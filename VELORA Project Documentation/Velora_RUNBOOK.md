@@ -128,7 +128,7 @@ RESEND_API_KEY=re_xxxxx
 
 VITE_SUPABASE_URL=https://xxxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJxxxx
-VITE_API_BASE_URL=https://api.velora.app/api/v1
+VITE_API_URL=https://api.velora.app
 ```
 
 ---

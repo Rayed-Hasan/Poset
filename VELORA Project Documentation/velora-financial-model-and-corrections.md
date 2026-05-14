@@ -432,11 +432,11 @@ Net:                                                       ₹2,40,190/month (~�
 ```
 
 ```
-Stage: ₹10L MRR target
-Target: 80 Starter + 200 Growth + 30 Scale
-MRR:    (80 × ₹1,299) + (200 × ₹2,999) + (30 × ₹7,999) = ₹9,44,020 ≈ ₹9.44L
-Net after COGS + infra:                                   ~₹7.2L/month
-Annual revenue run-rate:                                  ~₹1.13 Crore
+Stage: Year 1 MRR target (Month 12)
+Target: 75 Starter + 60 Growth + 15 Scale
+MRR:    (75 × ₹1,299) + (60 × ₹2,999) + (15 × ₹7,999) = ₹3,97,350 ≈ ₹3.97L
+Net after COGS + infra:                                   ~₹3.15L/month
+Annual revenue run-rate:                                  ~₹47.7L
 ```
 
 ---

@@ -17,7 +17,7 @@ Month:  1────2────3    4────5────6    7───
 
 ## Phase 1 — MVP (Month 1–3)
 
-**Theme:** Launch a working product that generates first ₹10L MRR
+**Theme:** Launch a working product that reaches ₹1.8L MRR by Month 6
 
 ### Deliverables
 

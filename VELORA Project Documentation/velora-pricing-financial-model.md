@@ -184,7 +184,7 @@ Not included:
   ✗ API access
   ✗ Overage allowed (hard cap — upgrade prompt)
 
-Trial: 14 days free, no card required
+Trial: 7 days free, no card required
 ```
 
 **Your unit economics on Starter:**
@@ -219,7 +219,7 @@ Included:
   ✓ Email + Chat support (24hr response)
   ✓ Overage: ₹3/100 messages after limit
 
-Trial: 14 days free, no card required
+Trial: 7 days free, no card required
 ```
 
 **Your unit economics on Growth:**
@@ -257,7 +257,7 @@ Included:
   ✓ Priority support (4hr response SLA)
   ✓ Overage: ₹2/100 messages after limit (cheaper per unit at scale)
 
-Trial: 14 days free, no card required (or book a demo call instead)
+Trial: 7 days free, no card required (or book a demo call instead)
 ```
 
 **Your unit economics on Scale:**
@@ -371,7 +371,7 @@ We built Velora because Intercom costs more than some businesses make in a day. 
 ```
 Why no free plan?
 We don't offer a free tier because we'd rather give you the real 
-product free for 14 days than a crippled version forever. 
+product free for 7 days than a crippled version forever. 
 Your trial includes everything — no feature locks, no fake limits.
 ```
 
@@ -384,7 +384,7 @@ This is actually a trust signal, not a weakness. It says: "we're a real business
 | Decision | Recommendation | Reason |
 |----------|---------------|--------|
 | Free tier | ❌ Remove it | Costs ₹79/user/month, zero revenue |
-| Free trial | ✅ 14 days, no card | Industry standard, high conversion |
+| Free trial | ✅ 7 days, no card | Industry standard, high conversion |
 | Demo mode | ✅ Interactive sandbox | Zero cost, high trust |
 | Starter price | ₹1,299/month | Psychological barrier is low, covers COGS with margin |
 | Growth price | ₹2,499/month | 81% gross margin, your core revenue driver |

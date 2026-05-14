@@ -711,7 +711,7 @@ const plans = [
     monthly: 999,
     annualTotal: 9990,
     annualEffective: 832,
-    cta: 'Start 14-day free trial',
+    cta: 'Start 7-day free trial',
     ctaNote: 'No credit card required',
     highlight: false,
     features: [
@@ -736,7 +736,7 @@ const plans = [
     monthly: 2499,
     annualTotal: 24990,
     annualEffective: 2082,
-    cta: 'Start 14-day free trial',
+    cta: 'Start 7-day free trial',
     ctaNote: 'No credit card required',
     highlight: true,
     features: [
