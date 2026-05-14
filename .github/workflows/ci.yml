@@ -53,6 +53,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Audit dependencies
+        run: npm audit --omit=dev --audit-level=high || true
+
       - name: Run tests
         run: npm test
         env:
@@ -105,3 +108,39 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t velora:ci-${{ github.sha }} .
+
+      - name: Verify image size
+        run: |
+          SIZE=$(docker image inspect velora:ci-${{ github.sha }} --format '{{.Size}}')
+          SIZE_MB=$((SIZE / 1024 / 1024))
+          echo "Image size: ${SIZE_MB}MB"
+          if [ "$SIZE_MB" -gt 500 ]; then
+            echo "::warning::Docker image exceeds 500MB target (${SIZE_MB}MB)"
+          fi
+
+  # -------------------------------------------------------------------------
+  # CI Gate — single required status check for branch protection
+  # Configure GitHub branch protection to require this job.
+  # -------------------------------------------------------------------------
+  ci-gate:
+    name: CI Gate
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [test-backend, test-frontend, docker-build]
+    steps:
+      - name: Evaluate CI results
+        run: |
+          if [[ "${{ needs.test-backend.result }}" != "success" ]]; then
+            echo "::error::Backend tests failed"
+            exit 1
+          fi
+          if [[ "${{ needs.test-frontend.result }}" != "success" ]]; then
+            echo "::error::Frontend build/tests failed"
+            exit 1
+          fi
+          if [[ "${{ needs.docker-build.result }}" != "success" ]]; then
+            echo "::error::Docker build failed"
+            exit 1
+          fi
+          echo "All CI checks passed ✅"
+
