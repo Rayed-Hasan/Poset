@@ -3,10 +3,10 @@ import { motion } from 'framer-motion';
 
 const ProductDemo = () => {
   const callouts = [
-    { top: '21%', left: '15%', label: 'Knowledge Core', desc: 'Grounded answers from your docs' },
-    { top: '34%', left: '58%', label: 'Lead Scoring', desc: 'Prioritizes high-intent buyers' },
-    { top: '61%', left: '68%', label: 'Inbox View', desc: 'Website and WhatsApp together' },
-    { top: '74%', left: '24%', label: 'Automation Logs', desc: 'Full decision transparency' },
+    { top: '10%', left: '20%', label: 'Pipeline Overview', desc: 'Track every stage at a glance' },
+    { top: '10%', left: '62%', label: 'Lead Scoring', desc: 'AI-ranked by conversion intent' },
+    { top: '55%', left: '62%', label: 'Multi-channel', desc: 'WhatsApp, Email & Web unified' },
+    { top: '70%', left: '20%', label: 'CRM Contacts', desc: 'Full prospect history in one view' },
   ];
 
   return (
@@ -47,12 +47,12 @@ const ProductDemo = () => {
           <div className="relative rounded-[30px] border border-[#d4cab8] bg-[#f0e8dc] p-3 shadow-[0_30px_70px_-42px_rgba(22,21,18,0.45)] overflow-hidden">
             <div className="rounded-[22px] border border-[#d8d0c2] bg-[#f7f2e9] p-2">
               <img
-                src="/dashboard-mockup.png"
-                alt="Velora dashboard demo"
+                src="/dashboard-new-2.png"
+                alt="Velora CRM dashboard — AI-qualified leads with multi-channel tracking"
                 className="w-full h-auto rounded-[14px] border border-[#d8d0c2]"
                 loading="lazy"
-                width="1400"
-                height="850"
+                width="1365"
+                height="650"
               />
             </div>
 
@@ -79,7 +79,7 @@ const ProductDemo = () => {
             </div>
 
             <div className="mt-5 text-center text-[12px] text-[#665f53] font-medium">
-              This is what your support operations look like inside Velora.
+              This is what your sales pipeline looks like inside Velora.
             </div>
           </div>
         </motion.div>

@@ -119,8 +119,8 @@ const Hero = () => {
           <div className="relative w-full rounded-[30px] border border-[#d5ccbd] bg-[#f0e8dc] p-3 shadow-[0_30px_60px_-44px_rgba(22,21,18,0.42)]">
             <div className="rounded-[22px] border border-[#d8d0c2] bg-[#f7f2e9] p-2">
               <motion.img
-                src="/dashboard-mockup.png"
-                alt="Velora dashboard — AI support for WhatsApp, Instagram and web"
+                src="/dashboard-new-1.png"
+                alt="Velora dashboard — Growth Operations View with CSAT, deflection rate and AI spend monitor"
                 className="hero-dashboard w-full rounded-[14px] border border-[#d8d0c2]"
                 loading="eager"
                 whileHover={{ filter: 'brightness(1.04)' }}

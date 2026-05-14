@@ -40,11 +40,14 @@ function createLocalWorkspace(name = "My Workspace") {
     globalThis.crypto?.randomUUID?.() ||
     `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
+  // Use growth plan in development to bypass restrictions
+  const isDevelopment = import.meta.env.DEV;
+
   return {
     id,
     name: normalizedName,
     slug: `${slugBase}-${Date.now().toString(36)}`,
-    plan: "starter",
+    plan: isDevelopment ? "growth" : "starter",
     user_role: "admin",
     is_local_fallback: true,
     created_at: new Date().toISOString(),
@@ -233,6 +236,34 @@ export const useAuthStore = create((set, get) => ({
 
   // --- Login ---
   login: async (email, password) => {
+    // Development bypass: create local user without backend
+    if (import.meta.env.DEV) {
+      const mockUser = {
+        id: `dev-user-${Date.now()}`,
+        email: email,
+        user_metadata: { full_name: "Dev User" },
+        created_at: new Date().toISOString(),
+      };
+      
+      const mockSession = {
+        access_token: `dev-token-${Date.now()}`,
+        user: mockUser,
+        expires_at: Date.now() + 3600000,
+      };
+
+      set({
+        session: mockSession,
+        user: mockUser,
+      });
+
+      localStorage.setItem("token", mockSession.access_token);
+      
+      // Create local workspace
+      get().provisionLocalWorkspace("Dev Workspace", { onlyIfMissing: true });
+      
+      return { ...mockSession, mfaEnabled: false };
+    }
+
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -261,6 +292,34 @@ export const useAuthStore = create((set, get) => ({
 
   // --- Google OAuth Login ---
   loginWithGoogle: async () => {
+    // Development bypass: create local user without backend
+    if (import.meta.env.DEV) {
+      const mockUser = {
+        id: `dev-user-${Date.now()}`,
+        email: "dev@example.com",
+        user_metadata: { full_name: "Dev Google User" },
+        created_at: new Date().toISOString(),
+      };
+      
+      const mockSession = {
+        access_token: `dev-token-${Date.now()}`,
+        user: mockUser,
+        expires_at: Date.now() + 3600000,
+      };
+
+      set({
+        session: mockSession,
+        user: mockUser,
+      });
+
+      localStorage.setItem("token", mockSession.access_token);
+      
+      // Create local workspace
+      get().provisionLocalWorkspace("Google Dev Workspace", { onlyIfMissing: true });
+      
+      return mockSession;
+    }
+
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -278,6 +337,34 @@ export const useAuthStore = create((set, get) => ({
 
   // --- Signup ---
   signup: async ({ email, password, fullName, companyName, deviceFingerprint }) => {
+    // Development bypass: create local user without backend
+    if (import.meta.env.DEV) {
+      const mockUser = {
+        id: `dev-user-${Date.now()}`,
+        email: email,
+        user_metadata: { full_name: fullName || "Dev User" },
+        created_at: new Date().toISOString(),
+      };
+      
+      const mockSession = {
+        access_token: `dev-token-${Date.now()}`,
+        user: mockUser,
+        expires_at: Date.now() + 3600000,
+      };
+
+      set({
+        session: mockSession,
+        user: mockUser,
+      });
+
+      localStorage.setItem("token", mockSession.access_token);
+      
+      // Create local workspace with company name
+      get().provisionLocalWorkspace(companyName || "Dev Workspace", { onlyIfMissing: true });
+      
+      return mockSession;
+    }
+
     try {
       await api.post("/api/v1/auth/register", {
         full_name: fullName,

@@ -42,8 +42,15 @@ export default function CreateWorkspace() {
   const checkoutIntent = parseCheckoutIntent(searchParams);
   const signupSource = searchParams.get('source') || 'direct';
   const isMigration = signupSource.includes('migration');
+  const isPostPayment = searchParams.get('post_payment') === '1';
 
   const routeAfterWorkspaceCreated = (supportsCheckout = true) => {
+    // If this is post-payment from quick setup, go to dashboard
+    if (isPostPayment) {
+      navigate('/dashboard');
+      return;
+    }
+
     if (supportsCheckout && hasCheckoutIntent && checkoutIntent.autostart) {
       const billingParams = new URLSearchParams({
         upgrade: checkoutIntent.plan,

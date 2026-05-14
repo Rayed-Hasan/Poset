@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CreditCard, CheckCircle2, Zap, ArrowUpRight, History, ShieldCheck, HelpCircle, Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -34,12 +34,16 @@ const PLAN_DESCRIPTIONS = {
 };
 
 export default function Billing() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { data: workspace, isLoading: wsLoading } = useWorkspace();
   const createOrderMutation = useCreateOrder();
   const verifyMutation = useVerifyPayment();
   const [upgradingPlan, setUpgradingPlan] = useState(null);
   const autostartAttemptedRef = useRef(false);
+  
+  // Quick setup detection
+  const isQuickSetupFlow = searchParams.get('quick_setup') === '1';
 
   const currentPlan = workspace?.plan || 'starter';
   const requestedUpgrade = searchParams.get('upgrade');
@@ -163,6 +167,17 @@ export default function Billing() {
               plan,
               billing: billingCycle,
             });
+            
+            // If this is quick setup flow, redirect to onboarding after successful payment
+            if (isQuickSetupFlow) {
+              toast.success('Payment successful! Redirecting to setup...');
+              setTimeout(() => {
+                navigate('/onboarding?post_payment=1');
+              }, 1500);
+              return;
+            }
+            
+            toast.success('Payment successful! Plan upgraded.');
           } catch {
             toast.error('Payment verification failed. Contact support.');
           }

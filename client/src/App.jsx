@@ -17,6 +17,7 @@ const Reports = lazy(() => import('./pages/dashboard/Reports'));
 // Auth Pages
 const Login = lazy(() => import('./pages/auth/Login'));
 const Signup = lazy(() => import('./pages/auth/Signup'));
+const QuickSetup = lazy(() => import('./pages/auth/QuickSetup'));
 const CreateWorkspace = lazy(() => import('./pages/auth/CreateWorkspace'));
 const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
@@ -109,13 +110,18 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/auth/mfa/challenge" state={{ from: location }} replace />;
   }
 
-  // If user is logged in but has no workspaces, force them to onboarding
+  // If user is logged in but has no workspaces, force them to quick setup
   // unless they are already there.
-  if (workspaces.length === 0 && location.pathname !== '/onboarding') {
-    return <Navigate to="/onboarding" replace />;
+  if (workspaces.length === 0 && location.pathname !== '/quick-setup') {
+    return <Navigate to="/quick-setup" replace />;
   }
 
-  // If user has workspaces and is trying to go to onboarding, send them to dashboard
+  // If user has workspaces and is trying to go to quick setup, send them to dashboard
+  if (workspaces.length > 0 && location.pathname === '/quick-setup') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  // Keep backward compatibility for /onboarding route
   if (workspaces.length > 0 && location.pathname === '/onboarding') {
     return <Navigate to="/dashboard" replace />;
   }
@@ -150,6 +156,11 @@ function GrowthRoute({ children, feature = 'growth_feature' }) {
         <div className="w-10 h-10 border-2 border-text-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
+  }
+
+  // Bypass plan restrictions in development
+  if (import.meta.env.DEV) {
+    return children;
   }
 
   const plan = workspace?.plan === 'pro' ? 'scale' : (workspace?.plan || 'starter');
@@ -191,6 +202,7 @@ function App() {
           <Route path="/auth/mfa/setup" element={<ProtectedRoute>{withSuspense(<MfaSetup />)}</ProtectedRoute>} />
           <Route path="/auth/mfa/challenge" element={withSuspense(<MfaChallenge />)} />
           <Route path="/invite/:token" element={withSuspense(<InviteAccept />)} />
+          <Route path="/quick-setup" element={<ProtectedRoute>{withSuspense(<QuickSetup />)}</ProtectedRoute>} />
           <Route path="/onboarding" element={<ProtectedRoute>{withSuspense(<CreateWorkspace />)}</ProtectedRoute>} />
 
           {/* Redirect root to dashboard */}

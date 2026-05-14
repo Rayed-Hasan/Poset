@@ -4,15 +4,15 @@ import { motion } from 'framer-motion';
 const SocialProof = () => {
   const testimonials = [
     {
-      quote: 'Placeholder: customer quote from a solo founder or freelancer.',
+      quote: 'Be our first solo founder to experience Velora! Start your free trial and get featured here.',
       label: 'Solo Founder / Freelancer',
     },
     {
-      quote: 'Placeholder: customer quote from a growing mid-size business.',
+      quote: 'Join us as our first mid-size business partner! Launch your AI assistant and share your success story.',
       label: 'Mid-Size Business',
     },
     {
-      quote: 'Placeholder: customer quote from an agency or enterprise team.',
+      quote: 'Be our pioneering agency or enterprise user! Transform your customer support and get featured.',
       label: 'Agency / Enterprise',
     },
   ];

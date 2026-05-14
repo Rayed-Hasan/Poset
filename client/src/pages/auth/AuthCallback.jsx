@@ -33,12 +33,12 @@ export default function AuthCallback() {
 
       const workspaces = useAuthStore.getState().workspaces;
       if (workspaces.length === 0) {
-        const onboardingParams = new URLSearchParams(
+        const quickSetupParams = new URLSearchParams(
           pendingIntent?.startsWith("?") ? pendingIntent.slice(1) : pendingIntent || ""
         );
-        if (pendingSource) onboardingParams.set("source", pendingSource);
-        const onboardingSearch = onboardingParams.toString();
-        navigate(`/onboarding${onboardingSearch ? `?${onboardingSearch}` : ""}`, { replace: true });
+        if (pendingSource) quickSetupParams.set("source", pendingSource);
+        const quickSetupSearch = quickSetupParams.toString();
+        navigate(`/quick-setup${quickSetupSearch ? `?${quickSetupSearch}` : ""}`, { replace: true });
       } else {
         if (pendingIntent) {
           const parsed = new URLSearchParams(pendingIntent.startsWith("?") ? pendingIntent.slice(1) : pendingIntent);

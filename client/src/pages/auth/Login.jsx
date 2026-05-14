@@ -52,6 +52,8 @@ export default function Login() {
   const navigate = useNavigate();
   const login = useAuthStore((s) => s.login);
   const loginWithGoogle = useAuthStore((s) => s.loginWithGoogle);
+  const workspaces = useAuthStore((s) => s.workspaces);
+  const loading = useAuthStore((s) => s.loading);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -64,8 +66,16 @@ export default function Login() {
         navigate(`/invite/${pendingInviteToken}`);
         return;
       }
-      const wsId = localStorage.getItem('workspaceId');
-      navigate(wsId ? '/dashboard' : '/onboarding');
+      // Wait a moment for workspaces to load, then route appropriately
+      setTimeout(() => {
+        const wsId = localStorage.getItem('workspaceId');
+        const currentWorkspaces = useAuthStore.getState().workspaces;
+        if (currentWorkspaces.length === 0) {
+          navigate('/quick-setup');
+        } else {
+          navigate('/dashboard');
+        }
+      }, 100);
     } catch (err) {
       setError(err.message || 'Invalid email or password.');
     } finally {

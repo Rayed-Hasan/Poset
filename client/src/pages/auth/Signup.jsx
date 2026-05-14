@@ -108,7 +108,16 @@ export default function Signup() {
       }
       if (signupSource) onboardingParams.set('source', signupSource);
       const onboardingSearch = onboardingParams.toString();
-      navigate(`/onboarding${onboardingSearch ? `?${onboardingSearch}` : ''}`);
+      // Redirect to quick setup for new Option B flow
+      const quickSetupParams = new URLSearchParams();
+      if (hasCheckoutIntent) {
+        const intent = buildCheckoutIntentSearch(checkoutIntent);
+        const intentParams = new URLSearchParams(intent.startsWith('?') ? intent.slice(1) : intent);
+        intentParams.forEach((value, key) => quickSetupParams.set(key, value));
+      }
+      if (signupSource) quickSetupParams.set('source', signupSource);
+      const quickSetupSearch = quickSetupParams.toString();
+      navigate(`/quick-setup${quickSetupSearch ? `?${quickSetupSearch}` : ''}`);
     } catch (err) {
       setError(err.message || 'Failed to create account.');
     } finally {
