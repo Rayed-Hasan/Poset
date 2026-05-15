@@ -1,4 +1,4 @@
-# 📦 VELORA PRODUCTION — TECH STACK & QUICK REFERENCE
+# 📦 poset PRODUCTION — TECH STACK & QUICK REFERENCE
 
 ## Complete Technology Requirements
 

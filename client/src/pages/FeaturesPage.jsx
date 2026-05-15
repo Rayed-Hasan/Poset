@@ -45,7 +45,7 @@ const featureBlocks = [
   {
     title: 'Knowledge Base',
     subtitle: 'Train it once. It remembers everything.',
-    body: 'Upload docs and URLs. Velora indexes content into vector memory and uses it for grounded responses.',
+    body: 'Upload docs and URLs. poset indexes content into vector memory and uses it for grounded responses.',
     included: [
       'PDF, doc, and text upload',
       'URL scraping and indexing',
@@ -110,10 +110,10 @@ const FeaturesPage = () => {
   return (
     <>
       <Helmet>
-        <title>Velora Features — WhatsApp Bot, Instagram DM Automation, AI Support & More</title>
+        <title>poset Features — WhatsApp Bot, Instagram DM Automation, AI Support & More</title>
         <meta
           name="description"
-          content="Everything Velora does: AI customer support, WhatsApp and Instagram automation, sales workflows, analytics, and web chat widget. Works for any business, any size."
+          content="Everything poset does: AI customer support, WhatsApp and Instagram automation, sales workflows, analytics, and web chat widget. Works for any business, any size."
         />
       </Helmet>
 

@@ -1,4 +1,4 @@
-# Velora — Database Schema & ER Diagram
+# poset — Database Schema & ER Diagram
 
 | Version | 1.0 | Engine | PostgreSQL 15 + pgvector |
 |---|---|---|---|

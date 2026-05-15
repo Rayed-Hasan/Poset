@@ -1,4 +1,4 @@
-# Velora — Tech Stack
+# poset — Tech Stack
 
 | Field | Detail |
 |---|---|
@@ -9,7 +9,7 @@
 
 ## 1. Overview
 
-Velora is a multi-tenant B2B SaaS platform. The stack is chosen for speed of development, cost-efficiency at early scale, and a clear upgrade path as the business grows.
+poset is a multi-tenant B2B SaaS platform. The stack is chosen for speed of development, cost-efficiency at early scale, and a clear upgrade path as the business grows.
 
 ---
 

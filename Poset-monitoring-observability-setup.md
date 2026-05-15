@@ -1,4 +1,4 @@
-# Velora — Monitoring & Observability Setup
+# poset — Monitoring & Observability Setup
 ### Agent Task List | Oracle Cloud VM + Cloudflare Pages | JavaScript
 
 ---
@@ -314,7 +314,7 @@ To activate during a cost spike: SSH into VM → update `.env.production` → `d
 **File:** `docs/runbook-incident.md` *(create this file in repo root)*
 
 ```markdown
-# Velora Incident Runbook
+# poset Incident Runbook
 
 > Last updated: [date]
 > Stack: Oracle Cloud VM (backend) + Cloudflare Pages (frontend) + Supabase + Upstash Redis
@@ -334,7 +334,7 @@ Check in this order:
 2. Oracle Cloud status:   ocistatus.oracle.com
 3. SSH into VM:           ssh ubuntu@<VM_IP>
 4. Container status:      docker ps -a
-5. App logs:              docker logs velora-backend --tail=100
+5. App logs:              docker logs poset-backend --tail=100
 6. Supabase health:       supabase.com/dashboard → your project
 
 ### Step 3 — Common fixes
@@ -350,7 +350,7 @@ Check in this order:
 
 ### Step 4 — Rollback procedure
 ssh ubuntu@<VM_IP>
-cd /opt/velora
+cd /opt/poset
 docker compose up -d --scale app=0
 # Edit compose.yml → set image tag to last known good version
 docker compose up -d
@@ -411,13 +411,13 @@ git diff HEAD~1 server/src/lib/prompts.ts
 
 | Resource              | URL / Command                                      |
 |-----------------------|----------------------------------------------------|
-| SSH into VM           | ssh ubuntu@<VM_IP> -i ~/.ssh/velora_oracle         |
-| View app logs         | docker logs velora-backend --follow                |
+| SSH into VM           | ssh ubuntu@<VM_IP> -i ~/.ssh/poset_oracle         |
+| View app logs         | docker logs poset-backend --follow                |
 | Restart app           | docker compose restart app                         |
 | Full restart          | docker compose down && docker compose up -d        |
 | Supabase dashboard    | supabase.com/dashboard                             |
 | Upstash dashboard     | console.upstash.com                                |
-| Sentry issues         | sentry.io/organizations/velora/issues              |
+| Sentry issues         | sentry.io/organizations/poset/issues              |
 | UptimeRobot           | uptimerobot.com/dashboard                          |
 | Status page           | instatus.com/dashboard                             |
 | Cloudflare Pages      | dash.cloudflare.com → Pages                        |
@@ -428,7 +428,7 @@ git diff HEAD~1 server/src/lib/prompts.ts
 ## Task 5 — Instatus Status Page
 
 - Go to **instatus.com** → create free account
-- Create new status page → name: **"Velora Status"**
+- Create new status page → name: **"poset Status"**
 - Add these components:
   - `API & Backend`
   - `WhatsApp Bot`

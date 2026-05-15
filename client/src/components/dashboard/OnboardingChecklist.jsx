@@ -180,7 +180,7 @@ export default function OnboardingChecklist() {
           <div className="mb-3 rounded-xl border border-border bg-main/20 px-4 py-3">
             <p className="text-[12px] font-semibold text-text-primary">Concierge onboarding is enabled for this workspace.</p>
             <p className="mt-1 text-[11px] text-text-muted">
-              Setup actions are managed by Velora operators. Reach out to your onboarding manager for progress updates.
+              Setup actions are managed by poset operators. Reach out to your onboarding manager for progress updates.
             </p>
           </div>
         )}
@@ -232,7 +232,7 @@ export default function OnboardingChecklist() {
             animate={{ opacity: 1 }}
             className="mt-4 p-3 bg-shell rounded-xl text-center text-[12px] font-semibold text-text-primary"
           >
-            You are all set. Velora is live for your customers.
+            You are all set. poset is live for your customers.
           </motion.div>
         )}
       </motion.div>

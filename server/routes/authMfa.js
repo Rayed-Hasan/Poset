@@ -21,7 +21,7 @@ import { sendSmsOtp } from '../services/sms/smsProvider.js';
 const router = express.Router();
 
 // TOTP Issuer name for authenticator apps
-const ISSUER = 'Velora';
+const ISSUER = 'poset';
 
 // SMS OTP settings
 const SMS_OTP_LENGTH = 6;

@@ -1,8 +1,8 @@
-# 🤖 VELORA PRODUCTION READINESS — CLI AGENT EXECUTION GUIDE
+# 🤖 poset PRODUCTION READINESS — CLI AGENT EXECUTION GUIDE
 
 ## Quick Summary
 
-**Goal:** Convert Velora from **4.1/10 production-ready** to **10/10 production-grade**
+**Goal:** Convert poset from **4.1/10 production-ready** to **10/10 production-grade**
 
 **Timeline:** 6 weeks of focused work
 
@@ -199,7 +199,7 @@ npm run dev                     # Start dev server
 k6 run server/tests/load/api.load.test.js
 
 # Docker
-docker build -t velora:latest .
+docker build -t poset:latest .
 docker-compose up              # Full stack locally
 
 # CI/CD
@@ -245,7 +245,7 @@ git push origin main            # Trigger GitHub Actions
 
 ### Phase 5 (Deployment)
 ```
-✅ docker build -t velora:test . — Image builds successfully
+✅ docker build -t poset:test . — Image builds successfully
 ✅ docker-compose up — Full stack runs locally
 ✅ GitHub Actions CI passes on PR
 ✅ GitHub Actions CD deploys on merge to main

@@ -1,8 +1,8 @@
-# 📚 VELORA PRODUCTION READINESS — MASTER INDEX
+# 📚 poset PRODUCTION READINESS — MASTER INDEX
 
 **Welcome to your complete roadmap to production-grade software.**
 
-This folder contains everything your CLI agent needs to transform Velora from **4.1/10** to **10/10** across all 12 quality areas.
+This folder contains everything your CLI agent needs to transform poset from **4.1/10** to **10/10** across all 12 quality areas.
 
 ---
 
@@ -187,7 +187,7 @@ Print or bookmark these:
 All documents are in root directory:
 
 ```
-velora/
+poset/
 ├── QUICK_REFERENCE.md          ← Visual timeline
 ├── PRODUCTION_ROADMAP.md        ← Detailed phases
 ├── AGENT_INSTRUCTIONS.md        ← For CLI agent
@@ -251,7 +251,7 @@ You know you're done when:
 ### Option A: Automated CLI Agent
 ```bash
 # Agent reads AGENT_INSTRUCTIONS.md and kicks off
-node cli-agent --project velora --mode production
+node cli-agent --project poset --mode production
 ```
 
 ### Option B: Manual Execution
@@ -278,7 +278,7 @@ git add . && git commit -m "feat: Phase 1A - Testing infrastructure"
 Use this to track your journey:
 
 ```markdown
-## Velora Production Readiness Progress
+## poset Production Readiness Progress
 
 **Start Date:** [DATE]
 **Target Launch:** 6 weeks from start date
@@ -321,7 +321,7 @@ No take-backs, full confidence, enterprise-grade launch.
 
 You're doing the second best thing by building this roadmap now, instead of learning it painfully in production.
 
-**Let's make Velora bulletproof.**
+**Let's make poset bulletproof.**
 
 ---
 

@@ -92,7 +92,7 @@ router.get("/ready", async (_req, res) => {
 router.get("/", async (_req, res) => {
   res.status(200).json({
     status: "ok",
-    service: "Velora API",
+    service: "poset API",
     version: "2.0.0",
     uptime_seconds: Math.floor((Date.now() - startTime) / 1000),
     timestamp: new Date().toISOString(),

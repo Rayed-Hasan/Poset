@@ -312,8 +312,8 @@ describe("knowledge route handlers", () => {
       workspaceId: "ws-1",
       body: {
         bot_id: "11111111-1111-1111-1111-111111111111",
-        question: "What is Velora?",
-        answer: "Velora is an AI sales bot.",
+        question: "What is poset?",
+        answer: "poset is an AI sales bot.",
       },
     });
     const res = createMockResponse();
@@ -336,8 +336,8 @@ describe("knowledge route handlers", () => {
       workspaceId: "ws-1",
       body: {
         bot_id: "11111111-1111-1111-1111-111111111111",
-        question: "What is Velora?",
-        answer: "Velora is an AI sales bot.",
+        question: "What is poset?",
+        answer: "poset is an AI sales bot.",
       },
     });
     const res = createMockResponse();

@@ -1,10 +1,10 @@
-# Velora — Runbook & Playbook
+# poset — Runbook & Playbook
 
 ---
 
 # Part A — Runbook (Operational Procedures)
 
-A runbook documents how to operate the Velora platform — deployments, maintenance, monitoring, and recovery procedures.
+A runbook documents how to operate the poset platform — deployments, maintenance, monitoring, and recovery procedures.
 
 ---
 
@@ -13,8 +13,8 @@ A runbook documents how to operate the Velora platform — deployments, maintena
 | Environment | Backend URL | Frontend URL | Supabase Project |
 |---|---|---|---|
 | Local | localhost:5000 | localhost:5173 | local via Docker |
-| Staging | staging-api.velora.app | staging.velora.app | velora-staging |
-| Production | api.velora.app | velora.app | velora-prod |
+| Staging | staging-api.poset.app | staging.poset.app | poset-staging |
+| Production | api.poset.app | poset.app | poset-prod |
 
 ---
 
@@ -43,7 +43,7 @@ All merges to `main` trigger automatic deployment.
 ssh <oracle-user>@<oracle-vm-public-ip>
 
 # Deploy latest backend
-cd /opt/velora
+cd /opt/poset
 git pull origin main
 docker compose up -d --build
 
@@ -95,7 +95,7 @@ supabase db push --db-url $PROD_DATABASE_URL
 # Server
 NODE_ENV=production
 PORT=5000
-ALLOWED_ORIGIN=https://velora.app
+ALLOWED_ORIGIN=https://poset.app
 
 # Supabase
 SUPABASE_URL=https://xxxxx.supabase.co
@@ -128,7 +128,7 @@ RESEND_API_KEY=re_xxxxx
 
 VITE_SUPABASE_URL=https://xxxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJxxxx
-VITE_API_URL=https://api.velora.app
+VITE_API_URL=https://api.poset.app
 ```
 
 ---
@@ -139,8 +139,8 @@ VITE_API_URL=https://api.velora.app
 
 ```bash
 # Backend health
-curl https://api.velora.app/
-# Expected: { "status": "ok", "service": "Velora Support Bot API" }
+curl https://api.poset.app/
+# Expected: { "status": "ok", "service": "poset Support Bot API" }
 
 # Check Supabase
 # Supabase dashboard → Project → Health
@@ -150,7 +150,7 @@ redis-cli -u $REDIS_URL ping
 # Expected: PONG
 
 # Check WhatsApp webhook
-curl -X GET "https://api.velora.app/api/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=$META_WEBHOOK_VERIFY_TOKEN&hub.challenge=test"
+curl -X GET "https://api.poset.app/api/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=$META_WEBHOOK_VERIFY_TOKEN&hub.challenge=test"
 # Expected: "test"
 ```
 
@@ -173,7 +173,7 @@ curl -X GET "https://api.velora.app/api/webhooks/whatsapp?hub.mode=subscribe&hub
 ```bash
 # If a document is stuck in 'processing' status
 # Option 1: Via API
-curl -X POST https://api.velora.app/api/v1/knowledge/reprocess/:documentId \
+curl -X POST https://api.poset.app/api/v1/knowledge/reprocess/:documentId \
   -H "Authorization: Bearer <admin_token>"
 
 # Option 2: Direct BullMQ
@@ -221,7 +221,7 @@ WHERE workspace_id = 'uuid' AND type = 'whatsapp';
 
 ## 6. Incident Response Procedure
 
-For detailed procedures, see [INCIDENT_RESPONSE.md](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/runbooks/INCIDENT_RESPONSE.md).
+For detailed procedures, see [INCIDENT_RESPONSE.md](file:///c:/Users/INDIA/OneDrive/Desktop/poset/server/runbooks/INCIDENT_RESPONSE.md).
 
 ### Severity Levels
 
@@ -247,11 +247,11 @@ For detailed procedures, see [INCIDENT_RESPONSE.md](file:///c:/Users/INDIA/OneDr
 
 Detailed guides for specific failure scenarios:
 
-- **Database Outage**: [DATABASE_DOWN.md](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/runbooks/DATABASE_DOWN.md) (Supabase triage & mitigation)
-- **Redis/Queue Issues**: [REDIS_DOWN.md](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/runbooks/REDIS_DOWN.md) (BullMQ & rate-limit degradation)
-- **Webhook Failures**: [WEBHOOK_PROVIDER_ISSUES.md](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/runbooks/WEBHOOK_PROVIDER_ISSUES.md) (Meta/Razorpay signature issues)
-- **LLM/AI Outage**: [LLM_OUTAGE.md](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/runbooks/LLM_OUTAGE.md) (OpenRouter failures & fallbacks)
-- **Security Incident**: [SECURITY_INCIDENT.md](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/runbooks/SECURITY_INCIDENT.md) (Token leaks & notification steps)
+- **Database Outage**: [DATABASE_DOWN.md](file:///c:/Users/INDIA/OneDrive/Desktop/poset/server/runbooks/DATABASE_DOWN.md) (Supabase triage & mitigation)
+- **Redis/Queue Issues**: [REDIS_DOWN.md](file:///c:/Users/INDIA/OneDrive/Desktop/poset/server/runbooks/REDIS_DOWN.md) (BullMQ & rate-limit degradation)
+- **Webhook Failures**: [WEBHOOK_PROVIDER_ISSUES.md](file:///c:/Users/INDIA/OneDrive/Desktop/poset/server/runbooks/WEBHOOK_PROVIDER_ISSUES.md) (Meta/Razorpay signature issues)
+- **LLM/AI Outage**: [LLM_OUTAGE.md](file:///c:/Users/INDIA/OneDrive/Desktop/poset/server/runbooks/LLM_OUTAGE.md) (OpenRouter failures & fallbacks)
+- **Security Incident**: [SECURITY_INCIDENT.md](file:///c:/Users/INDIA/OneDrive/Desktop/poset/server/runbooks/SECURITY_INCIDENT.md) (Token leaks & notification steps)
 
 ---
 
@@ -283,7 +283,7 @@ Detailed guides for specific failure scenarios:
    a. Sent messages outside 24h window without template
    b. High spam rate (users marking as spam)
    c. Opt-out not respected
-4. Immediate: disconnect integration in Velora dashboard
+4. Immediate: disconnect integration in poset dashboard
 5. Review customer's conversation logs for policy violations
 6. If template issue: help customer create approved templates
 7. If spam issue: review bot persona, make responses less aggressive

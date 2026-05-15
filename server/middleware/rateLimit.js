@@ -139,7 +139,7 @@ export const webhookLimiter = createLimiter({
   windowMs: 60 * 1000,
   max: 100,
   prefix: "rl:webhook:",
-  skip: (req) => req.headers["x-velora-retry-job"] === "1",
+  skip: (req) => req.headers["x-poset-retry-job"] === "1",
   message: {
     error: "Webhook rate limit exceeded.",
     code: "RATE_LIMITED",

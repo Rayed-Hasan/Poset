@@ -15,7 +15,7 @@ describe('User Journey: API Health and Core Flows', () => {
     it('should return 200 on root health check', async () => {
       const res = await request(app).get('/');
       expect(res.status).toBe(200);
-      expect(res.body.service).toBe('Velora API');
+      expect(res.body.service).toBe('poset API');
       expect(res.body.status).toBe('ok');
       expect(res.body.version).toBeTruthy();
     });

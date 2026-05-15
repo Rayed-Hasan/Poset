@@ -54,7 +54,7 @@ export default function Header({ onMenuClick }) {
         </button>
 
         {/* Breadcrumbs */}
-        <span className="hidden sm:inline text-[12px] text-text-muted">Velora</span>
+        <span className="hidden sm:inline text-[12px] text-text-muted">poset</span>
         <span className="hidden sm:inline text-[12px] text-text-light">/</span>
         <span className="text-[12px] text-text-primary font-medium">{currentPage}</span>
 

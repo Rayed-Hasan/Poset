@@ -334,7 +334,7 @@ export default function CreateWorkspace() {
                 </div>
                 <h2 className="text-[28px] font-bold text-text-primary tracking-tight mb-3">All systems operational</h2>
                 <p className="text-[14px] text-text-muted font-medium leading-relaxed max-w-[320px] mx-auto mb-10">
-                  Your workspace **{formData.name || 'Velora Instance'}** has been provisioned with a **{formData.personality}** agent core.
+                  Your workspace **{formData.name || 'poset Instance'}** has been provisioned with a **{formData.personality}** agent core.
                 </p>
                 
                 <div className="space-y-3">

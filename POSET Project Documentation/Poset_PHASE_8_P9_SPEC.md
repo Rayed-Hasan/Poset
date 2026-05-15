@@ -1,4 +1,4 @@
-# Velora — Phase 8 & 9 Technical Specification
+# poset — Phase 8 & 9 Technical Specification
 
 | Phase | Title | Theme | Status |
 |---|---|---|---|

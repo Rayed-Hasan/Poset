@@ -12,11 +12,11 @@ const principles = [
   },
   {
     title: 'The conversation is the channel.',
-    body: 'Customers already message on WhatsApp, Instagram, and website chat. Velora is built around real channel behavior, not legacy ticket queues.',
+    body: 'Customers already message on WhatsApp, Instagram, and website chat. poset is built around real channel behavior, not legacy ticket queues.',
   },
   {
     title: 'Transparency over trickery.',
-    body: 'You control your AI persona name, tone, and disclosure style. Velora gives you controls, not forced scripts.',
+    body: 'You control your AI persona name, tone, and disclosure style. poset gives you controls, not forced scripts.',
   },
   {
     title: 'Pricing that grows with you.',
@@ -47,10 +47,10 @@ const AboutPage = () => {
   return (
     <>
       <Helmet>
-        <title>About Velora — AI-Powered Conversations for Businesses of Every Size</title>
+        <title>About poset — AI-Powered Conversations for Businesses of Every Size</title>
         <meta
           name="description"
-          content="Velora is an AI customer support and sales automation platform for WhatsApp, Instagram, and web. Built to scale from solo founders to enterprise teams. Learn our story."
+          content="poset is an AI customer support and sales automation platform for WhatsApp, Instagram, and web. Built to scale from solo founders to enterprise teams. Learn our story."
         />
       </Helmet>
 
@@ -77,13 +77,13 @@ const AboutPage = () => {
             </h1>
             <div className="mt-8 space-y-5 text-[16px] leading-[1.8] text-[#5f584d]">
               <p>
-                Velora started from a specific frustration. The best support and automation tools were designed for teams with dedicated ops staff, large budgets, and months to configure everything.
+                poset started from a specific frustration. The best support and automation tools were designed for teams with dedicated ops staff, large budgets, and months to configure everything.
               </p>
               <p>
                 Meanwhile, founders and growing teams were replying to WhatsApp messages, Instagram DMs, and website chats manually across disconnected tools.
               </p>
               <p>
-                We built Velora to close that gap for everyone: solo operators, scaling teams, and enterprise groups that need a white-label AI conversation layer.
+                We built poset to close that gap for everyone: solo operators, scaling teams, and enterprise groups that need a white-label AI conversation layer.
               </p>
               <p className="font-semibold text-[#161512]">
                 WhatsApp built in. Instagram built in. Web widget built in. Setup in minutes.
@@ -106,7 +106,7 @@ const AboutPage = () => {
 
           <section className="mt-8 rounded-3xl border border-[#d8cfbf] bg-[#fffdf8] p-8 md:p-12">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#756d5f]">What We Have Built</p>
-            <h2 className="mt-4 text-[1.8rem] font-semibold tracking-[-0.02em] md:text-[2.3rem]">What is live in Velora today.</h2>
+            <h2 className="mt-4 text-[1.8rem] font-semibold tracking-[-0.02em] md:text-[2.3rem]">What is live in poset today.</h2>
             <ul className="mt-8 grid grid-cols-1 gap-3 text-[15px] leading-[1.75] text-[#5f584d] md:grid-cols-2">
               {liveFeatures.map((feature) => (
                 <li key={feature} className="rounded-xl border border-[#e5dccd] bg-[#f9f5ee] px-4 py-3">
@@ -129,7 +129,7 @@ const AboutPage = () => {
             >
               Start free on Starter — 7-day trial →
             </button>
-            <p className="mt-6 text-[13px] text-[#756d5f]">Velora Technologies · Built in India, designed for global teams.</p>
+            <p className="mt-6 text-[13px] text-[#756d5f]">poset Technologies · Built in India, designed for global teams.</p>
           </section>
         </div>
       </main>

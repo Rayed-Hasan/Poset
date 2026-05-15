@@ -76,7 +76,7 @@ const Features = () => {
             className="mx-auto mt-6 max-w-3xl text-[16px] leading-[1.8] text-[#5f584d]"
           >
             No add-ons. No per-feature pricing. Every capability is real and usable from day one.
-            Interakt and Zoko build decision trees. Velora reads your business.
+            Interakt and Zoko build decision trees. poset reads your business.
           </motion.p>
         </div>
 

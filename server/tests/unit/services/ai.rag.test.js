@@ -20,7 +20,7 @@ vi.mock('../../../services/ai/openrouter.js', () => ({
 vi.mock('../../../supabaseClient.js', () => {
   const rpcMock = vi.fn().mockResolvedValue({
     data: [
-      { content: 'Velora is an AI-powered CRM.', similarity: 0.92 },
+      { content: 'poset is an AI-powered CRM.', similarity: 0.92 },
       { content: 'Pricing starts at $49/month.', similarity: 0.85 },
     ],
     error: null,
@@ -38,7 +38,7 @@ import { supabase } from '../../../supabaseClient.js';
 
 describe('ragQuery', () => {
   const baseParams = {
-    message: 'What is Velora?',
+    message: 'What is poset?',
     botId: 'test-bot-id',
     personaPrompt: 'You are a helpful AI assistant.',
     fallbackMessage: 'Let me connect you with a team member.',
@@ -61,7 +61,7 @@ describe('ragQuery', () => {
 
   it('should call embedText with the user message', async () => {
     await ragQuery(baseParams);
-    expect(embedText).toHaveBeenCalledWith('What is Velora?');
+    expect(embedText).toHaveBeenCalledWith('What is poset?');
   });
 
   it('should call LLM with messages array', async () => {

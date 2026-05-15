@@ -4,13 +4,13 @@ import swaggerUi from "swagger-ui-express";
 const definition = {
   openapi: "3.0.3",
   info: {
-    title: "Velora API",
+    title: "poset API",
     version: "2.0.0",
-    description: "Production API for Velora multi-tenant AI sales and support platform.",
+    description: "Production API for poset multi-tenant AI sales and support platform.",
   },
   servers: [
     { url: "http://localhost:5000/api/v1", description: "Local (v1)" },
-    { url: "https://api.velora.app/api/v1", description: "Production (v1)" },
+    { url: "https://api.poset.app/api/v1", description: "Production (v1)" },
     { url: "http://localhost:5000/api", description: "Local (Legacy)" },
   ],
   components: {
@@ -189,5 +189,5 @@ export const swaggerSpec = swaggerJsdoc(options);
 export const swaggerMiddleware = swaggerUi.serve;
 export const swaggerSetup = swaggerUi.setup(swaggerSpec, {
   explorer: true,
-  customSiteTitle: "Velora API Docs",
+  customSiteTitle: "poset API Docs",
 });

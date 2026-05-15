@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 const SocialProof = () => {
   const testimonials = [
     {
-      quote: 'Be our first solo founder to experience Velora! Start your free trial and get featured here.',
+      quote: 'Be our first solo founder to experience poset! Start your free trial and get featured here.',
       label: 'Solo Founder / Freelancer',
     },
     {
@@ -28,7 +28,7 @@ const SocialProof = () => {
             Built for businesses of every size.
           </h2>
           <p className="mt-4 text-[16px] leading-[1.8] text-[#5f584d]">
-            From solo founders to established teams, Velora scales with you.
+            From solo founders to established teams, poset scales with you.
           </p>
         </div>
 

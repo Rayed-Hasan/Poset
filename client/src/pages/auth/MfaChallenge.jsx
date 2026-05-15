@@ -11,7 +11,7 @@ import {
     Smartphone,
     ShieldCheck
 } from 'lucide-react';
-import { VeloraLogoIcon } from '../../components/VeloraLogo';
+import { posetLogoIcon } from '../../components/posetLogo';
 
 export default function MfaChallenge() {
     const [verificationCode, setVerificationCode] = useState('');

@@ -26,10 +26,10 @@ export default function AuthCallback() {
       localStorage.setItem("token", session.access_token);
       await loadWorkspaces();
 
-      const pendingIntent = sessionStorage.getItem("velora.checkout_intent");
-      const pendingSource = sessionStorage.getItem("velora.signup_source");
-      sessionStorage.removeItem("velora.checkout_intent");
-      sessionStorage.removeItem("velora.signup_source");
+      const pendingIntent = sessionStorage.getItem("poset.checkout_intent");
+      const pendingSource = sessionStorage.getItem("poset.signup_source");
+      sessionStorage.removeItem("poset.checkout_intent");
+      sessionStorage.removeItem("poset.signup_source");
 
       const workspaces = useAuthStore.getState().workspaces;
       if (workspaces.length === 0) {

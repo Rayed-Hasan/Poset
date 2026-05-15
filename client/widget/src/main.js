@@ -1,36 +1,36 @@
 /*
- * Velora Widget Loader
+ * poset Widget Loader
  * Lightweight bootstrapper that loads the runtime widget script.
  */
-(function initVeloraWidgetLoader() {
-  if (window.__VELORA_WIDGET_LOADER_ACTIVE__) {
+(function initposetWidgetLoader() {
+  if (window.__poset_WIDGET_LOADER_ACTIVE__) {
     return;
   }
-  window.__VELORA_WIDGET_LOADER_ACTIVE__ = true;
+  window.__poset_WIDGET_LOADER_ACTIVE__ = true;
 
   const currentScript = document.currentScript;
   if (!currentScript) {
-    console.error('[Velora Widget] Failed to detect current script element.');
+    console.error('[poset Widget] Failed to detect current script element.');
     return;
   }
 
   const botKey = currentScript.dataset.botKey;
   if (!botKey) {
-    console.error('[Velora Widget] Missing required data-bot-key attribute.');
+    console.error('[poset Widget] Missing required data-bot-key attribute.');
     return;
   }
 
   const scriptUrl = new URL(currentScript.src, window.location.href);
   const apiBase = currentScript.dataset.apiBase || scriptUrl.origin;
 
-  if (document.querySelector('script[data-velora-runtime="true"]')) {
+  if (document.querySelector('script[data-poset-runtime="true"]')) {
     return;
   }
 
   const runtimeScript = document.createElement('script');
   runtimeScript.async = true;
   runtimeScript.src = `${apiBase}/widget.js`;
-  runtimeScript.dataset.veloraRuntime = 'true';
+  runtimeScript.dataset.posetRuntime = 'true';
   runtimeScript.dataset.botKey = botKey;
 
   if (currentScript.dataset.color) {
@@ -42,7 +42,7 @@
   }
 
   runtimeScript.onerror = () => {
-    console.error('[Velora Widget] Failed to load runtime script.');
+    console.error('[poset Widget] Failed to load runtime script.');
   };
 
   document.head.appendChild(runtimeScript);

@@ -8,7 +8,7 @@ const topics = [
   'How to set up WhatsApp Business API (step-by-step, 2026)',
   'Instagram DM automation: what businesses need to know',
   'The real cost of unanswered support messages',
-  'Intercom vs Freshdesk vs Velora: an honest comparison',
+  'Intercom vs Freshdesk vs poset: an honest comparison',
   'How to train an AI agent on your product without a tech team',
   '5 WhatsApp templates that actually convert leads',
   'What AI deflection rate means and why you should track it',
@@ -28,10 +28,10 @@ const BlogPage = () => {
   return (
     <>
       <Helmet>
-        <title>Velora Blog — AI Support, WhatsApp & Instagram Automation for Growing Businesses</title>
+        <title>poset Blog — AI Support, WhatsApp & Instagram Automation for Growing Businesses</title>
         <meta
           name="description"
-          content="Practical guides on AI customer support, WhatsApp and Instagram automation, and scaling your business operations. Written by the Velora team."
+          content="Practical guides on AI customer support, WhatsApp and Instagram automation, and scaling your business operations. Written by the poset team."
         />
       </Helmet>
 
@@ -45,7 +45,7 @@ const BlogPage = () => {
         <div className="mx-auto max-w-5xl">
           <section className="rounded-3xl border border-[#d8cfbf] bg-[#fffdf8] p-8 md:p-12">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#756d5f]">Blog</p>
-            <h1 className="mt-4 text-[2rem] font-semibold tracking-[-0.02em] md:text-[2.8rem]">The Velora Blog</h1>
+            <h1 className="mt-4 text-[2rem] font-semibold tracking-[-0.02em] md:text-[2.8rem]">The poset Blog</h1>
             <p className="mt-5 text-[16px] leading-[1.8] text-[#5f584d]">
               Practical guides for businesses navigating AI, customer support, and multi-channel automation.
             </p>

@@ -1,11 +1,11 @@
-﻿-- =============================================================================
+-- =============================================================================
 -- Migration 001: Enable pgvector extension
 -- =============================================================================
 
 CREATE EXTENSION IF NOT EXISTS vector;
 -- =============================================================================
 -- Migration 002: Create users table
--- Mirrors auth.users â€” Supabase Auth manages the source of truth.
+-- Mirrors auth.users — Supabase Auth manages the source of truth.
 -- This public.users table syncs via trigger or manual insert after signup.
 -- =============================================================================
 
@@ -431,7 +431,7 @@ CREATE POLICY workflows_isolation ON workflows
     )
   );
 
--- ===== workflow_steps (inherits via workflow_id â†’ workflows â†’ workspace_id) =====
+-- ===== workflow_steps (inherits via workflow_id → workflows → workspace_id) =====
 -- workflow_steps doesn't have workspace_id directly, so we join through workflows
 ALTER TABLE workflow_steps ENABLE ROW LEVEL SECURITY;
 
@@ -447,7 +447,7 @@ CREATE POLICY workflow_steps_isolation ON workflow_steps
   );
 -- =============================================================================
 -- Migration 012: Seed test data
--- Run ONLY in development â€” never in production.
+-- Run ONLY in development — never in production.
 -- =============================================================================
 
 -- NOTE: This seed file assumes you've already signed up a test user
@@ -455,11 +455,11 @@ CREATE POLICY workflow_steps_isolation ON workflow_steps
 -- The trigger from migration 002 will auto-create the public.users row.
 
 -- If you don't have a user yet, you can create one via:
---   1. Supabase Dashboard â†’ Authentication â†’ Create User
+--   1. Supabase Dashboard → Authentication → Create User
 --   2. Or via the client-side signup flow
 
 -- Placeholder: replace this UUID with your actual test user's ID
--- DO NOT RUN THIS AS-IS â€” update the UUID first.
+-- DO NOT RUN THIS AS-IS — update the UUID first.
 
 
 -- Example seed data (uncomment and update UUIDs after creating a test user):

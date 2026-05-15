@@ -30,7 +30,7 @@ const WHITE_LABEL_WIDGET_KEYS = new Set([
   "hidebranding",
   "hidepoweredby",
   "removepoweredby",
-  "removevelorabranding",
+  "removeposetbranding",
   "brandname",
   "brandlogo",
   "brandlogourl",

@@ -26,7 +26,7 @@ import { encryptCredential, decryptCredential, isEncryptedCredential } from "../
 const router = Router();
 const requireSelfServeIntegrations = requireWorkspaceFeatureFlag("self_serve_enabled", {
   message:
-    "Self-serve integrations are disabled for this workspace. Contact Velora Concierge to manage channel integrations.",
+    "Self-serve integrations are disabled for this workspace. Contact poset Concierge to manage channel integrations.",
   code: "SELF_SERVE_DISABLED",
 });
 
@@ -835,13 +835,13 @@ router.post(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          text: "✅ Velora test message — your Slack integration is working!",
+          text: "✅ poset test message — your Slack integration is working!",
           blocks: [
             {
               type: "section",
               text: {
                 type: "mrkdwn",
-                text: "✅ *Velora Slack Integration Test*\n\nIf you can see this message, your Slack integration is configured correctly.",
+                text: "✅ *poset Slack Integration Test*\n\nIf you can see this message, your Slack integration is configured correctly.",
               },
             },
             {
@@ -926,7 +926,7 @@ router.post(
         accessToken,
         integration.meta_phone_number_id,
         recipient_phone,
-        "✅ Velora test message — your WhatsApp integration is connected correctly!"
+        "✅ poset test message — your WhatsApp integration is connected correctly!"
       );
 
       const { error: updateError } = await supabase
@@ -995,7 +995,7 @@ router.post(
         accessToken,
         config.instagram_business_account_id,
         recipient_id,
-        "✅ Velora test message — your Instagram integration is connected correctly!"
+        "✅ poset test message — your Instagram integration is connected correctly!"
       );
 
       const { error: updateError } = await supabase

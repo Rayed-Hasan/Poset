@@ -220,7 +220,7 @@ describe("integrations route handlers", () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: vi.fn().mockResolvedValue({ id: "17841400000000000", username: "velora_ig" }),
+      json: vi.fn().mockResolvedValue({ id: "17841400000000000", username: "poset_ig" }),
     });
 
     const req = createMockRequest({
@@ -286,7 +286,7 @@ describe("integrations route handlers", () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: vi.fn().mockResolvedValue({ id: "17841400000000000", username: "velora_ig" }),
+      json: vi.fn().mockResolvedValue({ id: "17841400000000000", username: "poset_ig" }),
     });
 
     const req = createMockRequest({
@@ -487,7 +487,7 @@ describe("integrations route handlers", () => {
       "wa-token",
       "wa-phone-id",
       "919999999999",
-      expect.stringContaining("Velora test message")
+      expect.stringContaining("poset test message")
     );
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(
@@ -534,7 +534,7 @@ describe("integrations route handlers", () => {
       "ig-token",
       "17841400000000000",
       "1234567890",
-      expect.stringContaining("Velora test message")
+      expect.stringContaining("poset test message")
     );
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(

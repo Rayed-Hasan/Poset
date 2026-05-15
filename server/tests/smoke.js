@@ -18,7 +18,7 @@ async function test(name, fn) {
 }
 
 async function run() {
-  console.log("\n🧪 Velora Phase 1 — Smoke Tests\n");
+  console.log("\n🧪 poset Phase 1 — Smoke Tests\n");
 
   // 1. Health check
   await test("GET / returns 200 OK", async () => {

@@ -262,22 +262,22 @@ export default function Reports() {
                     <ReportLineChartCard
                       title="Daily conversations"
                       series={conversationSeries}
-                      filename={`velora_conversations_${activeReport.month_key}.svg`}
+                      filename={`poset_conversations_${activeReport.month_key}.svg`}
                     />
                     <ReportLineChartCard
                       title="Daily leads"
                       series={leadSeries}
-                      filename={`velora_leads_${activeReport.month_key}.svg`}
+                      filename={`poset_leads_${activeReport.month_key}.svg`}
                     />
                     <ReportBarChartCard
                       title="Channel split"
                       data={channelRows}
-                      filename={`velora_channels_${activeReport.month_key}.svg`}
+                      filename={`poset_channels_${activeReport.month_key}.svg`}
                     />
                     <ReportBarChartCard
                       title="Lead funnel"
                       data={funnelRows}
-                      filename={`velora_funnel_${activeReport.month_key}.svg`}
+                      filename={`poset_funnel_${activeReport.month_key}.svg`}
                     />
                   </div>
                 ) : (

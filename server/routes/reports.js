@@ -185,7 +185,7 @@ router.get(
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="velora_report_${req.params.monthKey}.pdf"`
+        `attachment; filename="poset_report_${req.params.monthKey}.pdf"`
       );
 
       return res.status(200).send(pdfBuffer);

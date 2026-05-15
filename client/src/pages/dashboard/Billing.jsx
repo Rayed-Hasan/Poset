@@ -151,7 +151,7 @@ export default function Billing() {
         key: orderData.key_id,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: 'Velora Intelligence',
+        name: 'poset Intelligence',
         description:
           billingCycle === 'annual'
             ? `Upgrade to ${orderData.plan_name || plan} plan (Annual)`

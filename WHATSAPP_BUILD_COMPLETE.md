@@ -168,7 +168,7 @@ Get these from: https://developers.facebook.com/apps → Your WhatsApp Business 
 1. Create WhatsApp Business Account
 2. Get: phone_number_id, access_token, webhook_verify_token, webhook_secret
 
-### 2. Connect in Velora
+### 2. Connect in poset
 ```bash
 POST /api/integrations/whatsapp/connect
 Authorization: Bearer <user-jwt-token>

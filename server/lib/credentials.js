@@ -9,11 +9,11 @@ function getCredentialKey() {
   }
 
   if (process.env.NODE_ENV === "test" || process.env.VITEST) {
-    return deriveAes256Key("velora-test-fallback-encryption-key");
+    return deriveAes256Key("poset-test-fallback-encryption-key");
   }
 
   if (process.env.NODE_ENV !== "production") {
-    return deriveAes256Key("velora-dev-fallback-encryption-key");
+    return deriveAes256Key("poset-dev-fallback-encryption-key");
   }
 
   throw new Error("CREDENTIAL_ENCRYPTION_KEY is required in production.");

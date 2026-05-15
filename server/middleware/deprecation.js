@@ -3,7 +3,7 @@
  * 
  * Headers:
  * - Deprecation: true
- * - Link: <https://docs.velora.app/api/v1>; rel="successor-version"
+ * - Link: <https://docs.poset.app/api/v1>; rel="successor-version"
  * - Sunset: 2026-12-31T23:59:59Z
  */
 export function deprecationMiddleware(req, res, next) {

@@ -71,7 +71,7 @@ describe("dispatchTriggers", () => {
         { ruleId: "rule-msg", actionType: "slack", actionConfig: { webhook_url: "https://hooks.slack.com/x" } },
       ])
       .mockResolvedValueOnce([
-        { ruleId: "rule-score-1", actionType: "email", actionConfig: { to: "ops@velora.ai" } },
+        { ruleId: "rule-score-1", actionType: "email", actionConfig: { to: "ops@poset.ai" } },
         { ruleId: "rule-score-2", actionType: "webhook", actionConfig: { url: "https://example.com/hook" } },
       ])
       .mockResolvedValueOnce([]);

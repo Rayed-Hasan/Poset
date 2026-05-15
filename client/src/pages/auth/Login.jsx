@@ -12,7 +12,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
-import { VeloraLogoIcon } from '../../components/VeloraLogo';
+import { posetLogoIcon } from '../../components/posetLogo';
 
 // ── Animated 4-corner star decoration ──────────────────────────────────────
 function StarDecoration({ size = 32, className = '', delay = 0 }) {
@@ -23,7 +23,7 @@ function StarDecoration({ size = 32, className = '', delay = 0 }) {
       transition={{ duration: 1.2, delay, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
-      <VeloraLogoIcon size={size} className="text-white/20" />
+      <posetLogoIcon size={size} className="text-white/20" />
     </motion.div>
   );
 }
@@ -120,9 +120,9 @@ export default function Login() {
             className="flex items-center gap-3"
           >
             <div className="w-9 h-9 rounded-xl bg-white/[0.08] border border-white/[0.1] flex items-center justify-center">
-              <VeloraLogoIcon size={18} className="text-white" animated />
+              <posetLogoIcon size={18} className="text-white" animated />
             </div>
-            <span className="text-[18px] font-semibold text-white tracking-[-0.03em] lowercase">velora</span>
+            <span className="text-[18px] font-semibold text-white tracking-[-0.03em] lowercase">poset</span>
           </motion.div>
 
           {/* Headline */}
@@ -178,9 +178,9 @@ export default function Login() {
             {/* Mobile-only logo */}
             <div className="mb-10 flex lg:hidden items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-text-primary flex items-center justify-center">
-                <VeloraLogoIcon size={16} className="text-sb" />
+                <posetLogoIcon size={16} className="text-sb" />
               </div>
-              <span className="text-[17px] font-semibold text-text-primary tracking-[-0.03em] lowercase">velora</span>
+              <span className="text-[17px] font-semibold text-text-primary tracking-[-0.03em] lowercase">poset</span>
             </div>
 
             {/* Heading */}
@@ -318,7 +318,7 @@ export default function Login() {
 
             {/* Sign up link */}
             <p className="mt-9 text-center text-[13px] text-text-muted font-medium">
-              New to Velora?{' '}
+              New to poset?{' '}
               <Link to="/signup" className="text-text-primary font-bold hover:underline underline-offset-4 decoration-2">
                 Create an account
               </Link>
@@ -329,7 +329,7 @@ export default function Login() {
         {/* Footer */}
         <div className="pb-8 text-center">
           <p className="text-[11px] text-text-light font-medium">
-            © 2026 Velora Intelligence Corp.
+            © 2026 poset Intelligence Corp.
             <span className="mx-2">·</span>
             <Link to="#" className="hover:text-text-muted transition-colors">Privacy</Link>
             <span className="mx-2">·</span>

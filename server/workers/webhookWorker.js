@@ -26,10 +26,10 @@ export const webhookWorker = new Worker(
             const response = await axios.post(url, payload, {
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-Velora-Signature': `sha256=${signature}`,
-                    'X-Velora-Event': eventType,
-                    'X-Velora-Idempotency-Key': idempotencyKey,
-                    'User-Agent': 'Velora-Webhooks/1.0',
+                    'X-poset-Signature': `sha256=${signature}`,
+                    'X-poset-Event': eventType,
+                    'X-poset-Idempotency-Key': idempotencyKey,
+                    'User-Agent': 'poset-Webhooks/1.0',
                 },
                 timeout: WEBHOOK_TIMEOUT,
             });

@@ -1,6 +1,6 @@
 /* eslint-disable no-var, no-undef */
 /* =============================================================================
- * Velora Web Chat Widget
+ * poset Web Chat Widget
  * Version 2.0.0
  * Usage: <script src="https://your-domain.com/widget.js" data-bot-key="YOUR_KEY"></script>
  * ============================================================================= */
@@ -20,13 +20,13 @@
 
   if (!BOT_API_KEY) {
     if (window.console && window.console.warn) {
-      window.console.warn("[Velora Widget] Missing data-bot-key attribute. Widget will not load.");
+      window.console.warn("[poset Widget] Missing data-bot-key attribute. Widget will not load.");
     }
     return;
   }
 
   // --- Visitor ID persistence ---
-  var VISITOR_KEY = "velora_visitor_" + BOT_API_KEY.slice(0, 8);
+  var VISITOR_KEY = "poset_visitor_" + BOT_API_KEY.slice(0, 8);
   var visitorId = localStorage.getItem(VISITOR_KEY) || null;
 
   function getOrCreateVisitorId() {
@@ -69,7 +69,7 @@
 
   // --- DOM / Shadow DOM ---
   var host = document.createElement("div");
-  host.id = "velora-widget-host";
+  host.id = "poset-widget-host";
   host.style.cssText = "position:fixed;bottom:24px;right:24px;z-index:2147483647;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;";
   document.body.appendChild(host);
 
@@ -110,7 +110,7 @@
     "#branding { text-align: center; padding: 8px; font-size: 10.5px; color: #9CA3AF; }",
     "#branding a { color: #9CA3AF; text-decoration: none; }",
     "#branding a:hover { color: #0A0A0A; }",
-    "@media (max-width: 480px) { #velora-widget-host { right: 14px !important; bottom: 14px !important; } #window { width: min(92vw, 360px); max-height: min(78vh, 520px); } }"
+    "@media (max-width: 480px) { #poset-widget-host { right: 14px !important; bottom: 14px !important; } #window { width: min(92vw, 360px); max-height: min(78vh, 520px); } }"
   ].join("\n");
 
   shadow.appendChild(style);
@@ -132,7 +132,7 @@
     '      <svg width="16" height="16" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>',
     "    </button>",
     "  </div>",
-    '  <div id="branding"><a href="https://velora.ai" target="_blank" rel="noopener">Powered by Velora</a></div>',
+    '  <div id="branding"><a href="https://poset.ai" target="_blank" rel="noopener">Powered by poset</a></div>',
     "</div>",
     '<button id="launcher" aria-label="Open chat">',
     '  <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>',

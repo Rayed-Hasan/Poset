@@ -239,7 +239,7 @@ export default function Training() {
                                value={urlInput}
                                onChange={(e) => setUrlInput(e.target.value)}
                                disabled={uploadURLMutation.isPending}
-                               placeholder="https://docs.velora.app/quick-start"
+                               placeholder="https://docs.poset.app/quick-start"
                                className="w-full pl-10 pr-4 py-2.5 bg-white border-[0.5px] border-border rounded-[10px] text-[13px] focus:outline-none focus:border-text-primary focus:ring-1 focus:ring-text-primary/10 text-text-primary placeholder:text-text-light transition-all disabled:opacity-50"
                             />
                          </div>

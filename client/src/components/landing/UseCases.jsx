@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { VELORA_MARK_PATH } from '../VeloraLogo';
+import { poset_MARK_PATH } from '../posetLogo';
 
 const UseCases = () => {
   const [hoveredCard, setHoveredCard] = useState(null);
@@ -8,7 +8,7 @@ const UseCases = () => {
   const useCases = [
     {
       title: 'E-Commerce Stores',
-      hook: 'Stop losing customers at 2 AM. Velora handles order status, returns, and product questions around the clock.',
+      hook: 'Stop losing customers at 2 AM. poset handles order status, returns, and product questions around the clock.',
       segment: 'Business Example',
     },
     {
@@ -28,7 +28,7 @@ const UseCases = () => {
     },
     {
       title: 'Agencies & Consultants',
-      hook: 'White-label Velora for your clients. Deploy branded AI support bots across multiple client accounts.',
+      hook: 'White-label poset for your clients. Deploy branded AI support bots across multiple client accounts.',
       segment: 'Business Example',
     }
   ];
@@ -115,7 +115,7 @@ const UseCases = () => {
                           : { duration: 0.2 }}
                       >
                         <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d={VELORA_MARK_PATH} fill="currentColor" />
+                          <path d={poset_MARK_PATH} fill="currentColor" />
                         </svg>
                       </motion.span>
                     );

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { VeloraLogo } from '../VeloraLogo';
+import { posetLogo } from '../posetLogo';
 
 const Nav = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -34,7 +34,7 @@ const Nav = () => {
     >
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2 group hover:opacity-90 transition">
-          <VeloraLogo
+          <posetLogo
             showText={true}
             className="text-[#161512]"
             textClassName="text-[#161512]"

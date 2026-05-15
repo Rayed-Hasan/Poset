@@ -1,4 +1,4 @@
-# Velora — Test Plan, Test Cases & Bug Reports
+# poset — Test Plan, Test Cases & Bug Reports
 
 ---
 
@@ -22,8 +22,8 @@
 | Environment | URL | Reset Frequency | Data |
 |---|---|---|---|
 | Local | localhost:5000 | On demand | Seed data |
-| Staging | staging.velora.app | Daily | Anonymized copy of prod schema |
-| Production | api.velora.app | Never reset | Real data |
+| Staging | staging.poset.app | Daily | Anonymized copy of prod schema |
+| Production | api.poset.app | Never reset | Real data |
 
 ---
 

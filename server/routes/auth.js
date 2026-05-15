@@ -13,7 +13,7 @@ import { registerLimiter } from "../middleware/rateLimit.js";
 const router = Router();
 
 const TRIAL_USED_MESSAGE =
-  "A trial was already used from this device. Contact support@velora.ai if you believe this is an error.";
+  "A trial was already used from this device. Contact support@poset.ai if you believe this is an error.";
 
 const RegisterSchema = z.object({
   full_name: z.string().trim().min(2).max(255),

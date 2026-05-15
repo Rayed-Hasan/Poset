@@ -308,7 +308,7 @@ function ExperienceModeTab({ workspace, featureFlags, isLoading, isSaving, onSav
               >
                 <p className="text-[13px] font-bold text-text-primary">Concierge Mode</p>
                 <p className="mt-1 text-[12px] font-medium text-text-muted">
-                  Self-serve setup is disabled and onboarding is expected to run with Velora team assistance.
+                  Self-serve setup is disabled and onboarding is expected to run with poset team assistance.
                 </p>
               </button>
 
@@ -582,7 +582,7 @@ function TeamMembersTab({ workspace }) {
               <div className="flex gap-4 items-end">
                 <div className="flex-1 space-y-1.5">
                   <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Email Address</label>
-                  <input type="email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder="agent@velora.app" className="w-full bg-white border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold focus:border-text-primary" />
+                  <input type="email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder="agent@poset.app" className="w-full bg-white border-[0.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold focus:border-text-primary" />
                 </div>
                 <div className="w-[140px] space-y-1.5">
                   <label className="text-[10px] font-bold text-text-muted uppercase tracking-widest ml-1">Role</label>

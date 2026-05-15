@@ -64,10 +64,10 @@ const RoadmapPage = () => {
   return (
     <>
       <Helmet>
-        <title>Velora Roadmap — What We're Building Next</title>
+        <title>poset Roadmap — What We're Building Next</title>
         <meta
           name="description"
-          content="See what's live, in progress, and coming next on Velora. Public product roadmap for AI support and multi-channel automation."
+          content="See what's live, in progress, and coming next on poset. Public product roadmap for AI support and multi-channel automation."
         />
       </Helmet>
 
@@ -97,7 +97,7 @@ const RoadmapPage = () => {
           <section className="mt-8 rounded-3xl border border-[#d8cfbf] bg-[#fffdf8] p-8 text-center md:p-10">
             <h2 className="text-[1.6rem] font-semibold tracking-[-0.02em] text-[#161512]">Have a feature request?</h2>
             <p className="mx-auto mt-4 max-w-3xl text-[15px] leading-[1.8] text-[#5f584d]">
-              We read every request. Reach out at <a href="mailto:velora4services@gmail.com" className="font-semibold text-[#161512] hover:underline">velora4services@gmail.com</a>.
+              We read every request. Reach out at <a href="mailto:poset4services@gmail.com" className="font-semibold text-[#161512] hover:underline">poset4services@gmail.com</a>.
             </p>
           </section>
         </div>

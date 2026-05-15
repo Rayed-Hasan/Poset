@@ -10,7 +10,7 @@ const About = () => {
           whileInView={{ opacity: 1 }}
           className="text-[#756d5f] font-semibold tracking-[0.16em] text-[11px] uppercase mb-4"
         >
-          About Velora
+          About poset
         </motion.p>
         <motion.h2
           initial={{ opacity: 0, y: 20 }}
@@ -27,7 +27,7 @@ const About = () => {
           className="space-y-8 text-[16px] leading-[1.8] text-[#5f584d] text-left md:text-center rounded-3xl border border-[#d8cfbf] bg-[#fffdf8] px-8 py-10"
         >
           <p>
-            Velora was built from a real frustration. The best support platforms were designed for
+            poset was built from a real frustration. The best support platforms were designed for
             enterprise ops teams, big software budgets, and long implementation cycles.
           </p>
           <p>
@@ -35,7 +35,7 @@ const About = () => {
             chat with small teams and no automation layer that truly fit how customers communicate.
           </p>
           <p>
-            Velora gives any business, from a solo founder to an enterprise team, one AI platform for
+            poset gives any business, from a solo founder to an enterprise team, one AI platform for
             support, sales, and conversation automation across every channel that matters.
           </p>
           <p className="text-[#161512] font-semibold text-[20px] tracking-[-0.01em]">

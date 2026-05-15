@@ -68,7 +68,7 @@ export async function scrapeURL(url, options = {}) {
 
     response = await fetch(url, {
       headers: {
-        "User-Agent": "VeloraBot/1.0 (Knowledge Base Indexer)",
+        "User-Agent": "posetBot/1.0 (Knowledge Base Indexer)",
         Accept: "text/html,application/xhtml+xml,text/plain,*/*",
       },
       signal: controller.signal,

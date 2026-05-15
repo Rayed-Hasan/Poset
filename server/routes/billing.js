@@ -19,16 +19,16 @@ const router = Router();
 // Plan pricing (amounts in paise - INR smallest unit)
 // =============================================================================
 const PLAN_PRICES = {
-  starter: { amount: 129900, currency: "INR", name: "Velora Starter", monthlyINR: 1299 },
-  growth: { amount: 299900, currency: "INR", name: "Velora Growth", monthlyINR: 2999 },
-  scale: { amount: 799900, currency: "INR", name: "Velora Scale", monthlyINR: 7999 },
+  starter: { amount: 129900, currency: "INR", name: "poset Starter", monthlyINR: 1299 },
+  growth: { amount: 299900, currency: "INR", name: "poset Growth", monthlyINR: 2999 },
+  scale: { amount: 799900, currency: "INR", name: "poset Scale", monthlyINR: 7999 },
 };
 
 // Annual prices (2 months free = 16.7% discount, clean numbers)
 const ANNUAL_PLAN_PRICES = {
-  starter: { amount: 1299000, currency: "INR", name: "Velora Starter Annual", annualINR: 12990 },
-  growth: { amount: 2999000, currency: "INR", name: "Velora Growth Annual", annualINR: 29990 },
-  scale: { amount: 7999000, currency: "INR", name: "Velora Scale Annual", annualINR: 79990 },
+  starter: { amount: 1299000, currency: "INR", name: "poset Starter Annual", annualINR: 12990 },
+  growth: { amount: 2999000, currency: "INR", name: "poset Growth Annual", annualINR: 29990 },
+  scale: { amount: 7999000, currency: "INR", name: "poset Scale Annual", annualINR: 79990 },
 };
 
 // Exported for usage enforcement middleware
@@ -189,7 +189,7 @@ router.post(
       const order = await rzp.orders.create({
         amount: planConfig.amount,
         currency: planConfig.currency,
-        receipt: `velora_${req.workspaceId.slice(0, 8)}_${Date.now()}`,
+        receipt: `poset_${req.workspaceId.slice(0, 8)}_${Date.now()}`,
         notes: {
           workspace_id: req.workspaceId,
           plan,

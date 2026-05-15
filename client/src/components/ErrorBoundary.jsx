@@ -9,7 +9,7 @@
 import { Component } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 
-const CHUNK_RETRY_KEY = "velora.chunk-retry-once";
+const CHUNK_RETRY_KEY = "poset.chunk-retry-once";
 
 function isRecoverableChunkError(error) {
   const message = String(error?.message || "").toLowerCase();

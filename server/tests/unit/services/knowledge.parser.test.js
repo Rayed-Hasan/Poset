@@ -73,12 +73,12 @@ describe("scrapeURL", () => {
       status: 200,
       headers: { get: vi.fn().mockReturnValue("text/html") },
       text: vi.fn().mockResolvedValue(
-        "<html><body><header>Header</header><main>Hello <b>Velora</b> world.</main><footer>Footer</footer></body></html>"
+        "<html><body><header>Header</header><main>Hello <b>poset</b> world.</main><footer>Footer</footer></body></html>"
       ),
     });
 
     const result = await scrapeURL("https://example.com/page");
-    expect(result).toContain("Hello Velora world.");
+    expect(result).toContain("Hello poset world.");
     expect(result).not.toContain("Header");
     expect(result).not.toContain("Footer");
   });

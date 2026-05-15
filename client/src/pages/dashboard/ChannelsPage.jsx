@@ -198,12 +198,12 @@ export default function ChannelsPage() {
   };
 
   const API_BASE = (import.meta.env.VITE_API_URL || window.location.origin).replace(/\/$/, '');
-  const widgetScriptUrl = `${API_BASE}/widget/velora-widget.min.js`;
+  const widgetScriptUrl = `${API_BASE}/widget/poset-widget.min.js`;
   const supportResources = {
     videoTutorial: import.meta.env.VITE_CHANNELS_VIDEO_URL || '/faq',
     whatsappGuide: import.meta.env.VITE_WHATSAPP_SETUP_GUIDE_URL || '/migrate/interakt',
     instagramGuide: import.meta.env.VITE_INSTAGRAM_SETUP_GUIDE_URL || '/migrate/zoko',
-    support: import.meta.env.VITE_SUPPORT_CONTACT_URL || 'mailto:velora4services@gmail.com',
+    support: import.meta.env.VITE_SUPPORT_CONTACT_URL || 'mailto:poset4services@gmail.com',
   };
   const snippetBot = bots[0];
   const embedSnippet = snippetBot
@@ -663,7 +663,7 @@ export default function ChannelsPage() {
             </div>
             <h3 className="text-[18px] font-bold text-text-primary mb-2">Automated Threat Mitigation</h3>
             <p className="text-[13px] text-text-muted leading-relaxed font-medium">
-              Every channel connection utilizes isolated sandboxing. All customer data ingested through Velora is encrypted at rest using AES-256 and subject to strict RLS (Row Level Security) policies.
+              Every channel connection utilizes isolated sandboxing. All customer data ingested through poset is encrypted at rest using AES-256 and subject to strict RLS (Row Level Security) policies.
             </p>
          </div>
       </div>
@@ -776,7 +776,7 @@ export default function ChannelsPage() {
                     <CheckCircle2 size={20} className="text-accent-green-text" />
                     <div>
                       <p className="text-[13px] font-bold text-text-primary">Credentials Validated!</p>
-                      <p className="text-[11px] text-text-muted">Your WhatsApp account is now connected to Velora.</p>
+                      <p className="text-[11px] text-text-muted">Your WhatsApp account is now connected to poset.</p>
                     </div>
                   </div>
                   
@@ -952,7 +952,7 @@ export default function ChannelsPage() {
                     <CheckCircle2 size={20} className="text-accent-green-text" />
                     <div>
                       <p className="text-[13px] font-bold text-text-primary">Credentials Validated!</p>
-                      <p className="text-[11px] text-text-muted">Your Instagram account is now connected to Velora.</p>
+                      <p className="text-[11px] text-text-muted">Your Instagram account is now connected to poset.</p>
                     </div>
                   </div>
                   

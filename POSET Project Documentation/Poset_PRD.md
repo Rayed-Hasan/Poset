@@ -153,7 +153,7 @@ Plans to hire core team (engineers, sales, marketing) after achieving the Year 1
 
 ### 1.1 Revenue Model
 
-**Subscription-Based SaaS**: Velora operates on a tiered monthly subscription model designed for different business sizes and needs.
+**Subscription-Based SaaS**: poset operates on a tiered monthly subscription model designed for different business sizes and needs.
 
 #### Pricing Tiers
 
@@ -193,7 +193,7 @@ Plans to hire core team (engineers, sales, marketing) after achieving the Year 1
 1. **Free Trial**: 7-day full-featured trial with 100 messages
 2. **Self-Service Onboarding**: 30-minute deployment without sales calls
 3. **Usage-Based Conversion**: Convert when message limits approached
-4. **Viral Loops**: "Powered by Velora" branding drives referrals
+4. **Viral Loops**: "Powered by poset" branding drives referrals
 
 #### Content Marketing
 1. **WhatsApp Business Guides**: Educational content for SMBs
@@ -481,7 +481,7 @@ Based on interviews with 50+ SMB owners across India:
 - **Free Trial**: 7 days, 100 messages, full features
 - **Referral Program**: 1 month free for each successful referral
 - **In-App Upsells**: Contextual prompts for plan upgrades
-- **Viral Loops**: "Powered by Velora" branding on free plans
+- **Viral Loops**: "Powered by poset" branding on free plans
 
 #### Content Marketing
 - **Blog Content**: WhatsApp business guides, AI automation tips
@@ -1001,7 +1001,7 @@ Based on interviews with 50+ SMB owners across India:
 
 ### 11.2 Competitive Analysis Matrix
 
-| Feature | Velora | Intercom | Zendesk | Drift | Tidio |
+| Feature | poset | Intercom | Zendesk | Drift | Tidio |
 |---|---|---|---|---|---|
 | **Price** | ₹1,299-7,999 | $200-2,000 | $150-1,500 | $400-2,500 | $50-400 |
 | **WhatsApp Native** | ✅ | ❌ | ❌ | ❌ | ⚠️ |
@@ -1413,7 +1413,7 @@ Dashboard Access + Onboarding Checklist
 
 ### 10.5 White-label Dashboard
 
-- **Included (Scale only)**: Custom logo, primary color theme, workspace app name, remove "Powered by Velora" in dashboard UI
+- **Included (Scale only)**: Custom logo, primary color theme, workspace app name, remove "Powered by poset" in dashboard UI
 - **Applies To**: Dashboard + login only
 - **Explicitly Out of Scope**: Custom domain, custom email sending domain, widget branding (requires separate feature)
 
@@ -1485,7 +1485,7 @@ CREATE POLICY leads_workspace_isolation ON leads
 | Connection | Bring Your Own WABA — customer connects their own Meta WABA account |
 | 24h window | Template messages for re-engagement after window |
 | Opt-out | STOP/UNSUBSCRIBE respected; bot confirms and ceases |
-| Cost model | Meta bills customer directly — Velora pays ₹0 in WhatsApp costs |
+| Cost model | Meta bills customer directly — poset pays ₹0 in WhatsApp costs |
 
 ### 12.3 Instagram DMs
 

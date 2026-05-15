@@ -12,7 +12,7 @@ import {
     Copy,
     Smartphone
 } from 'lucide-react';
-import { VeloraLogoIcon } from '../../components/VeloraLogo';
+import { posetLogoIcon } from '../../components/posetLogo';
 
 export default function MfaSetup() {
     const [step, setStep] = useState(1); // 1: Intro, 2: Scan QR, 3: Verify
@@ -106,7 +106,7 @@ export default function MfaSetup() {
                             Two-Factor Authentication
                         </h1>
                         <p className="text-[14px] text-text-muted font-medium max-w-[320px]">
-                            Add an extra layer of security to your Velora account using TOTP.
+                            Add an extra layer of security to your poset account using TOTP.
                         </p>
                     </div>
 
@@ -269,8 +269,8 @@ export default function MfaSetup() {
                 
                 {/* Branding footer */}
                 <div className="mt-8 flex items-center justify-center gap-2.5 opacity-40">
-                    <VeloraLogoIcon size={14} className="text-white" />
-                    <span className="text-[12px] font-semibold text-white lowercase tracking-tight">velora security</span>
+                    <posetLogoIcon size={14} className="text-white" />
+                    <span className="text-[12px] font-semibold text-white lowercase tracking-tight">poset security</span>
                 </div>
             </div>
         </div>

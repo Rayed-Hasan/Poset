@@ -53,7 +53,7 @@ describe("Health checks", () => {
   it("GET /health returns 200 with service info", async () => {
     const res = await request(app).get("/health");
     expect(res.status).toBe(200);
-    expect(res.body.service).toBe("Velora API");
+    expect(res.body.service).toBe("poset API");
   });
 });
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { VeloraLogoIcon } from '../../components/VeloraLogo';
+import { posetLogoIcon } from '../../components/posetLogo';
 
 const SECTIONS = [
   {
@@ -9,7 +9,7 @@ const SECTIONS = [
     title: 'The Service',
     content: (
       <p>
-        Velora Technologies provides an AI-powered customer support automation, WhatsApp sales
+        poset Technologies provides an AI-powered customer support automation, WhatsApp sales
         bot, and Instagram DM automation platform (&ldquo;the Service&rdquo;) for businesses of all sizes.
       </p>
     ),
@@ -31,15 +31,15 @@ const SECTIONS = [
     title: 'Acceptable Use',
     content: (
       <>
-        <p>You may use Velora for legitimate business purposes.</p>
+        <p>You may use poset for legitimate business purposes.</p>
         <p className="mt-3 font-semibold text-[#161512]">You may NOT:</p>
         <ul>
-          <li>Use Velora to send spam or unsolicited messages</li>
+          <li>Use poset to send spam or unsolicited messages</li>
           <li>Violate Meta&apos;s WhatsApp Business Policy or Instagram Platform Policy</li>
           <li>Attempt to reverse-engineer or circumvent the platform</li>
-          <li>Use Velora to harass, threaten, or harm anyone</li>
+          <li>Use poset to harass, threaten, or harm anyone</li>
           <li>
-            Resell or sublicense access to Velora (except on the Scale plan which permits
+            Resell or sublicense access to poset (except on the Scale plan which permits
             white-labeling per the add-on terms)
           </li>
         </ul>
@@ -56,7 +56,7 @@ const SECTIONS = [
           or knowledge base content.
         </p>
         <p className="mt-3">
-          By using Velora, you grant us a limited license to process your data for the purpose of
+          By using poset, you grant us a limited license to process your data for the purpose of
           providing the Service. This license ends when you delete your account.
         </p>
         <p className="mt-3">
@@ -74,7 +74,7 @@ const SECTIONS = [
     title: 'AI and Accuracy',
     content: (
       <>
-        <p>Velora&apos;s AI can make mistakes. While we work hard to ensure accuracy:</p>
+        <p>poset&apos;s AI can make mistakes. While we work hard to ensure accuracy:</p>
         <ul>
           <li>AI responses are generated automatically and may occasionally be incorrect</li>
           <li>You are responsible for reviewing AI responses in sensitive situations</li>
@@ -82,7 +82,7 @@ const SECTIONS = [
             We recommend always enabling human escalation for complex or high-stakes customer
             conversations
           </li>
-          <li>Velora is not liable for business decisions made based on AI outputs</li>
+          <li>poset is not liable for business decisions made based on AI outputs</li>
         </ul>
       </>
     ),
@@ -103,7 +103,7 @@ const SECTIONS = [
           </li>
         </ul>
         <p className="mt-3">
-          Violations of Meta&apos;s policies may result in your account being disabled. Velora is not
+          Violations of Meta&apos;s policies may result in your account being disabled. poset is not
           liable for Meta&apos;s enforcement actions.
         </p>
       </>
@@ -144,7 +144,7 @@ const SECTIONS = [
         <p>To the maximum extent permitted by law:</p>
         <ul>
           <li>
-            Velora&apos;s total liability is limited to the amount you paid in the last 3 months
+            poset&apos;s total liability is limited to the amount you paid in the last 3 months
           </li>
           <li>We are not liable for indirect, incidental, or consequential damages</li>
           <li>
@@ -192,10 +192,10 @@ const SECTIONS = [
       <p>
         Questions? Email us at:{' '}
         <a
-          href="mailto:velora4services@gmail.com"
+          href="mailto:poset4services@gmail.com"
           className="underline underline-offset-2 hover:text-[#161512]"
         >
-          velora4services@gmail.com
+          poset4services@gmail.com
         </a>
       </p>
     ),
@@ -205,10 +205,10 @@ const SECTIONS = [
 const TermsOfService = () => (
   <div className="min-h-screen bg-[#f6f1e8] px-6 py-16 text-[#161512]">
     <Helmet>
-      <title>Terms of Service — Velora</title>
+      <title>Terms of Service — poset</title>
       <meta
         name="description"
-        content="Velora Terms of Service. Read our terms before using the platform."
+        content="poset Terms of Service. Read our terms before using the platform."
       />
     </Helmet>
 
@@ -218,13 +218,13 @@ const TermsOfService = () => (
         to="/"
         className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#756d5f] hover:text-[#161512] transition-colors mb-10"
       >
-        ← Back to Velora
+        ← Back to poset
       </Link>
 
       <div className="relative rounded-3xl border border-[#d8cfbf] bg-[#fffdf8] p-8 sm:p-12 shadow-[0_20px_50px_-36px_rgba(22,21,18,0.3)]">
         {/* Decorative watermark */}
         <div className="pointer-events-none absolute -right-10 -top-10 opacity-[0.06] text-[#161512]">
-          <VeloraLogoIcon size={180} />
+          <posetLogoIcon size={180} />
         </div>
 
         {/* Header */}
@@ -237,7 +237,7 @@ const TermsOfService = () => (
         <p className="text-[13px] text-[#9c9384] mb-10">Last updated: April 2026</p>
 
         <p className="text-[#5f584d] leading-[1.8] mb-10 border-b border-[#e7dfcf] pb-10">
-          Please read these Terms carefully before using Velora. By signing up, you agree to be
+          Please read these Terms carefully before using poset. By signing up, you agree to be
           bound by these Terms.
         </p>
 
@@ -258,7 +258,7 @@ const TermsOfService = () => (
         {/* Footer CTA */}
         <div className="mt-14 pt-10 border-t border-[#e7dfcf] flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
           <div>
-            <p className="text-[13px] font-semibold text-[#756d5f]">Velora Technologies</p>
+            <p className="text-[13px] font-semibold text-[#756d5f]">poset Technologies</p>
             <p className="text-[12px] text-[#9c9384]">
               Also see our{' '}
               <Link to="/legal/privacy" className="underline underline-offset-2 hover:text-[#5f584d]">
@@ -277,7 +277,7 @@ const TermsOfService = () => (
             to="/"
             className="inline-flex items-center rounded-full bg-[#161512] px-6 py-3 text-[#f6f1e8] text-sm font-semibold hover:bg-[#2a261f] transition-colors whitespace-nowrap"
           >
-            Back to Velora →
+            Back to poset →
           </Link>
         </div>
       </div>

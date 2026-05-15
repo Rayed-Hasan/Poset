@@ -1,4 +1,4 @@
-const STORAGE_KEY = "velora.device_fingerprint";
+const STORAGE_KEY = "poset.device_fingerprint";
 
 function createFingerprint() {
   const randomId =

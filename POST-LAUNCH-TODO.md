@@ -28,7 +28,7 @@
 
 ## 🔄 Brand Rename Considerations
 
-**Current**: Can rename "Velora" to any name at any time
+**Current**: Can rename "poset" to any name at any time
 **Scope**: Backend, frontend, documentation, SEO, package.json
 
 ### Rename Impact Areas:

@@ -1,4 +1,4 @@
-# Velora — Wireframes & Design Documentation
+# poset — Wireframes & Design Documentation
 
 > These are text-based wireframe specifications. Use Figma, Excalidraw, or Whimsical to render visual wireframes from these specs.
 
@@ -55,7 +55,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  [Logo] Velora              [Login]  [Start Free Trial →]   │
+│  [Logo] poset              [Login]  [Start Free Trial →]   │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
 │         AI Sales Agent for WhatsApp & Web Chat             │
@@ -81,7 +81,7 @@
 **Step 1 — Account**
 ```
 ┌──────────────────────────────────────┐
-│  Create your Velora account          │
+│  Create your poset account          │
 │                                      │
 │  [G] Continue with Google            │
 │  ─────────── or ───────────          │
@@ -112,7 +112,7 @@
 │  Set up your workspace               │
 │                                      │
 │  Business name: [________________]   │
-│  Workspace URL: velora.app/[slug]    │
+│  Workspace URL: poset.app/[slug]    │
 │                                      │
 │  [ Continue → ]                      │
 └──────────────────────────────────────┘
@@ -144,7 +144,7 @@
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ ≡ Velora       [Workspace: Acme Store ▼]      [Bell] [Avatar]│
+│ ≡ poset       [Workspace: Acme Store ▼]      [Bell] [Avatar]│
 ├─────────┬────────────────────────────────────────────────────┤
 │         │  Good morning, Ray 👋                              │
 │ 🏠 Home │                                                    │

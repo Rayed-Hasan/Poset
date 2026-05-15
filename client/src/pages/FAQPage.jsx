@@ -7,7 +7,7 @@ const Footer = lazy(() => import('../components/landing/Footer'));
 
 const faqs = [
   {
-    q: 'Do I need a WhatsApp Business API account to use Velora?',
+    q: 'Do I need a WhatsApp Business API account to use poset?',
     a: 'Yes, but we guide you through every step. Most businesses are approved within 48 hours, and our team helps with technical setup.',
   },
   {
@@ -20,22 +20,22 @@ const faqs = [
   },
   {
     q: 'What happens when the AI does not know the answer?',
-    a: 'Velora escalates to your team with full conversation context attached, so agents can continue without restarting the discussion.',
+    a: 'poset escalates to your team with full conversation context attached, so agents can continue without restarting the discussion.',
   },
   {
-    q: 'Can Velora handle multiple languages?',
-    a: 'Yes. Velora auto-detects customer language and responds in the same language across more than 90 supported languages.',
+    q: 'Can poset handle multiple languages?',
+    a: 'Yes. poset auto-detects customer language and responds in the same language across more than 90 supported languages.',
   },
   {
     q: 'Is customer data secure?',
     a: 'Data is encrypted at rest (AES-256) and in transit (TLS 1.3). Customer conversations are not used for model training without explicit consent.',
   },
   {
-    q: 'How is Velora different from Intercom or Freshdesk?',
-    a: 'Velora is built to launch quickly with WhatsApp and Instagram included from day one, starting at ₹1,299/month.',
+    q: 'How is poset different from Intercom or Freshdesk?',
+    a: 'poset is built to launch quickly with WhatsApp and Instagram included from day one, starting at ₹1,299/month.',
   },
   {
-    q: 'Can I try Velora before paying?',
+    q: 'Can I try poset before paying?',
     a: 'Yes. Starter includes a 7-day free trial with full access and no credit card required. Growth and Scale start after checkout.',
   },
 ];
@@ -62,10 +62,10 @@ const FAQPage = () => {
   return (
     <>
       <Helmet>
-        <title>Velora FAQ — WhatsApp, Instagram, AI Support, and Pricing</title>
+        <title>poset FAQ — WhatsApp, Instagram, AI Support, and Pricing</title>
         <meta
           name="description"
-          content="Answers to common Velora questions about WhatsApp setup, Instagram automation, AI behavior, security, and trial eligibility."
+          content="Answers to common poset questions about WhatsApp setup, Instagram automation, AI behavior, security, and trial eligibility."
         />
       </Helmet>
 

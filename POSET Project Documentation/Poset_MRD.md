@@ -1,4 +1,4 @@
-# Velora — Market Requirements Document (MRD)
+# poset — Market Requirements Document (MRD)
 
 | Version | 1.0 | Owner | Product / GTM Team |
 |---|---|---|---|
@@ -21,7 +21,7 @@
 | CAGR | ~25% | Industry consensus |
 | WhatsApp Business users | 200M+ businesses | Meta |
 | SMBs actively using WhatsApp for sales | est. 50M+ | Estimated |
-| TAM (addressable with Velora) | ~₹2,000Cr | Calculated: 50M × ₹40,000 ARPU |
+| TAM (addressable with poset) | ~₹2,000Cr | Calculated: 50M × ₹40,000 ARPU |
 | SAM (reachable with current channels) | ~₹200Cr | 10% of TAM in target regions |
 | SOM (realistic Year 1) | ~₹60L | 150 customers × ₹4,000 ARPU |
 
@@ -79,7 +79,7 @@
 
 | Product | Pricing | WhatsApp | AI Depth | Lead Capture | Sales Agent | Target |
 |---|---|---|---|---|---|---|
-| **Velora** | ₹1,299–₹7,999/mo | Yes (native) | RAG + Sales Agent | Yes + CRM | Yes | SMB |
+| **poset** | ₹1,299–₹7,999/mo | Yes (native) | RAG + Sales Agent | Yes + CRM | Yes | SMB |
 | Intercom | $74–$999/mo | Limited | Good | Yes | No | Mid-market |
 | Tidio | $19–$749/mo | Yes | Basic | Yes | No | SMB |
 | ManyChat | $15–$599/mo | Yes | Template-based | Basic | No | SMB/Creator |
@@ -88,7 +88,7 @@
 | WATI | $99–$499/mo | Yes (core) | Basic | Basic | No | SMB |
 | Respond.io | $79–$299/mo | Yes | Medium | Yes | No | Mid-market |
 
-### 3.2 Velora's Competitive Differentiation
+### 3.2 poset's Competitive Differentiation
 
 | Differentiator | Why It Matters |
 |---|---|
@@ -116,7 +116,7 @@
 **Requirement:** End-to-end self-service from signup to first live conversation, with no human intervention required.
 
 ### MR-004: Pricing Must Beat WATI and ManyChat at the Entry Tier
-**Rationale:** Primary alternatives for WhatsApp automation in emerging markets are WATI (₹2,999) and ManyChat (₹1,299 but limited). Velora must offer more value at the same or lower price.  
+**Rationale:** Primary alternatives for WhatsApp automation in emerging markets are WATI (₹2,999) and ManyChat (₹1,299 but limited). poset must offer more value at the same or lower price.  
 **Requirement:** Starter plan at ₹1,299/month with website chatbot + lead capture. Growth at ₹2,999/month including WhatsApp AI sales agent.
 
 ### MR-005: Product Must Be Operable in English

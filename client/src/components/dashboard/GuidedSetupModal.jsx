@@ -17,7 +17,7 @@ const SETUP_STEPS = [
   {
     title: "The Vision",
     icon: Bot,
-    content: "Velora is your 24/7 AI sales workforce. In the next 5 minutes, we'll transform your knowledge into a high-converting messaging agent.",
+    content: "poset is your 24/7 AI sales workforce. In the next 5 minutes, we'll transform your knowledge into a high-converting messaging agent.",
     video: "What to upload and why"
   },
   {
@@ -131,7 +131,7 @@ export default function GuidedSetupModal({ isOpen, onClose }) {
           </div>
           
           <div className="bg-main/20 px-10 py-4 flex items-center justify-between">
-            <span className="text-[11px] font-bold text-text-muted uppercase tracking-widest">Velora Concierge</span>
+            <span className="text-[11px] font-bold text-text-muted uppercase tracking-widest">poset Concierge</span>
             <span className="text-[11px] font-bold text-text-primary hover:underline cursor-pointer">Upgrade for 1-on-1 setup →</span>
           </div>
         </motion.div>

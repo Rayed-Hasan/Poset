@@ -1,4 +1,4 @@
-# Velora — System Design Document (SDD) & Technical Design Document (TDD)
+# poset — System Design Document (SDD) & Technical Design Document (TDD)
 
 | Version | 1.0 | Owner | Engineering |
 |---|---|---|---|
@@ -11,7 +11,7 @@
 
 ## 1. System Overview
 
-Velora is a multi-tenant SaaS platform with three primary subsystems:
+poset is a multi-tenant SaaS platform with three primary subsystems:
 
 1. **Customer-facing AI Bot** — responds to end-users via web widget or WhatsApp
 2. **Admin Dashboard** — business owners manage bots, CRM, billing, settings
@@ -221,7 +221,7 @@ const integration = await supabase
 ## 6. File & Folder Structure
 
 ```
-velora/
+poset/
 ├── server/                    # Backend — Node.js + Express
 │   ├── index.js               # Entry point, server setup
 │   ├── supabaseClient.js      # Supabase singleton

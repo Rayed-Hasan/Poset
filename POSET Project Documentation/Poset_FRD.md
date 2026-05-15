@@ -1,4 +1,4 @@
-# Velora — Functional Requirements Document (FRD)
+# poset — Functional Requirements Document (FRD)
 
 | Version | 1.0 | Status | Draft |
 |---|---|---|---|
@@ -71,7 +71,7 @@
 | F-046 | Store Message | conversation_id, role, content | Message record | Stored for persisted flows; assistant messages include `confidence_tier` + `top_similarity` |
 | F-047 | Human Takeover / Resume AI | conversation_id, status | Status = handed_off or active | `PATCH /api/conversations/:id` |
 | F-048 | Verify Widget Installation | url, bot_key? | installed flag + checks | Admin/member; `/api/widget/verify-installation` |
-| F-049 | Resolve Visitor Identity (Widget) | bot_key | visitor_id | Stored in localStorage key `velora_visitor_<botKeyPrefix>`; generated client-side |
+| F-049 | Resolve Visitor Identity (Widget) | bot_key | visitor_id | Stored in localStorage key `poset_visitor_<botKeyPrefix>`; generated client-side |
 
 ### 1.6 WhatsApp AI Sales Agent
 

@@ -1,4 +1,4 @@
-# Velora — Strategic Implementation Specification
+# poset — Strategic Implementation Specification
 ### For Developer / Agent Execution
 **Version:** 1.0 | **Priority:** Ship in order. Do not skip sections.
 
@@ -6,7 +6,7 @@
 
 ## Context: What This Document Is
 
-This document gives the full implementation plan for three strategic corrections to the Velora product:
+This document gives the full implementation plan for three strategic corrections to the poset product:
 
 1. **AI Reliability** — Make the RAG pipeline production-grade with confidence thresholds, graceful degradation, conversation summarisation, and workspace-level guardrails
 2. **Two-Product Architecture** — Add a `Support` entry tier (website-only, no WhatsApp required) and restructure plan limits accordingly
@@ -518,7 +518,7 @@ await supabase
 
 ### 2.1 The Problem
 
-Velora's current onboarding requires WhatsApp Business API setup, which is a blocker for businesses that don't yet have WABA approval. A business with just a website — even a large one doing ₹10L+/month — cannot use Velora today without Meta credentials. This loses the easiest category of early customers.
+poset's current onboarding requires WhatsApp Business API setup, which is a blocker for businesses that don't yet have WABA approval. A business with just a website — even a large one doing ₹10L+/month — cannot use poset today without Meta credentials. This loses the easiest category of early customers.
 
 The fix: add a `Support` product mode where the website chat widget is the primary channel and WhatsApp is optional. Support-only customers get full AI quality without any Meta dependency. Once they see the AI working on their website, upgrading to include WhatsApp is a trivial decision.
 
@@ -585,7 +585,7 @@ This is the canonical plan definition. All other plan references in the codebase
 | Overage | ₹2 per 100 messages after 20,000 |
 | AI Model | GPT-4o priority (not mini) |
 | API access | Yes (full REST) |
-| White-label | Yes (remove Velora branding) |
+| White-label | Yes (remove poset branding) |
 | Dedicated onboarding | Yes (1:1 call) |
 
 #### Annual Billing (all plans — 2 months free = 16.7% discount)
@@ -604,15 +604,15 @@ Update `PLAN_LIMITS` to match the authoritative plan definition above:
 // server/routes/billing.js — update PLAN_PRICES and PLAN_LIMITS
 
 const PLAN_PRICES = {
-  starter: { amount: 99900,  currency: "INR", name: "Velora Starter",  monthlyINR: 999  },
-  growth:  { amount: 249900, currency: "INR", name: "Velora Growth",   monthlyINR: 2499 },
-  scale:   { amount: 599900, currency: "INR", name: "Velora Scale",    monthlyINR: 5999 },
+  starter: { amount: 99900,  currency: "INR", name: "poset Starter",  monthlyINR: 999  },
+  growth:  { amount: 249900, currency: "INR", name: "poset Growth",   monthlyINR: 2499 },
+  scale:   { amount: 599900, currency: "INR", name: "poset Scale",    monthlyINR: 5999 },
 };
 
 const ANNUAL_PLAN_PRICES = {
-  starter: { amount: 999000,  currency: "INR", name: "Velora Starter Annual", annualINR: 9990  },
-  growth:  { amount: 2499000, currency: "INR", name: "Velora Growth Annual",  annualINR: 24990 },
-  scale:   { amount: 5999000, currency: "INR", name: "Velora Scale Annual",   annualINR: 59990 },
+  starter: { amount: 999000,  currency: "INR", name: "poset Starter Annual", annualINR: 9990  },
+  growth:  { amount: 2499000, currency: "INR", name: "poset Growth Annual",  annualINR: 24990 },
+  scale:   { amount: 5999000, currency: "INR", name: "poset Scale Annual",   annualINR: 59990 },
 };
 
 export const PLAN_LIMITS = {
@@ -832,7 +832,7 @@ When `handleSkipWhatsApp` is called, set `workspace.primary_channel = 'widget'` 
 
 ### 3.1 The Problem
 
-Businesses currently paying Interakt (₹3,800/mo) or Zoko ($80/mo) are the highest-value prospect segment. They already have: Meta WABA approval, a verified phone number on the Business API, approved message templates, and a trained team. The switching cost is entirely technical — they need their existing setup to transfer cleanly. Currently Velora has no migration flow. A business that clicks "switch from Interakt" today lands on a generic onboarding wizard and has to figure everything out themselves.
+Businesses currently paying Interakt (₹3,800/mo) or Zoko ($80/mo) are the highest-value prospect segment. They already have: Meta WABA approval, a verified phone number on the Business API, approved message templates, and a trained team. The switching cost is entirely technical — they need their existing setup to transfer cleanly. Currently poset has no migration flow. A business that clicks "switch from Interakt" today lands on a generic onboarding wizard and has to figure everything out themselves.
 
 ### 3.2 Migration Landing Pages
 
@@ -842,14 +842,14 @@ Create two new routes in React:
 
 These are lightweight pages (not full landing pages — the nav/footer wrap them). Each page contains:
 1. A headline that validates their frustration
-2. Three comparison rows (what Interakt/Zoko does vs what Velora does)
+2. Three comparison rows (what Interakt/Zoko does vs what poset does)
 3. A step-by-step migration guide
 4. A CTA: "Migrate in 15 minutes — start free trial"
 
-The comparison rows for both pages follow the same pattern. Key message: Interakt and Zoko are flowchart builders. Velora reads your actual business knowledge and responds intelligently.
+The comparison rows for both pages follow the same pattern. Key message: Interakt and Zoko are flowchart builders. poset reads your actual business knowledge and responds intelligently.
 
 ```
-Interakt / Zoko                    Velora
+Interakt / Zoko                    poset
 ──────────────────────────────     ────────────────────────────────────
 Rule-based chatbot flows           AI reads your docs and answers anything
 You write every response           Train once, handles everything
@@ -914,7 +914,7 @@ const isMigration = ["interakt_migration", "zoko_migration"].includes(signupSour
 
 ### 3.5 Template Importer
 
-Interakt and Zoko users have approved Meta message templates. These are valuable — they contain the exact responses their business uses. Import them into Velora's knowledge base automatically.
+Interakt and Zoko users have approved Meta message templates. These are valuable — they contain the exact responses their business uses. Import them into poset's knowledge base automatically.
 
 ```javascript
 // server/routes/integrations.js — add new endpoint
@@ -1046,11 +1046,11 @@ The current hero leads with WhatsApp automation. The new hero leads with the kno
 
 **New H1:** "Your AI reads your entire business. And answers every customer question."
 
-**New sub-headline:** "Upload your product catalog, FAQs, and policies. Velora's AI answers customer questions on your website and WhatsApp — instantly, accurately, 24/7. No rule-writing. No decision trees."
+**New sub-headline:** "Upload your product catalog, FAQs, and policies. poset's AI answers customer questions on your website and WhatsApp — instantly, accurately, 24/7. No rule-writing. No decision trees."
 
 **Hero secondary copy block (below CTA buttons):**
 
-> Businesses on Interakt and Zoko write every chatbot response manually. Velora reads your actual docs and handles anything.
+> Businesses on Interakt and Zoko write every chatbot response manually. poset reads your actual docs and handles anything.
 
 ### 4.2 Live Demo on Landing Page
 
@@ -1120,7 +1120,7 @@ export default function LiveDemo() {
         <div className="w-7 h-7 rounded-full bg-violet-100 flex items-center justify-center text-xs font-medium text-violet-700">A</div>
         <div>
           <p className="text-xs font-medium">Aria — Priya's Closet AI</p>
-          <p className="text-xs text-muted-foreground">Powered by Velora · Demo</p>
+          <p className="text-xs text-muted-foreground">Powered by poset · Demo</p>
         </div>
         <div className="ml-auto flex items-center gap-1">
           <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
@@ -1211,7 +1211,7 @@ Add this to the Features section header area — the one line that converts a pr
 
 ```
 <p className="text-sm text-muted-foreground max-w-xl mx-auto mt-3">
-  Interakt and Zoko build decision trees. Velora reads your business.
+  Interakt and Zoko build decision trees. poset reads your business.
   No rule-writing. No "I didn't understand that."
 </p>
 ```
@@ -1477,7 +1477,7 @@ In `client/src/pages/dashboard/Analytics.jsx`, add a new KPI card row:
 </div>
 ```
 
-This gives the workspace owner real data to share with stakeholders — and gives Velora's sales team real proof points to show prospective customers.
+This gives the workspace owner real data to share with stakeholders — and gives poset's sales team real proof points to show prospective customers.
 
 ---
 
@@ -1565,4 +1565,4 @@ Run migrations and backend changes before deploying frontend changes.
 
 ---
 
-*End of specification. All code in this document is production-ready and follows the existing Velora patterns: ESM imports, Supabase client, BullMQ for async jobs, Zod validation at route boundaries, and pino for logging.*
+*End of specification. All code in this document is production-ready and follows the existing poset patterns: ESM imports, Supabase client, BullMQ for async jobs, Zod validation at route boundaries, and pino for logging.*

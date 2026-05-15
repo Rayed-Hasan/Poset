@@ -76,7 +76,7 @@ export default function LiveDemo() {
             Try it — ask Priya's Closet anything
           </h2>
           <p className="mx-auto max-w-xl text-[15px] leading-[1.8] text-[#5f584d]">
-            This is a real Velora AI agent loaded with a sample fashion boutique's knowledge base.
+            This is a real poset AI agent loaded with a sample fashion boutique's knowledge base.
             Click a suggestion or type your own question.
           </p>
         </div>
@@ -91,7 +91,7 @@ export default function LiveDemo() {
                 </div>
                 <div>
                   <p className="text-[13px] font-semibold text-[#161512]">Priya's Closet AI</p>
-                  <p className="text-[11px] text-[#756d5f]">Powered by Velora · Knowledge base loaded</p>
+                  <p className="text-[11px] text-[#756d5f]">Powered by poset · Knowledge base loaded</p>
                 </div>
                 <div className="ml-auto flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
@@ -239,7 +239,7 @@ export default function LiveDemo() {
 
           <p className="mt-4 text-center text-[11px] text-[#9c9384]">
             This demo runs locally — no data is sent to a server.
-            Actual Velora agents use GPT-4o-mini with your real knowledge base.
+            Actual poset agents use GPT-4o-mini with your real knowledge base.
           </p>
         </div>
       </div>

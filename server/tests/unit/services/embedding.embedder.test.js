@@ -4,11 +4,17 @@
 // =============================================================================
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import fetch from 'node-fetch';
 import { embedText, embedBatch } from '../../../services/embedding/embedder.js';
 import { mockEmbeddingResponse } from '../../helpers.js';
 
-vi.mock('node-fetch');
+// Mock node-fetch at the module level
+const mockFetch = vi.fn();
+vi.mock('node-fetch', () => ({
+  default: mockFetch,
+}));
+
+// Import after mocking
+import fetch from 'node-fetch';
 
 describe('embedText', () => {
   beforeEach(() => {
@@ -18,7 +24,7 @@ describe('embedText', () => {
   });
 
   it('should return a 1536-dimension embedding vector', async () => {
-    fetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 1));
+    mockFetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 1));
 
     const result = await embedText('Hello world');
 
@@ -28,11 +34,11 @@ describe('embedText', () => {
   });
 
   it('should call the OpenAI endpoint when OPENAI_API_KEY is set', async () => {
-    fetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 1));
+    mockFetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 1));
 
     await embedText('Test text');
 
-    const [url] = fetch.mock.calls[0];
+    const [url] = mockFetch.mock.calls[0];
     expect(url).toBe('https://api.openai.com/v1/embeddings');
   });
 
@@ -40,11 +46,11 @@ describe('embedText', () => {
     delete process.env.OPENAI_API_KEY;
     process.env.OPENROUTER_API_KEY = 'test-openrouter-key';
 
-    fetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 1));
+    mockFetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 1));
 
     await embedText('Test text');
 
-    const [url] = fetch.mock.calls[0];
+    const [url] = mockFetch.mock.calls[0];
     expect(url).toBe('https://openrouter.ai/api/v1/embeddings');
   });
 });
@@ -59,7 +65,7 @@ describe('embedBatch', () => {
   it('should return empty array for empty input', async () => {
     const result = await embedBatch([]);
     expect(result).toEqual([]);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it('should return empty array for null input', async () => {
@@ -68,7 +74,7 @@ describe('embedBatch', () => {
   });
 
   it('should handle batch of texts and return arrays', async () => {
-    fetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 3));
+    mockFetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 3));
 
     const result = await embedBatch(['Text one', 'Text two', 'Text three']);
     expect(result).toHaveLength(3);
@@ -79,11 +85,11 @@ describe('embedBatch', () => {
   });
 
   it('should filter out empty strings from batch', async () => {
-    fetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 2));
+    mockFetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 2));
 
     await embedBatch(['Valid text', '', '  ', 'Another valid']);
 
-    const body = JSON.parse(fetch.mock.calls[0][1].body);
+    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
     expect(body.input).toHaveLength(2);
     expect(body.input).toContain('Valid text');
     expect(body.input).toContain('Another valid');
@@ -92,11 +98,11 @@ describe('embedBatch', () => {
   it('should return empty array when all inputs are whitespace', async () => {
     const result = await embedBatch(['   ', '\n\n', '\t']);
     expect(result).toEqual([]);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it('should throw AppError on network error', async () => {
-    fetch.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    mockFetch.mockRejectedValueOnce(new Error('ECONNREFUSED'));
 
     await expect(embedBatch(['Test'])).rejects.toMatchObject({
       statusCode: 502,
@@ -105,7 +111,7 @@ describe('embedBatch', () => {
   });
 
   it('should throw AppError on API error (non-2xx)', async () => {
-    fetch.mockResolvedValueOnce({
+    mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 401,
       text: vi.fn().mockResolvedValue('Unauthorized'),
@@ -127,7 +133,7 @@ describe('embedBatch', () => {
   });
 
   it('should throw AppError on malformed JSON response', async () => {
-    fetch.mockResolvedValueOnce({
+    mockFetch.mockResolvedValueOnce({
       ok: true,
       status: 200,
       json: vi.fn().mockRejectedValue(new SyntaxError('Invalid JSON')),
@@ -139,7 +145,7 @@ describe('embedBatch', () => {
   });
 
   it('should throw AppError when response data array is missing', async () => {
-    fetch.mockResolvedValueOnce({
+    mockFetch.mockResolvedValueOnce({
       ok: true,
       status: 200,
       json: vi.fn().mockResolvedValue({ model: 'ada-002' }), // missing data field
@@ -162,7 +168,7 @@ describe('embedBatch', () => {
         ],
       }),
     };
-    fetch.mockResolvedValueOnce(reversedResponse);
+    mockFetch.mockResolvedValueOnce(reversedResponse);
 
     const result = await embedBatch(['first', 'second']);
     expect(result[0][0]).toBeCloseTo(0.1); // index 0 should come first
@@ -170,18 +176,18 @@ describe('embedBatch', () => {
   });
 
   it('should send correct model in request body', async () => {
-    fetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 1));
+    mockFetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 1));
     await embedBatch(['test']);
 
-    const body = JSON.parse(fetch.mock.calls[0][1].body);
+    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
     expect(body.model).toBe('text-embedding-3-small');
   });
 
   it('should include Authorization header with API key', async () => {
-    fetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 1));
+    mockFetch.mockResolvedValueOnce(mockEmbeddingResponse(1536, 1));
     await embedBatch(['test']);
 
-    const [, options] = fetch.mock.calls[0];
+    const [, options] = mockFetch.mock.calls[0];
     expect(options.headers['Authorization']).toBe('Bearer test-openai-key');
   });
 });

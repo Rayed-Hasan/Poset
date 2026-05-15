@@ -17,21 +17,21 @@ function InstagramIcon({ size = 24, className }) {
 }
 
 const comparisons = [
-  { feature: 'AI Knowledge Base', velora: '✓ GPT-powered, reads your docs', competitor: '✗ No AI — broadcast tool only' },
-  { feature: 'Instagram DM automation', velora: '✓ Native support', competitor: '✗ Not available' },
-  { feature: 'Web chat widget', velora: '✓ Included on all plans', competitor: '✗ WhatsApp only' },
-  { feature: 'Entry price', velora: '₹1,299/mo (INR billing)', competitor: '~₹6,640/mo ($80 USD)' },
-  { feature: 'Monthly AI report', velora: '✓ Growth + Scale plans', competitor: '✗ No reporting' },
-  { feature: 'Lead scoring', velora: '✓ Automatic 0–100', competitor: '✗ Manual only' },
-  { feature: 'Local support & billing', velora: '✓ INR, Razorpay, Indian support', competitor: '✗ USD only, international support' },
-  { feature: 'Setup time', velora: '5 minutes', competitor: 'Hours' },
+  { feature: 'AI Knowledge Base', poset: '✓ GPT-powered, reads your docs', competitor: '✗ No AI — broadcast tool only' },
+  { feature: 'Instagram DM automation', poset: '✓ Native support', competitor: '✗ Not available' },
+  { feature: 'Web chat widget', poset: '✓ Included on all plans', competitor: '✗ WhatsApp only' },
+  { feature: 'Entry price', poset: '₹1,299/mo (INR billing)', competitor: '~₹6,640/mo ($80 USD)' },
+  { feature: 'Monthly AI report', poset: '✓ Growth + Scale plans', competitor: '✗ No reporting' },
+  { feature: 'Lead scoring', poset: '✓ Automatic 0–100', competitor: '✗ Manual only' },
+  { feature: 'Local support & billing', poset: '✓ INR, Razorpay, Indian support', competitor: '✗ USD only, international support' },
+  { feature: 'Setup time', poset: '5 minutes', competitor: 'Hours' },
 ];
 
 const migrationSteps = [
   { step: '1', title: 'Export your Zoko data', desc: 'Download your contact list and message templates from Zoko.' },
-  { step: '2', title: 'Sign up for Velora', desc: 'Create your workspace. Upload your knowledge base documents.' },
+  { step: '2', title: 'Sign up for poset', desc: 'Create your workspace. Upload your knowledge base documents.' },
   { step: '3', title: 'Connect WhatsApp', desc: 'Use your existing Meta API credentials — they transfer directly.' },
-  { step: '4', title: 'Import contacts', desc: 'Upload your customer CSV. Velora creates lead records automatically.' },
+  { step: '4', title: 'Import contacts', desc: 'Upload your customer CSV. poset creates lead records automatically.' },
   { step: '5', title: 'Go live', desc: 'Your AI reads your business docs and starts answering in real time.' },
 ];
 
@@ -41,10 +41,10 @@ export default function FromZoko() {
   return (
     <>
       <Helmet>
-        <title>Switch from Zoko to Velora — AI WhatsApp, Instagram & Web Chat from ₹1,299/mo</title>
+        <title>Switch from Zoko to poset — AI WhatsApp, Instagram & Web Chat from ₹1,299/mo</title>
         <meta
           name="description"
-          content="Migrate from Zoko to Velora. Get AI-powered responses, Instagram DMs, web chat, and INR billing — all at a fraction of Zoko's price."
+          content="Migrate from Zoko to poset. Get AI-powered responses, Instagram DMs, web chat, and INR billing — all at a fraction of Zoko's price."
         />
       </Helmet>
 
@@ -62,10 +62,10 @@ export default function FromZoko() {
               Migrate from Zoko
             </p>
             <h1 className="mb-5 text-[2rem] font-semibold tracking-[-0.02em] text-[#161512] md:text-[2.8rem]">
-              Zoko sends broadcasts.<br />Velora has actual conversations.
+              Zoko sends broadcasts.<br />poset has actual conversations.
             </h1>
             <p className="mx-auto mb-8 max-w-2xl text-[16px] leading-[1.8] text-[#5f584d]">
-              Zoko is a great broadcast tool — but it doesn't have AI. Velora reads your entire knowledge base and
+              Zoko is a great broadcast tool — but it doesn't have AI. poset reads your entire knowledge base and
               answers customers on WhatsApp, Instagram, and your website. Billed in INR. Supported from India.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
@@ -73,7 +73,7 @@ export default function FromZoko() {
                 onClick={() => navigate('/signup?source=zoko_migration')}
                 className="rounded-xl border border-[#161512] bg-[#161512] px-8 py-3.5 text-[14px] font-semibold text-[#f6f1e8] hover:bg-[#2a261f] transition-all"
               >
-                Migrate to Velora — start free trial
+                Migrate to poset — start free trial
                 <ArrowRight size={16} className="inline ml-2" />
               </button>
               <button
@@ -112,7 +112,7 @@ export default function FromZoko() {
                 <thead>
                   <tr className="border-b border-[#e7dfd1] bg-[#f8f3ea] text-[12px] uppercase tracking-[0.08em] text-[#756d5f]">
                     <th className="px-8 py-4 font-semibold">Feature</th>
-                    <th className="px-8 py-4 font-semibold">Velora</th>
+                    <th className="px-8 py-4 font-semibold">poset</th>
                     <th className="px-8 py-4 font-semibold">Zoko</th>
                   </tr>
                 </thead>
@@ -120,7 +120,7 @@ export default function FromZoko() {
                   {comparisons.map((row, i) => (
                     <tr key={i} className={i < comparisons.length - 1 ? 'border-b border-[#f0e8db]' : ''}>
                       <td className="px-8 py-4 font-medium">{row.feature}</td>
-                      <td className="px-8 py-4">{row.velora}</td>
+                      <td className="px-8 py-4">{row.poset}</td>
                       <td className="px-8 py-4 text-[#8c8375]">{row.competitor}</td>
                     </tr>
                   ))}

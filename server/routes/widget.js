@@ -136,7 +136,7 @@ router.post(
           redirect: "follow",
           signal: controller.signal,
           headers: {
-            "User-Agent": "VeloraWidgetVerifier/1.0 (+https://velora.ai)",
+            "User-Agent": "posetWidgetVerifier/1.0 (+https://poset.ai)",
             Accept: "text/html,application/xhtml+xml",
           },
         });
@@ -154,7 +154,7 @@ router.post(
 
       const html = (await response.text()).slice(0, 400_000);
 
-      const hasModernWidgetScript = /widget\/velora-widget\.min\.js/i.test(html);
+      const hasModernWidgetScript = /widget\/poset-widget\.min\.js/i.test(html);
       const hasLegacyWidgetScript = /\/widget\.js/i.test(html);
       const hasAnyWidgetScript = hasModernWidgetScript || hasLegacyWidgetScript;
 

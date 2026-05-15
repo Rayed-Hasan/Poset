@@ -30,7 +30,7 @@ const isTwilioConfigured =
  * @returns {Promise<{ success: boolean, sid?: string }>}
  */
 export async function sendSmsOtp({ to, otp }) {
-  const body = `Your Velora verification code is: ${otp}. It expires in 5 minutes. Do not share this code.`;
+  const body = `Your poset verification code is: ${otp}. It expires in 5 minutes. Do not share this code.`;
 
   // Development/fallback mode — log to console
   if (!isTwilioConfigured) {

@@ -12,7 +12,7 @@ Phase 10 represents the final transition from a "High-Fidelity Prototype" to a "
 ---
 
 ## 🛠️ 2. Tech Stack & Infrastructure
-The Phase 10 architecture leverages the existing "Velora Stack" but introduces heavy-duty processing layers:
+The Phase 10 architecture leverages the existing "poset Stack" but introduces heavy-duty processing layers:
 
 - **Backend**: Node.js 20 + Express 5 (Modular Tier).
 - **Automation Logic**: **BullMQ + Redis** (Reliable job queuing for webhooks and alerts).

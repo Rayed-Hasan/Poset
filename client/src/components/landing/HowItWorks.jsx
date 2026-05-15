@@ -12,7 +12,7 @@ const HowItWorks = () => {
     {
       icon: <BookOpen size={24} />,
       title: 'Train Your AI',
-      desc: 'Upload your FAQs and product docs, or paste a URL. Velora reads, embeds, and remembers your content automatically.'
+      desc: 'Upload your FAQs and product docs, or paste a URL. poset reads, embeds, and remembers your content automatically.'
     },
     {
       icon: <Rocket size={24} />,

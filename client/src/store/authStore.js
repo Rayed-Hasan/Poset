@@ -7,7 +7,7 @@ import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 import { api } from "../lib/api";
 
-const LOCAL_WORKSPACE_KEY_PREFIX = "velora.local.workspaces";
+const LOCAL_WORKSPACE_KEY_PREFIX = "poset.local.workspaces";
 
 function getWorkspaceStorageKey(userId) {
   return `${LOCAL_WORKSPACE_KEY_PREFIX}.${userId || "anonymous"}`;

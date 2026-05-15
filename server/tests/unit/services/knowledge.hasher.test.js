@@ -14,8 +14,8 @@ describe("hashContent", () => {
   });
 
   it("returns deterministic hash for equivalent trimmed strings", () => {
-    const a = hashContent("Hello Velora");
-    const b = hashContent("  Hello Velora  ");
+    const a = hashContent("Hello poset");
+    const b = hashContent("  Hello poset  ");
 
     expect(a).toBe(b);
     expect(a).toMatch(/^[a-f0-9]{64}$/);

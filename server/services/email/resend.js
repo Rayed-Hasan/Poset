@@ -15,7 +15,7 @@ const RESEND_API_URL = "https://api.resend.com/emails";
  */
 async function sendEmail({ to, subject, html, from }) {
   const apiKey = process.env.RESEND_API_KEY;
-  const fromAddress = from || process.env.RESEND_FROM_EMAIL || "noreply@velora.ai";
+  const fromAddress = from || process.env.RESEND_FROM_EMAIL || "noreply@poset.ai";
 
   if (!apiKey) {
     logger.warn("[email/resend] RESEND_API_KEY not set - email skipped");
@@ -79,7 +79,7 @@ export async function sendHandoffAlertEmail({ adminEmail, lead, conversation, wo
   const leadName = lead.name || lead.email || lead.phone || "Anonymous Lead";
   const leadScore = lead.score || 0;
   const channel = conversation.channel === "whatsapp" ? "WhatsApp" : "Web Chat";
-  const dashUrl = `${process.env.ALLOWED_ORIGIN || "https://app.velora.ai"}/dashboard/crm`;
+  const dashUrl = `${process.env.ALLOWED_ORIGIN || "https://app.poset.ai"}/dashboard/crm`;
 
   const html = `
     <!DOCTYPE html>
@@ -88,7 +88,7 @@ export async function sendHandoffAlertEmail({ adminEmail, lead, conversation, wo
     <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #FAFAF8; padding: 40px 20px; margin: 0;">
       <div style="max-width: 560px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 16px; overflow: hidden;">
         <div style="background: #0A0A0A; padding: 24px 32px;">
-          <p style="color: #FAFAF8; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin: 0;">VELORA - HIGH INTENT LEAD</p>
+          <p style="color: #FAFAF8; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin: 0;">poset - HIGH INTENT LEAD</p>
         </div>
 
         <div style="padding: 32px;">
@@ -139,10 +139,10 @@ export async function sendWaitlistConfirmationEmail({ email }) {
     <html>
     <body style="font-family: -apple-system, sans-serif; background: #FAFAF8; padding: 40px 20px; margin: 0;">
       <div style="max-width: 520px; margin: 0 auto; background: #fff; border: 1px solid #E5E5E5; border-radius: 16px; padding: 40px;">
-        <p style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #6B6B6B; margin: 0 0 16px;">VELORA</p>
+        <p style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #6B6B6B; margin: 0 0 16px;">poset</p>
         <h1 style="font-size: 24px; font-weight: 700; color: #0A0A0A; margin: 0 0 12px;">You are on the list.</h1>
         <p style="font-size: 15px; color: #6B6B6B; line-height: 1.7; margin: 0 0 24px;">
-          Thank you for your interest in Velora. Early access members get <strong style="color: #0A0A0A;">3 months of the Growth plan free</strong> when we launch.
+          Thank you for your interest in poset. Early access members get <strong style="color: #0A0A0A;">3 months of the Growth plan free</strong> when we launch.
         </p>
         <p style="font-size: 15px; color: #6B6B6B; line-height: 1.7; margin: 0 0 32px;">
           We will email you the moment your spot is ready. In the meantime, follow our progress on Twitter/X.
@@ -157,7 +157,7 @@ export async function sendWaitlistConfirmationEmail({ email }) {
 
   return sendEmail({
     to: email,
-    subject: "You are on the Velora waitlist",
+    subject: "You are on the poset waitlist",
     html,
   });
 }
@@ -183,7 +183,7 @@ export async function sendMonthlyReportEmail({
   modelName,
   report,
 }) {
-  const dashboardUrl = `${process.env.ALLOWED_ORIGIN || "https://app.velora.ai"}/dashboard/reports`;
+  const dashboardUrl = `${process.env.ALLOWED_ORIGIN || "https://app.poset.ai"}/dashboard/reports`;
 
   const wins = (report?.wins || []).slice(0, 4);
   const risks = (report?.risks || []).slice(0, 4);
@@ -208,7 +208,7 @@ export async function sendMonthlyReportEmail({
     <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #FAFAF8; padding: 40px 20px; margin: 0;">
       <div style="max-width: 620px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 16px; overflow: hidden;">
         <div style="background: #0A0A0A; padding: 24px 28px;">
-          <p style="color: #FAFAF8; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin: 0;">Velora Monthly AI Report</p>
+          <p style="color: #FAFAF8; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin: 0;">poset Monthly AI Report</p>
           <p style="color: #CFCFCF; font-size: 12px; margin: 8px 0 0;">${escapeHtml(workspaceName)} · ${escapeHtml(monthKey)} · ${escapeHtml(plan)} · ${escapeHtml(modelName)}</p>
         </div>
 
@@ -245,7 +245,7 @@ export async function sendMonthlyReportEmail({
 
   return sendEmail({
     to,
-    subject: `Velora monthly report · ${workspaceName} · ${monthKey}`,
+    subject: `poset monthly report · ${workspaceName} · ${monthKey}`,
     html,
   });
 }

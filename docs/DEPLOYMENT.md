@@ -2,7 +2,7 @@
 
 ## Overview
 
-Velora backend deploys from `main` to Oracle Cloud VM using Docker.
+poset backend deploys from `main` to Oracle Cloud VM using Docker.
 The deployment workflow performs:
 
 1. Build new image tagged with commit SHA.
@@ -24,13 +24,13 @@ Set these GitHub Actions secrets:
 - `ORACLE_USER`
 - `ORACLE_SSH_PRIVATE_KEY`
 - `ORACLE_APP_DIR`
-- `ORACLE_ENV_FILE` (optional; defaults to `/etc/velora/server.env`)
+- `ORACLE_ENV_FILE` (optional; defaults to `/etc/poset/server.env`)
 
 ## Zero-Downtime Deployment Strategy
 
 ### Blue-Green Architecture
 
-Velora uses a **blue-green deployment** pattern with automated health-check rollback:
+poset uses a **blue-green deployment** pattern with automated health-check rollback:
 
 ```
                    ┌──────────────────┐
@@ -42,7 +42,7 @@ Velora uses a **blue-green deployment** pattern with automated health-check roll
               │                           │
      ┌────────▼────────┐        ┌─────────▼───────┐
      │  Blue (Current) │        │  Green (New)     │
-     │  velora-backend │        │  velora-backend  │
+     │  poset-backend │        │  poset-backend  │
      │  :5000          │        │  -green :5001    │
      └─────────────────┘        └─────────────────┘
 ```
@@ -96,17 +96,17 @@ Rollback is automatic when deployment health check fails:
 ssh $ORACLE_USER@$ORACLE_HOST -i ~/.ssh/oracle_key
 
 # Find previous image
-docker images velora-backend --format "{{.Tag}} {{.CreatedAt}}" | head -5
+docker images poset-backend --format "{{.Tag}} {{.CreatedAt}}" | head -5
 
 # Rollback to specific version
-docker stop velora-backend
-docker rm velora-backend
-docker run -d --name velora-backend \
+docker stop poset-backend
+docker rm poset-backend
+docker run -d --name poset-backend \
   --restart unless-stopped \
-  --env-file /etc/velora/server.env \
+  --env-file /etc/poset/server.env \
   -e NODE_ENV=production \
   -p 5000:5000 \
-  velora-backend:<previous-commit-sha>
+  poset-backend:<previous-commit-sha>
 
 # Verify
 curl http://localhost:5000/health/live
@@ -127,7 +127,7 @@ To explicitly test rollback via manual dispatch:
 
 ```bash
 # Build and run locally
-cd velora
+cd poset
 docker compose up -d --build
 
 # Verify health
@@ -135,7 +135,7 @@ curl http://localhost:5000/health/live
 curl http://localhost:5000/health/ready
 
 # Check container startup time
-docker inspect velora-backend --format '{{.State.StartedAt}}'
+docker inspect poset-backend --format '{{.State.StartedAt}}'
 
 # View docs
 # http://localhost:5000/api-docs
@@ -147,7 +147,7 @@ Before each deployment:
 
 - [ ] All tests passing (`npm test`)
 - [ ] Lint clean (`npm run lint`)
-- [ ] Docker image builds (`docker build -t velora-backend:test .`)
+- [ ] Docker image builds (`docker build -t poset-backend:test .`)
 - [ ] Health endpoints verified locally
 - [ ] Environment variables reviewed
 - [ ] Rollback procedure understood

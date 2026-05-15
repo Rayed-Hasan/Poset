@@ -16,10 +16,10 @@ const CareersPage = () => {
   return (
     <>
       <Helmet>
-        <title>Careers at Velora — Join the Team Automating Conversations at Scale</title>
+        <title>Careers at poset — Join the Team Automating Conversations at Scale</title>
         <meta
           name="description"
-          content="Velora is building AI-powered automation for WhatsApp, Instagram, and web conversations. Small team. Real impact. See open roles."
+          content="poset is building AI-powered automation for WhatsApp, Instagram, and web conversations. Small team. Real impact. See open roles."
         />
       </Helmet>
 
@@ -44,7 +44,7 @@ const CareersPage = () => {
           <section className="mt-8 rounded-3xl border border-[#d8cfbf] bg-[#fffdf8] p-8 md:p-12">
             <h2 className="text-[1.45rem] font-semibold tracking-[-0.01em] text-[#161512]">What we are building</h2>
             <p className="mt-4 text-[15px] leading-[1.8] text-[#5f584d]">
-              Velora helps businesses of every size run world-class support and sales automation across WhatsApp,
+              poset helps businesses of every size run world-class support and sales automation across WhatsApp,
               Instagram, and web chat without a large engineering or ops team.
             </p>
             <p className="mt-4 text-[15px] leading-[1.8] text-[#5f584d]">
@@ -69,7 +69,7 @@ const CareersPage = () => {
               We do not have open roles listed right now, but we always want to hear from exceptional builders.
             </p>
             <p className="mt-4 text-[15px] leading-[1.8] text-[#5f584d]">
-              Reach out at <a href="mailto:velora4services@gmail.com" className="font-semibold text-[#161512] hover:underline">velora4services@gmail.com</a> and tell us what you would build first.
+              Reach out at <a href="mailto:poset4services@gmail.com" className="font-semibold text-[#161512] hover:underline">poset4services@gmail.com</a> and tell us what you would build first.
             </p>
           </section>
         </div>

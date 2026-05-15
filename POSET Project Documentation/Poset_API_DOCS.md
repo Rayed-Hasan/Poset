@@ -1,6 +1,6 @@
-# Velora — API Documentation
+# poset — API Documentation
 
-| Version | v1 | Base URL | `https://api.velora.app/api/v1` |
+| Version | v1 | Base URL | `https://api.poset.app/api/v1` |
 |---|---|---|---|
 
 > All authenticated endpoints require `Authorization: Bearer <jwt_token>` header.  

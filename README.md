@@ -1,6 +1,6 @@
-# Velora
+# poset
 
-Velora is a multi-tenant SaaS platform for AI customer support and sales automation across web chat, WhatsApp, and Instagram.
+poset is a multi-tenant SaaS platform for AI customer support and sales automation across web chat, WhatsApp, and Instagram.
 
 This repository contains:
 - A Node.js/Express backend API
@@ -11,10 +11,10 @@ This repository contains:
 ## Repository Structure
 
 ```text
-velora/
+poset/
 	client/                    # React dashboard (Vite)
 	server/                    # API, workers, tests
-	VELORA Project Documentation/
+	poset Project Documentation/
 	PRODUCTION_CHECKLIST.md
 	PRODUCTION_ROADMAP.md
 ```
@@ -130,7 +130,7 @@ Repository-level template:
 - Production roadmap: PRODUCTION_ROADMAP.md
 - Live project progress: server/PROGRESS.md
 - WhatsApp integration notes: WHATSAPP_BUILD_COMPLETE.md
-- Product and architecture docs: VELORA Project Documentation/
+- Product and architecture docs: poset Project Documentation/
 
 ## Deployment Guidance
 

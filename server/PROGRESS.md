@@ -1,6 +1,6 @@
-# Velora Progress & Next Steps
+# poset Progress & Next Steps
 
-This file serves as a live progress report for the Velora project, summarizing what has been built and what needs to be done next.
+This file serves as a live progress report for the poset project, summarizing what has been built and what needs to be done next.
 
 ---
 
@@ -69,7 +69,7 @@ We have successfully transitioned from a monolithic prototype to a production-re
 We are now focused on making the platform "Sales Ready." This involves implementing the automation rule engine, hardening security, and optimizing query performance.
 
 > [!IMPORTANT]
-> **Full Phase 10 Specification**: [**phase_10.md**](file:///c:/Users/INDIA/OneDrive/Desktop/velora/server/phase_10.md)
+> **Full Phase 10 Specification**: [**phase_10.md**](file:///c:/Users/INDIA/OneDrive/Desktop/poset/server/phase_10.md)
 
 - **Detailed Logic**: See the PRD for triggers, conditions, and actions breakdown.
 - **Goal**: Transition from high-fidelity prototype to production-grade SaaS.

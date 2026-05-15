@@ -5,7 +5,7 @@ const Problem = () => {
   const stats = [
     { value: '80+', label: 'Customer conversations per week across WhatsApp, Instagram & web chat' },
     { value: '4 hours', label: 'Average first response time without automation' },
-    { value: '70%', label: 'Of tickets resolved automatically with Velora AI' },
+    { value: '70%', label: 'Of tickets resolved automatically with poset AI' },
   ];
 
   const itemVariants = {
@@ -88,7 +88,7 @@ const Problem = () => {
             You're not failing. You're under-tooled.
           </p>
           <p className="text-[#161512] text-[20px] font-semibold mt-4 tracking-[-0.01em]">
-            Velora fixes this — without adding headcount.
+            poset fixes this — without adding headcount.
           </p>
         </motion.div>
       </div>

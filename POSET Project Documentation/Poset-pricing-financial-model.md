@@ -1,9 +1,9 @@
-# Velora — Pricing Strategy & Financial Sustainability Model
+# poset — Pricing Strategy & Financial Sustainability Model
 ### CMO + CFO Perspective | India-First B2B SaaS
 
 ---
 
-> **The core question you're asking**: "How do we price Velora so that small businesses can afford it, we beat Intercom/Zendesk, AND we actually make money?" 
+> **The core question you're asking**: "How do we price poset so that small businesses can afford it, we beat Intercom/Zendesk, AND we actually make money?" 
 > This document answers that with real numbers.
 
 ---
@@ -154,7 +154,7 @@ Factor this into margin calculations. Not a killer — just account for it.
 | Freshdesk | $15/agent/month | Add-on | Limited | Partial |
 | Tidio | $29/month | No | Yes | No |
 | Respond.io | $79/month | Yes | Yes | No |
-| **Velora** | **₹2,999/month** | **Yes, native** | **Yes, included** | **Yes** |
+| **poset** | **₹2,999/month** | **Yes, native** | **Yes, included** | **Yes** |
 
 Your weapon: **WhatsApp-native + AI-included + India pricing**. No one else does all three.
 
@@ -252,7 +252,7 @@ Included:
   ✓ Full CRM Sync + Webhooks
   ✓ API Access (REST)
   ✓ 15 team seats
-  ✓ White-label dashboard (remove Velora branding)
+  ✓ White-label dashboard (remove poset branding)
   ✓ Dedicated onboarding call
   ✓ Priority support (4hr response SLA)
   ✓ Overage: ₹2/100 messages after limit (cheaper per unit at scale)
@@ -340,7 +340,7 @@ you have 10 months of runway instantly. Cash flow is oxygen for a solo founder.
 ## Part 6 — Full Competitor Price Comparison (Updated)
 
 ```
-                    Velora         Tidio       Freshdesk    Intercom    Zendesk
+                    poset         Tidio       Freshdesk    Intercom    Zendesk
                     ──────         ─────       ─────────    ────────    ───────
 Entry price/mo      ₹2,999 ($36)    $29          $15/agent    $74         $55/agent
 WhatsApp native     ✓              ✗            Add-on       ✗           Add-on
@@ -364,7 +364,7 @@ Pricing that makes sense for real businesses.
 
 ### Sub-copy:
 ```
-We built Velora because Intercom costs more than some businesses make in a day. Start your 7-day free trial — no credit card, no commitment, full access.
+We built poset because Intercom costs more than some businesses make in a day. Start your 7-day free trial — no credit card, no commitment, full access.
 ```
 
 ### The "No Free Tier" Explanation (honest, on the pricing page):

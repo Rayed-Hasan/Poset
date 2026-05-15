@@ -181,7 +181,7 @@ router.get(
       const timestamp = new Date().toISOString().split("T")[0];
 
       res.setHeader("Content-Type", "text/csv; charset=utf-8");
-      res.setHeader("Content-Disposition", `attachment; filename="velora_leads_${timestamp}.csv"`);
+      res.setHeader("Content-Disposition", `attachment; filename="poset_leads_${timestamp}.csv"`);
       return res.status(200).send(csv);
     } catch (err) {
       next(err);

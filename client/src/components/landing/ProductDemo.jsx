@@ -48,7 +48,7 @@ const ProductDemo = () => {
             <div className="rounded-[22px] border border-[#d8d0c2] bg-[#f7f2e9] p-2">
               <img
                 src="/dashboard-new-2.png"
-                alt="Velora CRM dashboard — AI-qualified leads with multi-channel tracking"
+                alt="poset CRM dashboard — AI-qualified leads with multi-channel tracking"
                 className="w-full h-auto rounded-[14px] border border-[#d8d0c2]"
                 loading="lazy"
                 width="1365"
@@ -79,7 +79,7 @@ const ProductDemo = () => {
             </div>
 
             <div className="mt-5 text-center text-[12px] text-[#665f53] font-medium">
-              This is what your sales pipeline looks like inside Velora.
+              This is what your sales pipeline looks like inside poset.
             </div>
           </div>
         </motion.div>

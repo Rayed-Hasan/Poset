@@ -1,7 +1,7 @@
 import React from 'react';
 import { MessageCircle, Globe, Share2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { VeloraLogo } from '../VeloraLogo';
+import { posetLogo } from '../posetLogo';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -13,7 +13,7 @@ const Footer = () => {
           {/* Brand */}
           <div className="lg:col-span-2">
             <Link to="/" className="flex items-center gap-2 mb-6 hover:opacity-80 transition">
-              <VeloraLogo
+              <posetLogo
                 showText={true}
                 className="text-[#161512]"
                 textClassName="text-[#161512]"
@@ -23,13 +23,13 @@ const Footer = () => {
               Built for the businesses that keep the world running.
             </p>
             <div className="flex items-center gap-5 mt-8">
-              <Link to="/blog" aria-label="Velora blog" className="text-[#756d5f] hover:text-[#161512] transition-colors">
+              <Link to="/blog" aria-label="poset blog" className="text-[#756d5f] hover:text-[#161512] transition-colors">
                 <Share2 size={20} />
               </Link>
-              <Link to="/roadmap" aria-label="Velora roadmap" className="text-[#756d5f] hover:text-[#161512] transition-colors">
+              <Link to="/roadmap" aria-label="poset roadmap" className="text-[#756d5f] hover:text-[#161512] transition-colors">
                 <Globe size={20} />
               </Link>
-              <a href="mailto:velora4services@gmail.com" aria-label="Email Velora" className="text-[#756d5f] hover:text-[#161512] transition-colors">
+              <a href="mailto:poset4services@gmail.com" aria-label="Email poset" className="text-[#756d5f] hover:text-[#161512] transition-colors">
                 <MessageCircle size={20} />
               </a>
             </div>
@@ -52,7 +52,7 @@ const Footer = () => {
               <li><Link to="/about" className="text-[#5f584d] hover:text-[#161512] transition-colors">About</Link></li>
               <li><Link to="/blog" className="text-[#5f584d] hover:text-[#161512] transition-colors">Blog</Link></li>
               <li><Link to="/careers" className="text-[#5f584d] hover:text-[#161512] transition-colors">Careers</Link></li>
-              <li><a href="mailto:velora4services@gmail.com" className="text-[#5f584d] hover:text-[#161512] transition-colors">Contact</a></li>
+              <li><a href="mailto:poset4services@gmail.com" className="text-[#5f584d] hover:text-[#161512] transition-colors">Contact</a></li>
             </ul>
           </div>
 
@@ -70,7 +70,7 @@ const Footer = () => {
 
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <p className="text-[#756d5f] text-[13px]">
-            © {currentYear} Velora Technologies. All rights reserved.
+            © {currentYear} poset Technologies. All rights reserved.
           </p>
           <div className="flex items-center gap-2 text-[#756d5f] text-[13px]">
             <span>Built in India. Founded in Hyderabad. Serving businesses globally.</span>

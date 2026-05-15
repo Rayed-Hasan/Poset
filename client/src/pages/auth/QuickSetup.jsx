@@ -15,7 +15,7 @@ import {
   MessageSquare,
   Globe,
 } from 'lucide-react';
-import { VeloraLogoIcon } from '../../components/VeloraLogo';
+import { posetLogoIcon } from '../../components/posetLogo';
 
 const QUICK_SETUP_STEPS = [
   {
@@ -341,9 +341,9 @@ export default function QuickSetup() {
             className="flex items-center gap-3"
           >
             <div className="w-9 h-9 rounded-xl bg-white/[0.08] border border-white/[0.1] flex items-center justify-center">
-              <VeloraLogoIcon size={18} className="text-white" animated />
+              <posetLogoIcon size={18} className="text-white" animated />
             </div>
-            <span className="text-[18px] font-semibold text-white tracking-[-0.03em] lowercase">velora</span>
+            <span className="text-[18px] font-semibold text-white tracking-[-0.03em] lowercase">poset</span>
           </motion.div>
 
           {/* Progress */}
@@ -405,9 +405,9 @@ export default function QuickSetup() {
             {/* Mobile logo */}
             <div className="mb-10 flex lg:hidden items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-text-primary flex items-center justify-center">
-                <VeloraLogoIcon size={16} className="text-sb" />
+                <posetLogoIcon size={16} className="text-sb" />
               </div>
-              <span className="text-[17px] font-semibold text-text-primary tracking-[-0.03em] lowercase">velora</span>
+              <span className="text-[17px] font-semibold text-text-primary tracking-[-0.03em] lowercase">poset</span>
             </div>
 
             {/* Error */}

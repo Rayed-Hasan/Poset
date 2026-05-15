@@ -1,4 +1,4 @@
-# Velora — Financial Model, Pricing Decision & Spec Corrections
+# poset — Financial Model, Pricing Decision & Spec Corrections
 ### Full Audit + Unit Economics + Break-Even Analysis
 
 ---
@@ -69,7 +69,7 @@ The previous spec treated Instagram as a future feature. It is production-ready:
 
 ### 1.2 Monthly AI Reports — Fully Built (missed entirely)
 
-The previous spec didn't mention this feature at all. It is one of Velora's strongest differentiators and needs to be on the pricing page prominently.
+The previous spec didn't mention this feature at all. It is one of poset's strongest differentiators and needs to be on the pricing page prominently.
 
 **What exists:**
 - `server/services/reports/monthlyReportService.js` — Full report generation pipeline. Collects 12 metrics from the database, builds a prompt, calls the LLM, generates a Markdown report, and emails it to workspace admins.
@@ -187,8 +187,8 @@ Your target customer — a D2C founder or ops manager doing ₹10L/month — spe
 |---------|-----------|-------------|
 | Interakt | ₹3,800/month | Rule-based chatbot flows, catalogs, no AI knowledge base |
 | Zoko | ~₹6,640/month ($80) | Bulk broadcasts, catalog, no AI at all |
-| Velora Growth | ₹2,499/month (current) | RAG AI, intent classification, lead scoring, monthly AI report |
-| **Velora Growth (recommended)** | **₹2,999/month** | Same |
+| poset Growth | ₹2,499/month (current) | RAG AI, intent classification, lead scoring, monthly AI report |
+| **poset Growth (recommended)** | **₹2,999/month** | Same |
 
 At ₹2,999, you are still ₹800/month cheaper than Interakt despite delivering objectively better features. At ₹2,499, you look like a cheaper version of their tool. At ₹2,999 with the right positioning, you look like a superior product that costs a little less.
 
@@ -228,14 +228,14 @@ The two-product architecture still applies for **marketing and onboarding** (som
 
 #### Fixed Monthly Costs (pay regardless of customer count)
 
-| Service | What it does in Velora | Plan | Monthly Cost |
+| Service | What it does in poset | Plan | Monthly Cost |
 |---------|----------------------|------|-------------|
 | **Supabase** | PostgreSQL 15, pgvector (embeddings), Auth, Realtime subscriptions, Row Level Security | Pro | $25 = ₹2,075 |
 | **Railway** (or Render) | Hosts Node.js server + BullMQ workers | Hobby/Pro | $20 = ₹1,660 |
 | **Upstash Redis** | BullMQ queues: `knowledge-queue`, `automation-actions-queue`, `usage-reset`, `monthly-reports`. Session cache. | Pay-as-you-go | $5–10 = ₹415–830 |
 | **Resend** | Transactional emails: monthly reports, signup confirmation, waitlist, handoff alerts | Free tier (3K emails/mo) → $20/mo at scale | ₹0–1,660 |
-| **Cloudflare** | CDN, DDoS protection, DNS for velora.ai | Free | ₹0 |
-| **Domain** | velora.ai or velora.com (~$30–50/year) | Annual | ₹125–415 |
+| **Cloudflare** | CDN, DDoS protection, DNS for poset.ai | Free | ₹0 |
+| **Domain** | poset.ai or poset.com (~$30–50/year) | Annual | ₹125–415 |
 | **GitHub** | Code hosting, CI | Student Pack | ₹0 |
 | **Sentry** | Error monitoring, stack traces | Free (5K errors/mo) | ₹0 |
 | **Razorpay** | Payments — no fixed fee, 2% per transaction | Variable | ₹0 fixed |
@@ -248,7 +248,7 @@ Use ₹5,000/month as your working number. This is your floor — the minimum yo
 
 #### Variable Costs: AI API (Per Customer, Per Month)
 
-**Token assumptions (based on actual Velora pipeline):**
+**Token assumptions (based on actual poset pipeline):**
 - Average input tokens per conversation message: 1,500 tokens (persona prompt ~300 + RAG context ~800 + conversation history ~350 + user message ~50)
 - Average output tokens per message: 250 tokens
 - Monthly report input: 2,000 tokens
@@ -488,9 +488,9 @@ You can spend up to ₹6,000–10,000 acquiring each Growth customer and still h
 
 ## Section 4 — Complete Services Reference
 
-Every external service Velora is currently using and what it's used for in the codebase:
+Every external service poset is currently using and what it's used for in the codebase:
 
-| Service | URL | Used For in Velora | Cost |
+| Service | URL | Used For in poset | Cost |
 |---------|-----|-------------------|------|
 | **Supabase** | supabase.com | PostgreSQL (all tables), pgvector (embeddings/RAG), Auth (JWT + users), Realtime (live inbox/CRM updates), RLS (tenant isolation) | $25/mo |
 | **OpenRouter** | openrouter.ai | LLM API gateway — routes to GPT-4o-mini (conversations), GPT-4o (Scale reports via openrouter), Claude Sonnet 3.5 (Scale monthly reports) | Variable |
@@ -501,7 +501,7 @@ Every external service Velora is currently using and what it's used for in the c
 | **Meta Cloud API (WhatsApp)** | graph.facebook.com | Send/receive WhatsApp messages, webhook verification, message template management | Free for first 1,000 user-initiated conversations/WABA/mo, then ~₹0.42 each |
 | **Meta Graph API (Instagram)** | graph.facebook.com | Send/receive Instagram DMs, webhook verification | ~₹0 for user-initiated DMs (different pricing model) |
 | **Cloudflare** | cloudflare.com | DNS, CDN for static assets, DDoS protection, SSL termination | Free |
-| **Domain registrar** | namecheap/GoDaddy | velora.ai domain | ₹4,000–8,000/year (~₹333–666/mo) |
+| **Domain registrar** | namecheap/GoDaddy | poset.ai domain | ₹4,000–8,000/year (~₹333–666/mo) |
 | **GitHub** | github.com | Code repository, CI/CD (GitHub Actions if used), Copilot (Student Pack) | Free |
 | **Sentry** | sentry.io | Error tracking, stack traces, performance monitoring | Free (5K errors/mo) |
 
@@ -550,15 +550,15 @@ Also update Pricing.jsx to show ₹5 and ₹4 (not ₹3 and ₹2).
 In `billing.js`, update `PLAN_PRICES`:
 ```javascript
 const PLAN_PRICES = {
-  starter: { amount: 129900,  currency: "INR", name: "Velora Starter",  monthlyINR: 1299 },
-  growth:  { amount: 299900,  currency: "INR", name: "Velora Growth",   monthlyINR: 2999 },
-  scale:   { amount: 799900,  currency: "INR", name: "Velora Scale",    monthlyINR: 7999 },
+  starter: { amount: 129900,  currency: "INR", name: "poset Starter",  monthlyINR: 1299 },
+  growth:  { amount: 299900,  currency: "INR", name: "poset Growth",   monthlyINR: 2999 },
+  scale:   { amount: 799900,  currency: "INR", name: "poset Scale",    monthlyINR: 7999 },
 };
 
 const ANNUAL_PLAN_PRICES = {
-  starter: { amount: 1299000, currency: "INR", name: "Velora Starter Annual", annualINR: 12990 },
-  growth:  { amount: 2999000, currency: "INR", name: "Velora Growth Annual",  annualINR: 29990 },
-  scale:   { amount: 7999000, currency: "INR", name: "Velora Scale Annual",   annualINR: 79990 },
+  starter: { amount: 1299000, currency: "INR", name: "poset Starter Annual", annualINR: 12990 },
+  growth:  { amount: 2999000, currency: "INR", name: "poset Growth Annual",  annualINR: 29990 },
+  scale:   { amount: 7999000, currency: "INR", name: "poset Scale Annual",   annualINR: 79990 },
 };
 ```
 

@@ -49,7 +49,7 @@ export async function sendSlackNotification(workspaceId, options = {}) {
     }
 
     const payload = {
-      text: options.text || "Velora notification",
+      text: options.text || "poset notification",
     };
 
     if (options.blocks) {
@@ -110,7 +110,7 @@ export async function sendEmailNotification(options = {}) {
       body: JSON.stringify({
         from,
         to: Array.isArray(options.to) ? options.to : [options.to],
-        subject: options.subject || "Velora Notification",
+        subject: options.subject || "poset Notification",
         text: options.text || "",
         html: options.html || undefined,
       }),
@@ -184,7 +184,7 @@ export async function sendHandoffAlert(workspaceId, leadData) {
   slackBlocks.push({
     type: "context",
     elements: [
-      { type: "mrkdwn", text: `Sent by Velora AI • ${new Date().toISOString()}` },
+      { type: "mrkdwn", text: `Sent by poset AI • ${new Date().toISOString()}` },
     ],
   });
 

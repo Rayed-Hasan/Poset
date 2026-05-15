@@ -1,5 +1,5 @@
 // =============================================================================
-// Velora — Server Entry Point
+// poset — Server Entry Point
 // server/index.js
 //
 // Imports the configured Express app and starts listening.
@@ -136,7 +136,7 @@ const server = app.listen(PORT, () => {
       sentryEnabled,
       llmProvider,
     },
-    "Velora API started"
+    "poset API started"
   );
 });
 

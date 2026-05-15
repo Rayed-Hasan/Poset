@@ -1,4 +1,4 @@
-# Velora — TODO & Development Task List
+# poset — TODO & Development Task List
 
 > **Convention:** `[ ]` = not started · `[~]` = in progress · `[x]` = done  
 > Priority: 🔴 Critical · 🟠 High · 🟡 Medium · 🟢 Low

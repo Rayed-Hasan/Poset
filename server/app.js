@@ -1,5 +1,5 @@
 // =============================================================================
-// Velora — Express App Setup
+// poset — Express App Setup
 // server/app.js
 //
 // Creates and configures the Express application.
@@ -139,7 +139,7 @@ app.use(apiLimiter);
 app.get("/", (_req, res) => {
   res.status(200).json({
     status: "ok",
-    service: "Velora API",
+    service: "poset API",
     version: "2.0.0",
     timestamp: new Date().toISOString(),
   });

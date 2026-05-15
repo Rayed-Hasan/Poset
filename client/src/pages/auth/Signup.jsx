@@ -17,7 +17,7 @@ import {
   EyeOff,
   Shield,
 } from 'lucide-react';
-import { VeloraLogoIcon } from '../../components/VeloraLogo';
+import { posetLogoIcon } from '../../components/posetLogo';
 
 // ── Decorative 4-corner star ────────────────────────────────────────────────
 function StarDecoration({ size = 32, className = '', delay = 0 }) {
@@ -28,7 +28,7 @@ function StarDecoration({ size = 32, className = '', delay = 0 }) {
       transition={{ duration: 1.2, delay, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
-      <VeloraLogoIcon size={size} className="text-white/20" />
+      <posetLogoIcon size={size} className="text-white/20" />
     </motion.div>
   );
 }
@@ -55,7 +55,7 @@ function TestimonialCard() {
         </div>
       </div>
       <p className="text-[13px] text-white/60 font-medium leading-relaxed italic mb-3">
-        "Velora transformed our SDR team. Lead response time dropped from 4 hours to 4 seconds."
+        "poset transformed our SDR team. Lead response time dropped from 4 hours to 4 seconds."
       </p>
       <p className="text-[10px] font-bold text-white/25 uppercase tracking-[0.15em]">
         — VP of Sales, Nexus Corp
@@ -170,9 +170,9 @@ export default function Signup() {
             className="flex items-center gap-3"
           >
             <div className="w-9 h-9 rounded-xl bg-white/[0.08] border border-white/[0.1] flex items-center justify-center">
-              <VeloraLogoIcon size={18} className="text-white" animated />
+              <posetLogoIcon size={18} className="text-white" animated />
             </div>
-            <span className="text-[18px] font-semibold text-white tracking-[-0.03em] lowercase">velora</span>
+            <span className="text-[18px] font-semibold text-white tracking-[-0.03em] lowercase">poset</span>
           </motion.div>
 
           {/* Body */}
@@ -214,9 +214,9 @@ export default function Signup() {
             {/* Mobile logo */}
             <div className="mb-10 flex lg:hidden items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-text-primary flex items-center justify-center">
-                <VeloraLogoIcon size={16} className="text-sb" />
+                <posetLogoIcon size={16} className="text-sb" />
               </div>
-              <span className="text-[17px] font-semibold text-text-primary tracking-[-0.03em] lowercase">velora</span>
+              <span className="text-[17px] font-semibold text-text-primary tracking-[-0.03em] lowercase">poset</span>
             </div>
 
             {/* Heading */}
@@ -254,14 +254,14 @@ export default function Signup() {
               onClick={async () => {
                 try {
                   if (hasCheckoutIntent)
-                    sessionStorage.setItem('velora.checkout_intent', buildCheckoutIntentSearch(checkoutIntent));
+                    sessionStorage.setItem('poset.checkout_intent', buildCheckoutIntentSearch(checkoutIntent));
                   else
-                    sessionStorage.removeItem('velora.checkout_intent');
+                    sessionStorage.removeItem('poset.checkout_intent');
 
                   if (signupSource)
-                    sessionStorage.setItem('velora.signup_source', signupSource);
+                    sessionStorage.setItem('poset.signup_source', signupSource);
                   else
-                    sessionStorage.removeItem('velora.signup_source');
+                    sessionStorage.removeItem('poset.signup_source');
 
                   await loginWithGoogle();
                 } catch {
@@ -411,7 +411,7 @@ export default function Signup() {
                   htmlFor="terms-accept"
                   className="text-[12px] text-text-secondary leading-relaxed cursor-pointer select-none"
                 >
-                  I agree to Velora&apos;s{' '}
+                  I agree to poset&apos;s{' '}
                   <Link
                     to="/legal/terms"
                     target="_blank"
@@ -429,7 +429,7 @@ export default function Signup() {
                   >
                     Privacy Policy
                   </Link>
-                  . I understand my data is processed per Velora&apos;s privacy practices.
+                  . I understand my data is processed per poset&apos;s privacy practices.
                 </label>
               </div>
 

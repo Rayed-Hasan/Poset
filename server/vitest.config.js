@@ -1,5 +1,5 @@
 // =============================================================================
-// Vitest Configuration — Velora Server
+// Vitest Configuration — poset Server
 // =============================================================================
 
 import { defineConfig } from 'vitest/config';

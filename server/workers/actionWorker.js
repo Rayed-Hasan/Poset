@@ -90,7 +90,7 @@ async function resolveEmailRecipients(workspaceId, actionConfig) {
 
 async function runSlackAction(workspaceId, actionConfig) {
   const result = await sendSlackNotification(workspaceId, {
-    text: actionConfig?.message || "Velora automation triggered",
+    text: actionConfig?.message || "poset automation triggered",
     blocks: actionConfig?.blocks || undefined,
     webhookUrl: actionConfig?.webhook_url || actionConfig?.webhookUrl,
   });
@@ -110,7 +110,7 @@ async function runEmailAction(workspaceId, actionConfig, payload) {
   const result = await sendEmailNotification({
     to,
     from: actionConfig?.from || process.env.AUTOMATION_EMAIL_FROM,
-    subject: actionConfig?.subject || "Velora automation alert",
+    subject: actionConfig?.subject || "poset automation alert",
     text: actionConfig?.text || `Automation triggered.\n\n${JSON.stringify(payload, null, 2)}`,
     html: actionConfig?.html || undefined,
   });

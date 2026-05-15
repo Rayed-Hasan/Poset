@@ -1,9 +1,9 @@
-# Velora — Content Playbook v2.1
+# poset — Content Playbook v2.1
 ### Complete Website Copy | Founder/CEO/CMO/CTO Perspective | Global Edition
 
 ---
 
-> **How to use this document**: This is the canonical source of truth for all Velora website copy.
+> **How to use this document**: This is the canonical source of truth for all poset website copy.
 > Every section is marked as: **FIX** (replace old copy), **KEEP** (verified correct), **NEW** (add this), or **COPY-READY** (paste directly).
 > Version 2.1 reflects the live codebase as of April 2026.
 
@@ -13,19 +13,19 @@
 > ## ⚠️ PRE-PRODUCTION ACTION REQUIRED — EMAILS
 >
 > All contact email addresses in this document are currently set to the **temporary address**:
-> **`velora4services@gmail.com`**
+> **`poset4services@gmail.com`**
 >
 > **Before going live**, replace this temporary address with proper domain-based emails:
 >
 > | Placeholder | Replace with |
 > |-------------|--------------|
-> | `velora4services@gmail.com` (general contact) | `hello@velora.ai` or `support@velora.ai` |
-> | `velora4services@gmail.com` (privacy queries) | `privacy@velora.ai` |
-> | `velora4services@gmail.com` (legal queries) | `legal@velora.ai` |
-> | `velora4services@gmail.com` (careers) | `careers@velora.ai` |
-> | `velora4services@gmail.com` (founders) | `founders@velora.ai` |
+> | `poset4services@gmail.com` (general contact) | `hello@poset.ai` or `support@poset.ai` |
+> | `poset4services@gmail.com` (privacy queries) | `privacy@poset.ai` |
+> | `poset4services@gmail.com` (legal queries) | `legal@poset.ai` |
+> | `poset4services@gmail.com` (careers) | `careers@poset.ai` |
+> | `poset4services@gmail.com` (founders) | `founders@poset.ai` |
 >
-> Also update `status.velora.ai` once the domain and status page are live.
+> Also update `status.poset.ai` once the domain and status page are live.
 > **Do not ship any page with the Gmail address visible to users.**
 
 ---
@@ -41,7 +41,7 @@
 | Automation | Not mentioned | **Visual automation engine (Slack/email/webhook)** |
 | Pricing currency | INR only | **INR primary, global-ready** |
 | About page | India 🇮🇳 identity | **Global identity, origin story preserved** |
-| Contact emails | Multiple @velora.ai addresses | **Single temporary: velora4services@gmail.com** |
+| Contact emails | Multiple @poset.ai addresses | **Single temporary: poset4services@gmail.com** |
 | Features page | 6 features | **8 features (added Instagram + Automation)** |
 
 ---
@@ -56,7 +56,7 @@
 
 This headline confuses support quality with impersonation — and raises a trust alarm. Nobody wants their customers to feel tricked. The word "sounds" implies cosmetic polish over real capability.
 
-More critically: this line speaks only to support use cases. Velora is now WhatsApp + Instagram + automation + CRM + lead scoring + chat widget. A hero line this narrow undersells the platform.
+More critically: this line speaks only to support use cases. poset is now WhatsApp + Instagram + automation + CRM + lead scoring + chat widget. A hero line this narrow undersells the platform.
 
 **Replace with one of these (pick by tone):**
 
@@ -68,7 +68,7 @@ One AI. Every conversation. Every channel you're already on.
 **Option B — Power statement:**
 ```
 Your customers message on WhatsApp and Instagram.
-Velora answers, qualifies, and closes — automatically.
+poset answers, qualifies, and closes — automatically.
 ```
 
 **Option C — Scale-aware (best if targeting agencies/enterprises):**
@@ -77,7 +77,7 @@ From solo founder to enterprise team — one AI platform
 that handles support, sales, and every conversation in between.
 ```
 
-Option A is the cleanest and works across all buyer sizes. It positions Velora as a multi-channel intelligence layer, not just a chatbot.
+Option A is the cleanest and works across all buyer sizes. It positions poset as a multi-channel intelligence layer, not just a chatbot.
 
 ---
 
@@ -101,11 +101,11 @@ Current text:
 **Verdict: KEEP. This is excellent.** Universal truth — works for a 1-person business and a 100-person team.
 
 Current closer:
-> "Velora fixes this — without adding headcount."
+> "poset fixes this — without adding headcount."
 
 **Verdict: KEEP. Perfect closer.** ✓
 
-**Add before "Velora fixes this":**
+**Add before "poset fixes this":**
 ```
 You're not failing. You're under-tooled.
 ```
@@ -167,8 +167,8 @@ The old playbook said a longer free trial everywhere. The live codebase has a **
 
 ## PAGE: / (Homepage)
 
-**Title tag**: `Velora — AI Customer Support & Sales Automation for WhatsApp, Instagram & Web`
-**Meta description**: `Velora gives your business an AI agent that handles WhatsApp, Instagram DMs, and web chat — 24/7. Resolve 70% of tickets automatically. Start free on the Starter plan.`
+**Title tag**: `poset — AI Customer Support & Sales Automation for WhatsApp, Instagram & Web`
+**Meta description**: `poset gives your business an AI agent that handles WhatsApp, Instagram DMs, and web chat — 24/7. Resolve 70% of tickets automatically. Start free on the Starter plan.`
 
 ---
 
@@ -179,7 +179,7 @@ HEADLINE:
 One AI. Every conversation. Every channel you're already on.
 
 SUBHEADLINE:
-Velora connects to WhatsApp, Instagram DMs, and your website —
+poset connects to WhatsApp, Instagram DMs, and your website —
 then handles support, qualifies leads, and follows up automatically.
 Your team only steps in for the conversations that actually need them.
 
@@ -210,7 +210,7 @@ And hiring more people isn't the answer — it's a delay.
 
 You're not failing. You're under-tooled.
 
-Velora fixes this — without adding headcount.
+poset fixes this — without adding headcount.
 
 ---
 
@@ -227,7 +227,7 @@ or embed our web chat widget. Takes 5 minutes.
 
 STEP 2: Train your AI
 Upload your FAQs, product docs, or paste a URL.
-Velora reads, embeds, and remembers everything.
+poset reads, embeds, and remembers everything.
 
 STEP 3: Let it run
 Your AI handles questions 24/7. When something needs
@@ -242,7 +242,7 @@ Built for businesses of every size.
 
 Subheadline:
 From solo founders to established teams —
-Velora scales with you.
+poset scales with you.
 
 [Placeholder: customer quote 1 — solo founder / freelancer]
 [Placeholder: customer quote 2 — mid-size business owner]
@@ -282,8 +282,8 @@ CTA: [Start free on Starter →]
 
 ## PAGE: /about
 
-**Title tag**: `About Velora — AI-Powered Conversations for Businesses of Every Size`
-**Meta description**: `Velora is an AI customer support and sales automation platform for WhatsApp, Instagram, and web. Built to scale from solo founders to enterprise teams. Learn our story.`
+**Title tag**: `About poset — AI-Powered Conversations for Businesses of Every Size`
+**Meta description**: `poset is an AI customer support and sales automation platform for WhatsApp, Instagram, and web. Built to scale from solo founders to enterprise teams. Learn our story.`
 
 ---
 
@@ -294,7 +294,7 @@ HEADLINE:
 Built by builders, for anyone with customers.
 
 BODY:
-Velora was built from a specific frustration.
+poset was built from a specific frustration.
 
 The best customer support and automation tools in the world —
 Intercom, Zendesk, Freshdesk — were designed for companies
@@ -305,13 +305,13 @@ Meanwhile, a single founder running their own business was
 handling 50 WhatsApp messages a day, replying to Instagram DMs
 at midnight, and manually following up on every lead — alone.
 
-We built Velora for all of it.
+We built poset for all of it.
 
 For the solo operator who needs automation to feel human.
 For the growing team that can't afford to miss a message.
 For the enterprise that needs a white-label AI layer on top.
 
-Velora gives any business — at any scale — the same
+poset gives any business — at any scale — the same
 AI-powered support and sales automation that enterprise
 companies pay tens of thousands of dollars for.
 
@@ -334,7 +334,7 @@ makes sense for where they are today.
 PRINCIPLE 2 — The conversation is the channel.
 WhatsApp, Instagram, website chat — your customers message you
 where they already are. Any tool that ignores where conversations
-actually happen is ignoring reality. Velora is multi-channel native.
+actually happen is ignoring reality. poset is multi-channel native.
 
 PRINCIPLE 3 — Transparency over trickery.
 We believe AI should be a tool, not a deception. You're always
@@ -355,7 +355,7 @@ you know exactly what changed and why.
 SECTION LABEL: WHAT WE'VE BUILT
 
 HEADLINE:
-What's live in Velora today.
+What's live in poset today.
 
 • AI Support Agent — resolves 70% of conversations without human input
 • WhatsApp Business API — native integration, no third-party tools
@@ -376,7 +376,7 @@ HEADLINE:
 Early. Intentional. Moving fast.
 
 BODY:
-Velora is currently in early access. We're onboarding businesses
+poset is currently in early access. We're onboarding businesses
 carefully, learning exactly what works, and building with the
 people who use it every day.
 
@@ -389,15 +389,15 @@ faster feature turnaround, and pricing locked at launch rates.
 ---
 
 FOOTER NOTE:
-Velora Technologies
+poset Technologies
 ```
 
 ---
 
 ## PAGE: /features
 
-**Title tag**: `Velora Features — WhatsApp Bot, Instagram DM Automation, AI Support & More`
-**Meta description**: `Everything Velora does: AI customer support, WhatsApp & Instagram automation, sales workflows, analytics, and web chat widget. Works for any business, any size.`
+**Title tag**: `poset Features — WhatsApp Bot, Instagram DM Automation, AI Support & More`
+**Meta description**: `Everything poset does: AI customer support, WhatsApp & Instagram automation, sales workflows, analytics, and web chat widget. Works for any business, any size.`
 
 ---
 
@@ -463,7 +463,7 @@ Title: Never miss an Instagram DM again.
 Your Instagram business account gets the same AI treatment
 as WhatsApp — automated replies, lead qualification, and
 intelligent escalation. Whether someone DMs you after seeing
-a post or reaches out to ask a product question, Velora
+a post or reaches out to ask a product question, poset
 responds instantly and routes the conversation correctly.
 
 What's included:
@@ -481,7 +481,7 @@ FEATURE 4: KNOWLEDGE BASE
 Title: Train it once. It remembers everything.
 
 Upload your product documentation, FAQs, pricing pages, policies,
-or any URL. Velora reads, processes, and embeds everything into
+or any URL. poset reads, processes, and embeds everything into
 a searchable vector knowledge base. The AI uses this as its source
 of truth for every response — no hallucinations, no guesswork.
 
@@ -536,7 +536,7 @@ FEATURE 7: WEB CHAT WIDGET
 Title: Add AI to any website. In 5 minutes.
 
 Drop a single line of code into your site.
-Velora's chat widget loads fast, looks on-brand,
+poset's chat widget loads fast, looks on-brand,
 and routes every conversation to the same AI agent
 that handles your WhatsApp and Instagram.
 
@@ -577,7 +577,7 @@ Starter plan: 7-day free trial, no credit card. Growth & Scale start after check
 
 ## PAGE: /pricing (refined copy)
 
-**Title tag**: `Velora Pricing — Starter Free Trial | Plans from ₹999/month`
+**Title tag**: `poset Pricing — Starter Free Trial | Plans from ₹999/month`
 **Meta description**: `Starter plan includes a 7-day free trial — no credit card required. Growth and Scale start after checkout. All plans include WhatsApp, Instagram, and web chat AI.`
 
 ---
@@ -654,7 +654,7 @@ We don't offer a permanent free tier. Here's the honest reason:
 
 Every AI message costs real money to process. A free plan would
 mean a degraded product — slower responses, capped features,
-and a version of Velora that doesn't show you what it can actually do.
+and a version of poset that doesn't show you what it can actually do.
 
 Instead, Starter gives you 7 days of the real thing.
 Full access. No credit card. No limits.
@@ -669,9 +669,9 @@ but you can cancel any monthly plan before the next billing cycle.
 
 COMPARISON TABLE
 
-Why businesses switch from Intercom and Freshdesk to Velora:
+Why businesses switch from Intercom and Freshdesk to poset:
 
-Feature              Velora          Intercom         Freshdesk
+Feature              poset          Intercom         Freshdesk
 WhatsApp native      ✓               ✗                Add-on (paid)
 Instagram native     ✓               ✗                ✗
 AI included          ✓               Paid extra        Limited
@@ -692,14 +692,14 @@ Built in India. Founded in Hyderabad. Serving businesses globally.
 
 ## PAGE: /blog
 
-**Title tag**: `Velora Blog — AI Support, WhatsApp & Instagram Automation for Growing Businesses`
-**Meta description**: `Practical guides on AI customer support, WhatsApp and Instagram automation, and scaling your business operations. Written by the Velora team.`
+**Title tag**: `poset Blog — AI Support, WhatsApp & Instagram Automation for Growing Businesses`
+**Meta description**: `Practical guides on AI customer support, WhatsApp and Instagram automation, and scaling your business operations. Written by the poset team.`
 
 ---
 
 ```
 HEADLINE:
-The Velora Blog
+The poset Blog
 
 SUB:
 Practical guides for businesses navigating AI,
@@ -716,7 +716,7 @@ In the meantime, here are the topics we're covering first:
 • How to set up WhatsApp Business API (step-by-step, 2026)
 • Instagram DM automation: what businesses need to know
 • The real cost of unanswered support messages
-• Intercom vs Freshdesk vs Velora: an honest comparison
+• Intercom vs Freshdesk vs poset: an honest comparison
 • How to train an AI agent on your product without a tech team
 • 5 WhatsApp templates that actually convert leads
 • What "AI deflection rate" means and why you should track it
@@ -747,8 +747,8 @@ CATEGORIES:
 
 ## PAGE: /careers
 
-**Title tag**: `Careers at Velora — Join the Team Automating Conversations at Scale`
-**Meta description**: `Velora is building AI-powered automation for WhatsApp, Instagram, and web conversations. Small team. Real impact. See open roles.`
+**Title tag**: `Careers at poset — Join the Team Automating Conversations at Scale`
+**Meta description**: `poset is building AI-powered automation for WhatsApp, Instagram, and web conversations. Small team. Real impact. See open roles.`
 
 ---
 
@@ -800,9 +800,9 @@ If you're a developer, designer, or growth person who is
 obsessed with solving real problems for real businesses,
 send us a note:
 
-velora4services@gmail.com — tell us what you'd build first.
+poset4services@gmail.com — tell us what you'd build first.
 
-⚠️ [PRE-PRODUCTION: Replace with careers@velora.ai before going live]
+⚠️ [PRE-PRODUCTION: Replace with careers@poset.ai before going live]
 
 ---
 
@@ -828,8 +828,8 @@ WHAT WE OFFER:
 - Direct impact — your code runs on real businesses from week one
 - Early-employee equity (discussed openly)
 
-[Apply →] → velora4services@gmail.com
-⚠️ [PRE-PRODUCTION: Replace with careers@velora.ai before going live]
+[Apply →] → poset4services@gmail.com
+⚠️ [PRE-PRODUCTION: Replace with careers@poset.ai before going live]
 
 ---
 
@@ -842,8 +842,8 @@ We hire people, not job descriptions.
 
 ## PAGE: /roadmap
 
-**Title tag**: `Velora Roadmap — What We're Building Next`
-**Meta description**: `See what's live, in progress, and coming next on Velora. Public product roadmap for AI support and multi-channel automation.`
+**Title tag**: `poset Roadmap — What We're Building Next`
+**Meta description**: `See what's live, in progress, and coming next on poset. Public product roadmap for AI support and multi-channel automation.`
 
 ---
 
@@ -890,7 +890,7 @@ BUILDING NOW
 🔵 Conversation export and reporting API
 
 NEXT UP (Q3 2026)
-🟡 Email channel support (support@yourbusiness.com → Velora inbox)
+🟡 Email channel support (support@yourbusiness.com → poset inbox)
 🟡 Revenue attribution (which conversations drove sales)
 🟡 Razorpay payment links in WhatsApp conversations
 🟡 No-code webhook builder (visual UI for webhook mapping)
@@ -910,8 +910,8 @@ ON OUR RADAR (Q4 2026)
 HAVE A FEATURE REQUEST?
 
 We read every one.
-[Submit a feature request →] → velora4services@gmail.com
-⚠️ [PRE-PRODUCTION: Replace with a form link or founders@velora.ai]
+[Submit a feature request →] → poset4services@gmail.com
+⚠️ [PRE-PRODUCTION: Replace with a form link or founders@poset.ai]
 
 ---
 
@@ -919,16 +919,16 @@ BOTTOM NOTE:
 This roadmap reflects our current thinking and may change.
 We prioritize based on what our customers need most.
 If something here is critical for your business,
-reach out at velora4services@gmail.com — we want to know.
-⚠️ [PRE-PRODUCTION: Replace with founders@velora.ai]
+reach out at poset4services@gmail.com — we want to know.
+⚠️ [PRE-PRODUCTION: Replace with founders@poset.ai]
 ```
 
 ---
 
 ## PAGE: /legal/privacy
 
-**Title tag**: `Privacy Policy — Velora`
-**Meta description**: `Velora's privacy policy. How we collect, use, and protect your data.`
+**Title tag**: `Privacy Policy — poset`
+**Meta description**: `poset's privacy policy. How we collect, use, and protect your data.`
 **Last updated**: April 2026
 
 ---
@@ -937,7 +937,7 @@ reach out at velora4services@gmail.com — we want to know.
 PRIVACY POLICY
 Last updated: April 2026
 
-Velora Technologies ("Velora", "we", "our", "us") is committed to
+poset Technologies ("poset", "we", "our", "us") is committed to
 protecting your privacy. This policy explains what data we collect,
 why we collect it, and how we protect it.
 
@@ -945,9 +945,9 @@ why we collect it, and how we protect it.
 
 1. WHO WE ARE
 
-Velora Technologies
-Contact: velora4services@gmail.com
-⚠️ [PRE-PRODUCTION: Replace with privacy@velora.ai]
+poset Technologies
+Contact: poset4services@gmail.com
+⚠️ [PRE-PRODUCTION: Replace with privacy@poset.ai]
 
 ---
 
@@ -960,7 +960,7 @@ A. Data you give us:
 • WhatsApp Business and Instagram account credentials (encrypted)
 
 B. Data generated by your use:
-• Conversations processed through the Velora platform
+• Conversations processed through the poset platform
 • Knowledge base documents you upload
 • Analytics data (message volumes, resolution rates, CSAT scores)
 • Login and session logs (IP address, browser type, timestamps)
@@ -972,14 +972,14 @@ C. Data from your customers (on your behalf):
 • Conversation history
 
 You remain the data controller for your customers' data.
-Velora processes this data as a data processor on your behalf.
+poset processes this data as a data processor on your behalf.
 
 ---
 
 3. HOW WE USE YOUR DATA
 
 We use your data to:
-• Provide and improve the Velora platform
+• Provide and improve the poset platform
 • Process your payments and subscriptions
 • Send you product updates and support responses
 • Train our AI models — but ONLY on anonymized, aggregated patterns.
@@ -1021,8 +1021,8 @@ You have the right to:
 • Export your data (full data export provided on request)
 • Withdraw consent at any time
 
-To exercise any of these rights: velora4services@gmail.com
-⚠️ [PRE-PRODUCTION: Replace with privacy@velora.ai]
+To exercise any of these rights: poset4services@gmail.com
+⚠️ [PRE-PRODUCTION: Replace with privacy@poset.ai]
 
 ---
 
@@ -1053,7 +1053,7 @@ We do not use advertising cookies or third-party tracking cookies.
 
 9. CHILDREN'S PRIVACY
 
-Velora is a B2B platform intended for business use.
+poset is a B2B platform intended for business use.
 We do not knowingly collect data from individuals under 18.
 
 ---
@@ -1068,8 +1068,8 @@ The "Last updated" date at the top reflects the most recent version.
 11. CONTACT
 
 Questions about privacy?
-Email us at: velora4services@gmail.com
-⚠️ [PRE-PRODUCTION: Replace with privacy@velora.ai]
+Email us at: poset4services@gmail.com
+⚠️ [PRE-PRODUCTION: Replace with privacy@poset.ai]
 We respond within 48 hours.
 ```
 
@@ -1077,7 +1077,7 @@ We respond within 48 hours.
 
 ## PAGE: /legal/terms
 
-**Title tag**: `Terms of Service — Velora`
+**Title tag**: `Terms of Service — poset`
 **Last updated**: April 2026
 
 ---
@@ -1086,14 +1086,14 @@ We respond within 48 hours.
 TERMS OF SERVICE
 Last updated: April 2026
 
-Please read these Terms carefully before using Velora.
+Please read these Terms carefully before using poset.
 By signing up, you agree to be bound by these Terms.
 
 ---
 
 1. THE SERVICE
 
-Velora Technologies provides an AI-powered customer support automation,
+poset Technologies provides an AI-powered customer support automation,
 WhatsApp sales bot, and Instagram DM automation platform ("the Service")
 for businesses of all sizes.
 
@@ -1110,14 +1110,14 @@ for businesses of all sizes.
 
 3. ACCEPTABLE USE
 
-You may use Velora for legitimate business purposes.
+You may use poset for legitimate business purposes.
 
 You may NOT:
-• Use Velora to send spam or unsolicited messages
+• Use poset to send spam or unsolicited messages
 • Violate Meta's WhatsApp Business Policy or Instagram Platform Policy
 • Attempt to reverse-engineer or circumvent the platform
-• Use Velora to harass, threaten, or harm anyone
-• Resell or sublicense access to Velora (except on the Scale plan
+• Use poset to harass, threaten, or harm anyone
+• Resell or sublicense access to poset (except on the Scale plan
   which permits white-labeling per the add-on terms)
 
 ---
@@ -1127,7 +1127,7 @@ You may NOT:
 You own your data. We don't claim any ownership over your business data,
 customer data, or knowledge base content.
 
-By using Velora, you grant us a limited license to process your data
+By using poset, you grant us a limited license to process your data
 for the purpose of providing the Service. This license ends when you
 delete your account.
 
@@ -1137,13 +1137,13 @@ See our Privacy Policy for full details on data handling.
 
 5. AI AND ACCURACY
 
-Velora's AI can make mistakes. While we work hard to ensure accuracy:
+poset's AI can make mistakes. While we work hard to ensure accuracy:
 
 • AI responses are generated automatically and may occasionally be incorrect
 • You are responsible for reviewing AI responses in sensitive situations
 • We recommend always enabling human escalation for complex or
   high-stakes customer conversations
-• Velora is not liable for business decisions made based on AI outputs
+• poset is not liable for business decisions made based on AI outputs
 
 ---
 
@@ -1157,7 +1157,7 @@ You are responsible for:
 • Maintaining an active, verified WhatsApp Business API or Instagram business account
 
 Violations of Meta's policies may result in your account being disabled.
-Velora is not liable for Meta's enforcement actions.
+poset is not liable for Meta's enforcement actions.
 
 ---
 
@@ -1185,7 +1185,7 @@ We are not liable for downtime caused by third-party services
 9. LIMITATION OF LIABILITY
 
 To the maximum extent permitted by law:
-• Velora's total liability is limited to the amount you paid in the
+• poset's total liability is limited to the amount you paid in the
   last 3 months
 • We are not liable for indirect, incidental, or consequential damages
 • We are not liable for lost revenue resulting from AI errors,
@@ -1217,15 +1217,15 @@ Disputes shall be resolved in courts located in Hyderabad, Telangana, India.
 
 13. CONTACT
 
-Questions? Email us at: velora4services@gmail.com
-⚠️ [PRE-PRODUCTION: Replace with legal@velora.ai]
+Questions? Email us at: poset4services@gmail.com
+⚠️ [PRE-PRODUCTION: Replace with legal@poset.ai]
 ```
 
 ---
 
 ## PAGE: /legal/cookie-policy
 
-**Title tag**: `Cookie Policy — Velora`
+**Title tag**: `Cookie Policy — poset`
 
 ---
 
@@ -1250,9 +1250,9 @@ These are required for the platform to function.
 
 | Cookie         | Purpose                               | Duration |
 |----------------|---------------------------------------|----------|
-| velora_session | Keeps you logged in                   | 7 days   |
-| velora_csrf    | Security — prevents cross-site attacks| Session  |
-| velora_org     | Remembers your active organization    | 30 days  |
+| poset_session | Keeps you logged in                   | 7 days   |
+| poset_csrf    | Security — prevents cross-site attacks| Session  |
+| poset_org     | Remembers your active organization    | 30 days  |
 
 ANALYTICS COOKIES (can be disabled)
 We use privacy-friendly analytics to understand platform usage.
@@ -1282,8 +1282,8 @@ For Safari: Preferences → Privacy → Cookies
 
 QUESTIONS?
 
-Email: velora4services@gmail.com
-⚠️ [PRE-PRODUCTION: Replace with privacy@velora.ai]
+Email: poset4services@gmail.com
+⚠️ [PRE-PRODUCTION: Replace with privacy@poset.ai]
 ```
 
 ---
@@ -1298,7 +1298,7 @@ Email: velora4services@gmail.com
 
 ---
 
-**Q1: Do I need a WhatsApp Business API account to use Velora?**
+**Q1: Do I need a WhatsApp Business API account to use poset?**
 > Yes — but we walk you through every step. Most businesses get approved within 48 hours, and we handle the technical setup guidance for you. If you get stuck, reach out and our team will help.
 
 **Q2: What about Instagram? Do I need a business account?**
@@ -1310,18 +1310,18 @@ Email: velora4services@gmail.com
 *(This is the #1 unasked question from every buyer. Keep it visible — Q3 is prime real estate.)*
 
 **Q4: What happens when the AI doesn't know the answer?**
-> Velora escalates the conversation to your team automatically — with the full chat history attached. Your agent never has to ask "can you repeat your issue?" They pick up exactly where the AI left off.
+> poset escalates the conversation to your team automatically — with the full chat history attached. Your agent never has to ask "can you repeat your issue?" They pick up exactly where the AI left off.
 
-**Q5: Can Velora handle multiple languages?**
+**Q5: Can poset handle multiple languages?**
 > Yes. The AI detects the language your customer is writing in and responds in the same language — no manual configuration needed. This works across 90+ languages including Arabic, Spanish, French, Portuguese, and many more.
 
 **Q6: Is my customer data secure?**
 > All data is encrypted at rest (AES-256) and in transit (TLS 1.3). Your customer conversations are never used to train AI models without your explicit consent. Each business's data is completely isolated — no cross-account visibility, ever.
 
-**Q7: How is Velora different from Intercom or Freshdesk?**
-> Those tools are built for enterprise ops teams with large budgets and months of setup time. Velora is built to be up and running in minutes — with WhatsApp and Instagram built in from day one, not as expensive add-ons. Our entry plan starts at ₹999/month. Intercom starts at ₹6,200+.
+**Q7: How is poset different from Intercom or Freshdesk?**
+> Those tools are built for enterprise ops teams with large budgets and months of setup time. poset is built to be up and running in minutes — with WhatsApp and Instagram built in from day one, not as expensive add-ons. Our entry plan starts at ₹999/month. Intercom starts at ₹6,200+.
 
-**Q8: Can I try Velora before paying?**
+**Q8: Can I try poset before paying?**
 > Yes — on the Starter plan. Starter includes a 7-day free trial with full access and no credit card required. You get the real product, not a limited demo. Growth and Scale plans start after checkout, but you can cancel any monthly plan before the next billing cycle.
 
 *(Always end the FAQ on the lowest-friction trust signal.)*
@@ -1336,13 +1336,13 @@ Email: velora4services@gmail.com
 
 | Page | Title Tag | Meta Description |
 |------|-----------|-----------------|
-| / (Home) | Velora — AI Support & Sales Automation for WhatsApp, Instagram & Web | Give your business an AI agent that handles WhatsApp, Instagram DMs, and web chat 24/7. Resolve 70% of tickets automatically. Start free on the Starter plan. |
-| /features | Velora Features — WhatsApp Bot, Instagram DM Automation, AI Support & More | Full feature list: AI support agent, WhatsApp and Instagram automation, sales workflows, analytics dashboard, and web chat widget. Works for any business size. |
-| /pricing | Velora Pricing — Starter Free Trial \| Plans from ₹999/month | Starter plan includes a 7-day free trial — no credit card. Growth and Scale start after checkout. AI support + WhatsApp + Instagram automation. |
-| /about | About Velora — AI Conversations for Businesses of Every Size | The Velora story. We built AI support and sales automation for WhatsApp, Instagram, and web — for everyone from solo founders to enterprise teams. |
-| /blog | Velora Blog — AI Support, WhatsApp & Instagram Automation Guides | Practical guides on AI customer support, WhatsApp Business, Instagram DM automation, and scaling business operations. Written by the Velora team. |
-| /roadmap | Velora Roadmap — What We're Building Next | Velora's public product roadmap. See what's live, what's in progress, and what's coming next for AI support and multi-channel automation. |
-| /careers | Careers at Velora — Build the Future of Customer Conversations | Help us build AI-powered automation for WhatsApp, Instagram, and web conversations. Small team. Real impact. See open roles. |
+| / (Home) | poset — AI Support & Sales Automation for WhatsApp, Instagram & Web | Give your business an AI agent that handles WhatsApp, Instagram DMs, and web chat 24/7. Resolve 70% of tickets automatically. Start free on the Starter plan. |
+| /features | poset Features — WhatsApp Bot, Instagram DM Automation, AI Support & More | Full feature list: AI support agent, WhatsApp and Instagram automation, sales workflows, analytics dashboard, and web chat widget. Works for any business size. |
+| /pricing | poset Pricing — Starter Free Trial \| Plans from ₹999/month | Starter plan includes a 7-day free trial — no credit card. Growth and Scale start after checkout. AI support + WhatsApp + Instagram automation. |
+| /about | About poset — AI Conversations for Businesses of Every Size | The poset story. We built AI support and sales automation for WhatsApp, Instagram, and web — for everyone from solo founders to enterprise teams. |
+| /blog | poset Blog — AI Support, WhatsApp & Instagram Automation Guides | Practical guides on AI customer support, WhatsApp Business, Instagram DM automation, and scaling business operations. Written by the poset team. |
+| /roadmap | poset Roadmap — What We're Building Next | poset's public product roadmap. See what's live, what's in progress, and what's coming next for AI support and multi-channel automation. |
+| /careers | Careers at poset — Build the Future of Customer Conversations | Help us build AI-powered automation for WhatsApp, Instagram, and web conversations. Small team. Real impact. See open roles. |
 
 ---
 
@@ -1354,7 +1354,7 @@ Email: velora4services@gmail.com
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  "name": "Velora",
+  "name": "poset",
   "applicationCategory": "BusinessApplication",
   "description": "AI-powered customer support and sales automation for WhatsApp, Instagram DMs, and web chat. For businesses of any size.",
   "offers": [
@@ -1379,7 +1379,7 @@ Email: velora4services@gmail.com
     }
   ],
   "operatingSystem": "Web",
-  "url": "https://velora.ai"
+  "url": "https://poset.ai"
 }
 </script>
 
@@ -1391,7 +1391,7 @@ Email: velora4services@gmail.com
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "Do I need a WhatsApp Business API account to use Velora?",
+      "name": "Do I need a WhatsApp Business API account to use poset?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Yes — but we walk you through every step. Most businesses get approved within 48 hours."
@@ -1399,15 +1399,15 @@ Email: velora4services@gmail.com
     },
     {
       "@type": "Question",
-      "name": "Does Velora work with Instagram?",
+      "name": "Does poset work with Instagram?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Velora connects to your Instagram Business Account and automates DM replies, lead qualification, and smart escalation — the same as WhatsApp."
+        "text": "Yes. poset connects to your Instagram Business Account and automates DM replies, lead qualification, and smart escalation — the same as WhatsApp."
       }
     },
     {
       "@type": "Question",
-      "name": "Can I try Velora before paying?",
+      "name": "Can I try poset before paying?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Yes — on the Starter plan. Starter includes a 7-day free trial with full access and no credit card required. Growth and Scale plans start after checkout."
@@ -1415,10 +1415,10 @@ Email: velora4services@gmail.com
     },
     {
       "@type": "Question",
-      "name": "How is Velora different from Intercom or Freshdesk?",
+      "name": "How is poset different from Intercom or Freshdesk?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Those tools are designed for enterprise teams with large budgets. Velora is built to be live in minutes — with WhatsApp and Instagram built in from day one, starting at ₹999/month."
+        "text": "Those tools are designed for enterprise teams with large budgets. poset is built to be live in minutes — with WhatsApp and Instagram built in from day one, starting at ₹999/month."
       }
     }
   ]
@@ -1446,7 +1446,7 @@ Email: velora4services@gmail.com
 **Blog posts to write first (highest traffic potential):**
 1. "How to set up WhatsApp Business API — step-by-step guide (2026)" — 10K+ monthly searches
 2. "Instagram DM Automation: How businesses are using AI to reply faster" — growing trend
-3. "Intercom vs Freshdesk vs Velora: honest comparison" — high buyer intent
+3. "Intercom vs Freshdesk vs poset: honest comparison" — high buyer intent
 4. "How to automate customer support without hiring" — problem-aware audience
 5. "WhatsApp chatbot for ecommerce — complete guide" — very specific, high conversion
 
@@ -1459,14 +1459,14 @@ Email: velora4services@gmail.com
 | Hero headline "AI that sounds like your team" | ❌ Replace | Vague, raises trust concerns, undersells multi-channel |
 | Trial phrasing everywhere | ❌ Scope to Starter only | Growth & Scale have no trial — confirmed in Pricing.jsx |
 | Instagram missing from all pages | ❌ Add everywhere | Instagram DM bot is LIVE in codebase |
-| India-only positioning | ❌ Reframe as global | Velora works globally — limits TAM unnecessarily |
+| India-only positioning | ❌ Reframe as global | poset works globally — limits TAM unnecessarily |
 | SMB-only framing | ❌ Broaden | Solo founders → enterprise → agencies all supported |
 | "cannot" → "can't" | ✅ Fix | Web copy needs contractions |
-| "Velora fixes this — without adding headcount." | ✅ Keep | Perfect |
+| "poset fixes this — without adding headcount." | ✅ Keep | Perfect |
 | Footer tagline | ✅ Trim | Drop the "AI-powered support" prefix |
-| "Velora Technologies" | ✅ Keep | Professional, credible |
+| "poset Technologies" | ✅ Keep | Professional, credible |
 | Free tier | ❌ Remove | 7-day Starter trial instead |
-| All @velora.ai emails | ❌ Replace with velora4services@gmail.com | Domain not yet purchased |
+| All @poset.ai emails | ❌ Replace with poset4services@gmail.com | Domain not yet purchased |
 | FAQ — Instagram question | ✅ Add (Q2) | Live feature, never mentioned before |
 | FAQ — trial answer | ✅ Specify Starter-only | Growth & Scale have no trial |
 | Automation engine in features | ✅ Add as Feature 5 | Sales Automation fully live, invisible in old copy |
@@ -1477,9 +1477,9 @@ Email: velora4services@gmail.com
 
 Before the site goes live, audit and fix all of the following:
 
-- [ ] Replace `velora4services@gmail.com` with proper domain emails everywhere (see table at top of doc)
-- [ ] Add `status.velora.ai` status page and update all references to it
-- [ ] Register `Velora Technologies Private Limited` or equivalent legal entity
+- [ ] Replace `poset4services@gmail.com` with proper domain emails everywhere (see table at top of doc)
+- [ ] Add `status.poset.ai` status page and update all references to it
+- [ ] Register `poset Technologies Private Limited` or equivalent legal entity
 - [ ] Update Privacy Policy with final server region (Supabase hosting region)
 - [ ] Add real customer quotes to social proof sections (3 minimum, across business sizes)
 - [ ] Set up blog CMS and publish first 2-3 posts before launch
@@ -1489,8 +1489,8 @@ Before the site goes live, audit and fix all of the following:
 
 ---
 
-*This document reflects the live Velora codebase as of April 2026.*
-*Written from the perspective of Velora's founding team — CEO, CMO, CTO, and legal.*
+*This document reflects the live poset codebase as of April 2026.*
+*Written from the perspective of poset's founding team — CEO, CMO, CTO, and legal.*
 *Every piece of copy here is production-ready or requires minimal editing.*
 
 *Version 2.1 | April 2026*

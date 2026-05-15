@@ -163,7 +163,7 @@ describe("auth route handlers", () => {
         statusCode: 409,
         code: "TRIAL_ALREADY_USED",
         message:
-          "A trial was already used from this device. Contact support@velora.ai if you believe this is an error.",
+          "A trial was already used from this device. Contact support@poset.ai if you believe this is an error.",
       })
     );
   });

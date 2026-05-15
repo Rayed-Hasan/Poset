@@ -1,8 +1,8 @@
 import React from 'react';
 
-export const VELORA_MARK_PATH = 'M60 8L69.9 50.1L112 60L69.9 69.9L60 112L50.1 69.9L8 60L50.1 50.1Z';
+export const poset_MARK_PATH = 'M60 8L69.9 50.1L112 60L69.9 69.9L60 112L50.1 69.9L8 60L50.1 50.1Z';
 
-export const VeloraLogoIcon = ({ size = 24, animated = false, className = '' }) => {
+export const posetLogoIcon = ({ size = 24, animated = false, className = '' }) => {
   const animationClass = animated ? 'animate-[pulse_2.8s_ease-in-out_infinite]' : '';
 
   return (
@@ -16,28 +16,28 @@ export const VeloraLogoIcon = ({ size = 24, animated = false, className = '' }) 
       aria-hidden="true"
     >
       <path
-        d={VELORA_MARK_PATH}
+        d={poset_MARK_PATH}
         fill="currentColor"
       />
     </svg>
   );
 };
 
-export const VeloraLogo = ({ showText = true, animated = false, className = '', textClassName = '' }) => {
+export const posetLogo = ({ showText = true, animated = false, className = '', textClassName = '' }) => {
   return (
     <div className={`inline-flex items-center gap-2.5 ${className}`.trim()}>
       <div className="relative">
-        <VeloraLogoIcon size={24} animated={animated} />
+        <posetLogoIcon size={24} animated={animated} />
       </div>
       {showText && (
         <span
           className={`text-[17px] font-semibold tracking-[-0.03em] leading-none lowercase ${textClassName}`.trim()}
         >
-          velora
+          poset
         </span>
       )}
     </div>
   );
 };
 
-export default VeloraLogo;
+export default posetLogo;

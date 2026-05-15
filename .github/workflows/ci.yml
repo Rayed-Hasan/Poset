@@ -1,5 +1,5 @@
 # =============================================================================
-# Velora CI Pipeline
+# poset CI Pipeline
 # Runs on every push to main and every PR targeting main.
 # =============================================================================
 
@@ -116,11 +116,11 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build Docker image
-        run: docker build -t velora:ci-${{ github.sha }} .
+        run: docker build -t poset:ci-${{ github.sha }} .
 
       - name: Verify image size
         run: |
-          SIZE=$(docker image inspect velora:ci-${{ github.sha }} --format '{{.Size}}')
+          SIZE=$(docker image inspect poset:ci-${{ github.sha }} --format '{{.Size}}')
           SIZE_MB=$((SIZE / 1024 / 1024))
           echo "Image size: ${SIZE_MB}MB"
           if [ "$SIZE_MB" -gt 500 ]; then

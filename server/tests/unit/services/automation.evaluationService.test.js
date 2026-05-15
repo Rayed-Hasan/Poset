@@ -228,7 +228,7 @@ describe("evaluateAndCollectActions", () => {
                     data: {
                       nodeRole: "action",
                       actionType: "email",
-                      actionConfig: { to: "ops@velora.ai" },
+                      actionConfig: { to: "ops@poset.ai" },
                     },
                   },
                 ],
@@ -262,7 +262,7 @@ describe("evaluateAndCollectActions", () => {
       {
         ruleId: "rule-dag",
         actionType: "email",
-        actionConfig: { to: "ops@velora.ai" },
+        actionConfig: { to: "ops@poset.ai" },
         graphNodeId: "action-email",
       },
     ]);
@@ -770,7 +770,7 @@ describe("evaluateAndCollectActions", () => {
                     data: {
                       nodeRole: "action",
                       actionType: "email",
-                      actionConfig: { to: "ops@velora.ai" },
+                      actionConfig: { to: "ops@poset.ai" },
                     },
                   },
                 ],

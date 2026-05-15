@@ -1,9 +1,9 @@
-# Velora Public Landing Page — CMO Brief
+# poset Public Landing Page — CMO Brief
 ### Think Tank: Chief Marketing Officer × Head of Product × Lead Designer
 
 ---
 
-> **My job here**: Tell you exactly what your website needs to do, what it needs to say, what it needs to look like — and hand you the final prompt to build it. No fluff, no generic SaaS advice. This is written specifically for Velora, your product, your market, and your stage.
+> **My job here**: Tell you exactly what your website needs to do, what it needs to say, what it needs to look like — and hand you the final prompt to build it. No fluff, no generic SaaS advice. This is written specifically for poset, your product, your market, and your stage.
 
 ---
 
@@ -15,7 +15,7 @@
 
 Active Theory (activetheory.net) is a creative agency portfolio. Their entire business model IS the visual experience — it's the product they're selling. Heavy WebGL particle systems, post-processing effects, and cinematic animations work there because the *website itself* is the proof of capability.
 
-**Velora is a B2B SaaS tool for small business owners.** Your buyer is a founder or operations manager who needs to know: *"Will this save me time and money?"* They are not coming to be amazed — they are coming to be **convinced**.
+**poset is a B2B SaaS tool for small business owners.** Your buyer is a founder or operations manager who needs to know: *"Will this save me time and money?"* They are not coming to be amazed — they are coming to be **convinced**.
 
 Running a full Active Theory-style site against your audience will:
 - **Hurt performance** — Three.js scenes are 200–600KB+ in JS. Google PageSpeed will tank your SEO.
@@ -35,7 +35,7 @@ Look at these reference sites. They are "premium and different" without being di
 | **cal.com** | Open, honest, direct — "this is what it does, here's how" |
 | **Plain.com** | Modern support tool — exactly your competitor aesthetic to beat |
 
-**The Velora Aesthetic Formula:**
+**The poset Aesthetic Formula:**
 ```
 Dark gradient hero (deep navy/slate → black)
   + One ambient glowing orb or mesh (CSS only, no Three.js)
@@ -78,7 +78,7 @@ A B2B SaaS landing page has one job: **move the visitor from "what is this?" to 
 ### 🔹 Navigation
 
 ```
-Velora    |    Features    Pricing    About    Docs    |    [Sign In]    [Get Started →]
+poset    |    Features    Pricing    About    Docs    |    [Sign In]    [Get Started →]
 ```
 
 ---
@@ -92,7 +92,7 @@ Your Business, Handled.
 
 **Sub-headline:**
 ```
-Velora gives small businesses an AI-powered support agent and WhatsApp sales bot 
+poset gives small businesses an AI-powered support agent and WhatsApp sales bot 
 that works 24/7 — so your team handles fewer tickets and closes more deals.
 ```
 
@@ -107,7 +107,7 @@ that works 24/7 — so your team handles fewer tickets and closes more deals.
 ```
 
 **Hero Visual:**
-> Your dashboard screenshot, floating slightly, with a soft drop shadow and a subtle entrance animation. Below it, a single line: *"This is what your support looks like on Velora."*
+> Your dashboard screenshot, floating slightly, with a soft drop shadow and a subtle entrance animation. Below it, a single line: *"This is what your support looks like on poset."*
 
 ---
 
@@ -139,7 +139,7 @@ Your team is stuck copy-pasting the same answers. Your sales leads go cold while
 you're busy handling existing customers. And hiring more agents isn't a solution 
 you can afford.
 
-Velora fixes this — without adding headcount.
+poset fixes this — without adding headcount.
 ```
 
 ---
@@ -153,7 +153,7 @@ See it in action
 
 **Sub-copy:**
 ```
-Velora's dashboard gives you complete visibility over every conversation, AI 
+poset's dashboard gives you complete visibility over every conversation, AI 
 decision, and revenue outcome — in real time.
 ```
 
@@ -163,7 +163,7 @@ decision, and revenue outcome — in real time.
 
 ### 🔹 Features Section (Bento Grid)
 
-**Section Label:** `WHAT VELORA DOES`
+**Section Label:** `WHAT poset DOES`
 
 **Headline:**
 ```
@@ -178,7 +178,7 @@ Nothing they don't.
 Icon: 🧠
 Title: Train It Once. Use It Forever.
 Body: Upload your product docs, FAQs, pricing pages, or any URL. 
-Velora reads, understands, and remembers — so your AI always 
+poset reads, understands, and remembers — so your AI always 
 answers with accurate, up-to-date information. No hallucinations. 
 No guesswork.
 
@@ -189,7 +189,7 @@ Tags: [PDF Upload] [URL Scraping] [Plain Text] [Auto-Updates]
 ```
 Icon: ⚡
 Title: Resolve 70% of Tickets Without a Human.
-Body: Velora's AI agent handles routine queries, order updates, 
+Body: poset's AI agent handles routine queries, order updates, 
 refund requests, and FAQs instantly. When it can't resolve an 
 issue confidently, it escalates to your team with full context 
 — so your agents never start from zero.
@@ -251,11 +251,11 @@ Up and running in 3 steps.
 ```
 Step 1 — Connect Your Channels
 Link your WhatsApp Business account or paste your website URL. 
-Velora handles the webhooks, verification, and setup.
+poset handles the webhooks, verification, and setup.
 
 Step 2 — Train Your AI
 Upload your knowledge base: product docs, FAQs, pricing, 
-policies. Velora processes and embeds everything automatically.
+policies. poset processes and embeds everything automatically.
 
 Step 3 — Go Live
 Activate your AI agent. It starts handling conversations 
@@ -277,7 +277,7 @@ Built for businesses that move fast.
 
 ```
 🛍️  E-Commerce Stores
-"Stop losing customers at 2 AM. Velora handles order 
+"Stop losing customers at 2 AM. poset handles order 
 status, returns, and product questions around the clock."
 
 🏢  Service Businesses
@@ -294,7 +294,7 @@ business can respond like a team of five — even if
 it's just you."
 
 🔧  Agencies & Consultants
-"White-label Velora for your clients. Deploy branded 
+"White-label poset for your clients. Deploy branded 
 AI support bots across multiple client accounts."
 ```
 
@@ -312,7 +312,7 @@ Simple pricing. No surprises.
 **Sub-copy:**
 ```
 Start free. Scale when you're ready. Every plan includes 
-the full Velora platform — no feature gating.
+the full poset platform — no feature gating.
 ```
 
 ---
@@ -380,12 +380,12 @@ Q: Do I need a WhatsApp Business API account?
 A: Yes — but we walk you through the Meta verification process 
 during onboarding. Most businesses are approved within 48 hours.
 
-Q: Can Velora handle multiple languages?
+Q: Can poset handle multiple languages?
 A: Yes. The AI responds in the same language your customer 
 writes in — no configuration needed.
 
 Q: What happens when the AI doesn't know the answer?
-A: Velora escalates to your human agents automatically, 
+A: poset escalates to your human agents automatically, 
 passing the full conversation context so they can pick up 
 exactly where the AI left off.
 
@@ -397,9 +397,9 @@ Each business's data is fully isolated.
 Q: Can I try it without a credit card?
 A: Yes. The Starter plan is completely free, no card required.
 
-Q: How is Velora different from Intercom or Zendesk?
+Q: How is poset different from Intercom or Zendesk?
 A: Those tools are built for enterprise teams with 
-$500/mo+ budgets. Velora is built for small businesses 
+$500/mo+ budgets. poset is built for small businesses 
 who need the same power at a fraction of the cost — 
 with WhatsApp-native automation built in from day one.
 ```
@@ -416,7 +416,7 @@ The second best time is now.
 
 **Sub-copy:**
 ```
-Join businesses already on the Velora waitlist. 
+Join businesses already on the poset waitlist. 
 Early access members get 3 months of Growth plan — free.
 ```
 
@@ -434,7 +434,7 @@ Early access members get 3 months of Growth plan — free.
 
 ### 🔹 About / Company Section
 
-**Section Label:** `ABOUT VELORA`
+**Section Label:** `ABOUT poset`
 
 **Headline:**
 ```
@@ -443,7 +443,7 @@ Built by founders, for founders.
 
 **Body:**
 ```
-Velora was born from a simple frustration: the best customer 
+poset was born from a simple frustration: the best customer 
 support and sales automation tools were either too expensive, 
 too complex, or not built for how small businesses actually 
 communicate — on WhatsApp, at odd hours, in multiple languages.
@@ -460,7 +460,7 @@ We're in early access. Join us while it's still free.
 ### 🔹 Footer
 
 ```
-Left: Velora logo + tagline "AI-powered support for the businesses that keep the world running."
+Left: poset logo + tagline "AI-powered support for the businesses that keep the world running."
 
 Center:
   Product: Features, Pricing, Roadmap, Changelog
@@ -470,7 +470,7 @@ Center:
 
 Right: Social icons (Twitter/X, LinkedIn, WhatsApp)
 
-Bottom bar: © 2025 Velora Technologies. All rights reserved. | Made in India 🇮🇳
+Bottom bar: © 2025 poset Technologies. All rights reserved. | Made in India 🇮🇳
 ```
 
 ---
@@ -503,11 +503,11 @@ Bottom bar: © 2025 Velora Technologies. All rights reserved. | Made in India �
 
 ```html
 <!-- Every page needs these -->
-<title>Velora — AI Customer Support & WhatsApp Sales Automation</title>
-<meta name="description" content="Velora gives small businesses an AI support agent 
+<title>poset — AI Customer Support & WhatsApp Sales Automation</title>
+<meta name="description" content="poset gives small businesses an AI support agent 
 and WhatsApp sales bot. Resolve 70% of tickets automatically. No enterprise pricing." />
 <meta property="og:image" content="/og-image.png" />
-<link rel="canonical" href="https://velora.ai/" />
+<link rel="canonical" href="https://poset.ai/" />
 ```
 
 ---
@@ -519,7 +519,7 @@ and WhatsApp sales bot. Resolve 70% of tickets automatically. No enterprise pric
 ---
 
 ```
-You are building the public marketing landing page for Velora — a B2B SaaS platform 
+You are building the public marketing landing page for poset — a B2B SaaS platform 
 that provides AI-powered customer support automation and WhatsApp sales bot automation 
 for small businesses and startups.
 
@@ -557,7 +557,7 @@ PAGE SECTIONS (in order)
 ─────────────────────────────────────────
 
 1. STICKY NAVIGATION
-   - Left: "Velora" wordmark in white, bold, with a violet dot accent.
+   - Left: "poset" wordmark in white, bold, with a violet dot accent.
    - Center links: Features, Pricing, About (smooth scroll anchors).
    - Right: "Sign In" (ghost button) + "Get Started →" (violet filled button).
    - On scroll: nav background becomes glass (backdrop-blur + 80% opacity dark bg).
@@ -567,14 +567,14 @@ PAGE SECTIONS (in order)
    - Label badge: "✦ Now in Early Access" — pill with violet border + pulse dot.
    - H1: "Your Business, Handled." — 72px, white, bold. 
      "Handled" has a violet underline shimmer animation.
-   - Sub: "Velora gives small businesses an AI-powered support agent and WhatsApp 
+   - Sub: "poset gives small businesses an AI-powered support agent and WhatsApp 
      sales bot that works 24/7 — so your team handles fewer tickets and closes 
      more deals."
    - CTA row: [Join the Waitlist →] (violet button, large) + [See How It Works ↓] 
      (ghost/text button).
    - Under CTAs: 3 micro-trust badges:
      "✦ No credit card required  ✦ 5-minute setup  ✦ Cancel anytime"
-   - Hero visual: A browser-frame mockup of the Velora dashboard screenshot.
+   - Hero visual: A browser-frame mockup of the poset dashboard screenshot.
      Floats gently using CSS animation: float 6s ease-in-out infinite.
      Has a subtle violet glow shadow beneath it.
    - Entrance: All elements use Framer Motion with staggered y:20 → y:0, 
@@ -606,7 +606,7 @@ PAGE SECTIONS (in order)
    - Framer Motion: scrolls into view with slight scale 0.97 → 1.0 effect.
 
 6. FEATURES SECTION (white bg, id="features")
-   - Section label: "WHAT VELORA DOES"
+   - Section label: "WHAT poset DOES"
    - H2: "Everything your support and sales team needs. Nothing they don't."
    - Bento grid layout (CSS grid, 2 large + 4 small cards):
 
@@ -687,14 +687,14 @@ PAGE SECTIONS (in order)
 11. FINAL CTA BANNER (dark bg, violet gradient overlay, full width)
     - H2: "The best time to automate your support was yesterday. 
            The second best time is now."
-    - Sub: "Join businesses already on the Velora waitlist. 
+    - Sub: "Join businesses already on the poset waitlist. 
             Early access members get 3 months of Growth plan — free."
     - Waitlist form: email input + "Get Early Access →" button side by side.
     - On submit: show success state "🎉 You're on the list!" with confetti.
     - Under form: "🔒 No spam, ever. Unsubscribe anytime."
 
 12. ABOUT SECTION (dark bg continuation)
-    - Section label: "ABOUT VELORA"
+    - Section label: "ABOUT poset"
     - H2: "Built by founders, for founders."
     - Body: (see About copy above)
     - No team photos needed at early stage — use a clean centered text block.
@@ -703,7 +703,7 @@ PAGE SECTIONS (in order)
     - Logo + tagline: "AI-powered support for the businesses that keep the world running."
     - 4-column link grid: Product / Company / Legal / Developers (see footer copy above)
     - Social icons row (Twitter/X, LinkedIn, WhatsApp)
-    - Bottom: "© 2025 Velora Technologies. All rights reserved. | Made in India 🇮🇳"
+    - Bottom: "© 2025 poset Technologies. All rights reserved. | Made in India 🇮🇳"
     - Legal links: Privacy Policy, Terms of Service (both link to /legal/privacy and 
       /legal/terms — stub these as simple markdown-rendered pages)
 
@@ -775,11 +775,11 @@ const cardHover = {
 SEO + META (add to Landing.jsx)
 ─────────────────────────────────────────
 Use react-helmet-async or a <Head> component:
-  title: "Velora — AI Customer Support & WhatsApp Sales Automation"
+  title: "poset — AI Customer Support & WhatsApp Sales Automation"
   description: "Give your small business an AI support agent and WhatsApp 
     sales bot that works 24/7. Resolve 70% of tickets automatically. 
     Start free, no credit card required."
-  og:image: "/og-velora.png" (create a 1200×630 dark-themed OG card)
+  og:image: "/og-poset.png" (create a 1200×630 dark-themed OG card)
   canonical: your production domain
 
 ─────────────────────────────────────────
@@ -828,5 +828,5 @@ DO NOT:
 
 ---
 
-*This document was written from the perspective of Velora's CMO. Every word of copy is usable as-is.*  
+*This document was written from the perspective of poset's CMO. Every word of copy is usable as-is.*  
 *Build the implementation prompt at the bottom as your single source of truth for the developer session.*

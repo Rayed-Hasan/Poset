@@ -1,4 +1,4 @@
-# Velora — Business Requirements Document (BRD)
+# poset — Business Requirements Document (BRD)
 
 | Field | Detail |
 |---|---|
@@ -10,7 +10,7 @@
 
 ## 1. Business Purpose
 
-Velora exists to solve a specific, high-value problem: **small and medium businesses lose revenue because they cannot respond to customers fast enough, at scale, across the channels their customers actually use — primarily WhatsApp, Instagram, and web chat.**
+poset exists to solve a specific, high-value problem: **small and medium businesses lose revenue because they cannot respond to customers fast enough, at scale, across the channels their customers actually use — primarily WhatsApp, Instagram, and web chat.**
 
 The product generates revenue by charging businesses a monthly subscription to deploy an AI agent that handles customer support and actively drives sales, 24/7, without additional headcount.
 
@@ -52,7 +52,7 @@ Scale    (₹7,999/mo)  × volume  → high-value, low-churn segment
 Agency   (custom)               → future enterprise/channel revenue
 ```
 
-**WhatsApp BYOWA Model:** Velora uses a Bring Your Own WABA model. Each business connects their own Meta WhatsApp Business Account. Velora routes messages through the customer's credentials — Meta billing is the customer's responsibility. This results in zero WhatsApp conversation costs for Velora, contributing to ~87-89% gross margins across all plans.
+**WhatsApp BYOWA Model:** poset uses a Bring Your Own WABA model. Each business connects their own Meta WhatsApp Business Account. poset routes messages through the customer's credentials — Meta billing is the customer's responsibility. This results in zero WhatsApp conversation costs for poset, contributing to ~87-89% gross margins across all plans.
 
 **Overage Revenue:** ₹5/100 msgs (Growth), ₹4/100 msgs (Scale) — revenue after 51% / 39% margin respectively.
 
@@ -87,7 +87,7 @@ Agency   (custom)               → future enterprise/channel revenue
 - Acceptance: Full send/receive + AI response loop via official Meta WhatsApp Cloud API
 
 **BR-005: The product must include an AI sales agent, not just a support bot.**
-- Acceptance: Agent detects buying intent, qualifies leads, and scores them — distinguishing Velora from FAQ-only competitors
+- Acceptance: Agent detects buying intent, qualifies leads, and scores them — distinguishing poset from FAQ-only competitors
 
 **BR-006: The product must be priced accessibly for SMBs.**
 - Acceptance: Entry tier at ₹1,299/month; WhatsApp + sales features at ₹2,999/month

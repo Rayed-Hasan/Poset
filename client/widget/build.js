@@ -8,7 +8,7 @@ const __dirname = dirname(__filename);
 const clientRoot = resolve(__dirname, '..');
 const entryFile = resolve(__dirname, 'src/main.js');
 const outDir = resolve(clientRoot, '..', 'server', 'public', 'widget');
-const outputFile = resolve(outDir, 'velora-widget.min.js');
+const outputFile = resolve(outDir, 'poset-widget.min.js');
 const maxWidgetSizeKb = 50;
 
 if (!existsSync(entryFile)) {
@@ -30,9 +30,9 @@ async function buildWidget() {
       emptyOutDir: true,
       lib: {
         entry: entryFile,
-        name: 'VeloraWidget',
+        name: 'posetWidget',
         formats: ['iife'],
-        fileName: () => 'velora-widget.min.js',
+        fileName: () => 'poset-widget.min.js',
       },
       target: 'es2019',
       minify: 'esbuild',

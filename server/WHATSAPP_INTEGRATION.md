@@ -2,7 +2,7 @@
 
 ## Overview
 
-WhatsApp integration connects the Velora AI sales agent to customers via WhatsApp Business API (Meta Cloud API). This document describes the architecture, data flow, and patterns used.
+WhatsApp integration connects the poset AI sales agent to customers via WhatsApp Business API (Meta Cloud API). This document describes the architecture, data flow, and patterns used.
 
 ---
 
@@ -82,7 +82,7 @@ Customer opens WhatsApp → Finds business number → Sends message
 ### 2. Meta sends webhook to our server
 
 ```
-POST https://api.velora.io/api/webhooks/whatsapp
+POST https://api.poset.io/api/webhooks/whatsapp
 Header: X-Hub-Signature-256: sha256=<signature>
 Body: {
   "entry": [{

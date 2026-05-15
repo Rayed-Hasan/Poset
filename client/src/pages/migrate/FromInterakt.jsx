@@ -17,21 +17,21 @@ function InstagramIcon({ size = 24, className }) {
 }
 
 const comparisons = [
-  { feature: 'AI Knowledge Base', velora: '✓ Reads your docs, PDFs, FAQs', competitor: '✗ Rule-based decision trees only' },
-  { feature: 'Instagram DM automation', velora: '✓ Native support', competitor: '✗ Not available' },
-  { feature: 'Web chat widget', velora: '✓ Included on all plans', competitor: '✗ WhatsApp only' },
-  { feature: 'Entry price', velora: '₹1,299/mo (Starter)', competitor: '₹3,800/mo (Growth)' },
-  { feature: 'Monthly AI report', velora: '✓ Growth + Scale plans', competitor: '✗ No AI reporting' },
-  { feature: 'Lead scoring', velora: '✓ 0–100 automatic scoring', competitor: '✗ Manual tags only' },
-  { feature: 'Setup time', velora: '5 minutes', competitor: 'Hours (flow builder required)' },
-  { feature: 'CRM sync', velora: '✓ Growth + Scale', competitor: 'Add-on required' },
+  { feature: 'AI Knowledge Base', poset: '✓ Reads your docs, PDFs, FAQs', competitor: '✗ Rule-based decision trees only' },
+  { feature: 'Instagram DM automation', poset: '✓ Native support', competitor: '✗ Not available' },
+  { feature: 'Web chat widget', poset: '✓ Included on all plans', competitor: '✗ WhatsApp only' },
+  { feature: 'Entry price', poset: '₹1,299/mo (Starter)', competitor: '₹3,800/mo (Growth)' },
+  { feature: 'Monthly AI report', poset: '✓ Growth + Scale plans', competitor: '✗ No AI reporting' },
+  { feature: 'Lead scoring', poset: '✓ 0–100 automatic scoring', competitor: '✗ Manual tags only' },
+  { feature: 'Setup time', poset: '5 minutes', competitor: 'Hours (flow builder required)' },
+  { feature: 'CRM sync', poset: '✓ Growth + Scale', competitor: 'Add-on required' },
 ];
 
 const migrationSteps = [
   { step: '1', title: 'Export your Interakt templates', desc: 'Download your WhatsApp message templates from Interakt\'s dashboard.' },
-  { step: '2', title: 'Sign up for Velora', desc: 'Create your workspace and upload your knowledge base documents.' },
+  { step: '2', title: 'Sign up for poset', desc: 'Create your workspace and upload your knowledge base documents.' },
   { step: '3', title: 'Connect WhatsApp', desc: 'Link the same WhatsApp Business number. Your Meta credentials transfer directly.' },
-  { step: '4', title: 'Import templates (optional)', desc: 'Drop your exported templates into Velora. We auto-map them.' },
+  { step: '4', title: 'Import templates (optional)', desc: 'Drop your exported templates into poset. We auto-map them.' },
   { step: '5', title: 'Go live', desc: 'Your AI agent starts handling conversations immediately with your knowledge base.' },
 ];
 
@@ -41,10 +41,10 @@ export default function FromInterakt() {
   return (
     <>
       <Helmet>
-        <title>Switch from Interakt to Velora — AI-Powered WhatsApp, Instagram & Web Chat</title>
+        <title>Switch from Interakt to poset — AI-Powered WhatsApp, Instagram & Web Chat</title>
         <meta
           name="description"
-          content="Migrate from Interakt to Velora in 15 minutes. Get AI knowledge base, Instagram DMs, web chat widget, and monthly reports — all from ₹1,299/month."
+          content="Migrate from Interakt to poset in 15 minutes. Get AI knowledge base, Instagram DMs, web chat widget, and monthly reports — all from ₹1,299/month."
         />
       </Helmet>
 
@@ -62,10 +62,10 @@ export default function FromInterakt() {
               Migrate from Interakt
             </p>
             <h1 className="mb-5 text-[2rem] font-semibold tracking-[-0.02em] text-[#161512] md:text-[2.8rem]">
-              Interakt builds decision trees.<br />Velora reads your business.
+              Interakt builds decision trees.<br />poset reads your business.
             </h1>
             <p className="mx-auto mb-8 max-w-2xl text-[16px] leading-[1.8] text-[#5f584d]">
-              Interakt requires you to manually map flows. Velora's AI reads your FAQ docs, product pages, and support guides —
+              Interakt requires you to manually map flows. poset's AI reads your FAQ docs, product pages, and support guides —
               then answers questions customers actually ask. Plus: Instagram and web chat included.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
@@ -112,7 +112,7 @@ export default function FromInterakt() {
                 <thead>
                   <tr className="border-b border-[#e7dfd1] bg-[#f8f3ea] text-[12px] uppercase tracking-[0.08em] text-[#756d5f]">
                     <th className="px-8 py-4 font-semibold">Feature</th>
-                    <th className="px-8 py-4 font-semibold">Velora</th>
+                    <th className="px-8 py-4 font-semibold">poset</th>
                     <th className="px-8 py-4 font-semibold">Interakt</th>
                   </tr>
                 </thead>
@@ -120,7 +120,7 @@ export default function FromInterakt() {
                   {comparisons.map((row, i) => (
                     <tr key={i} className={i < comparisons.length - 1 ? 'border-b border-[#f0e8db]' : ''}>
                       <td className="px-8 py-4 font-medium">{row.feature}</td>
-                      <td className="px-8 py-4">{row.velora}</td>
+                      <td className="px-8 py-4">{row.poset}</td>
                       <td className="px-8 py-4 text-[#8c8375]">{row.competitor}</td>
                     </tr>
                   ))}

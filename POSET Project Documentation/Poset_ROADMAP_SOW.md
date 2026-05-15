@@ -1,4 +1,4 @@
-# Velora — Roadmap & Project Plan / Statement of Work (SOW)
+# poset — Roadmap & Project Plan / Statement of Work (SOW)
 
 ---
 
@@ -73,7 +73,7 @@ Month:  1────2────3    4────5────6    7───
 | Public REST API (Scale) | Programmatic access to leads, conversations, bots | 🔴 Must |
 | Webhook delivery (Scale) | POST to external URL on lead capture, new conversation | 🔴 Must |
 | Shopify integration | Sync product catalog to knowledge base | 🟠 High |
-| HubSpot lead push | Sync Velora leads to HubSpot CRM | 🟠 High |
+| HubSpot lead push | Sync poset leads to HubSpot CRM | 🟠 High |
 | Zapier connector | 1000+ app connections via Zapier | 🟠 High |
 | Advanced analytics | Funnel analysis, cohort retention, LTV dashboard | 🟡 Medium |
 | SSO / SAML | Enterprise sign-on for larger customers | 🟢 Low |
@@ -94,7 +94,7 @@ Month:  1────2────3    4────5────6    7───
 | Voice AI agents | AI phone agent for inbound calls |
 | AI appointment booking | Bot books calendar slots autonomously |
 | Marketing automation | Drip campaigns via WhatsApp |
-| White-label / agency tier | Agencies resell Velora under their brand |
+| White-label / agency tier | Agencies resell poset under their brand |
 | Marketplace | Third-party bot templates and integrations |
 
 ### Success Criteria
@@ -114,7 +114,7 @@ Month:  1────2────3    4────5────6    7───
 
 | Field | Detail |
 |---|---|
-| Project Name | Velora MVP Development |
+| Project Name | poset MVP Development |
 | Version | 1.0 |
 | Start Date | Month 1, Day 1 |
 | Target MVP Launch | End of Month 3 |

@@ -35,7 +35,7 @@ export default function WidgetPreview({ embedSnippet }) {
 
    const snippet =
       embedSnippet ||
-      '<script src="http://localhost:5000/widget/velora-widget.min.js" data-api-base="http://localhost:5000" data-bot-key="YOUR_BOT_KEY" data-color="#0A0A0A"></script>';
+      '<script src="http://localhost:5000/widget/poset-widget.min.js" data-api-base="http://localhost:5000" data-bot-key="YOUR_BOT_KEY" data-color="#0A0A0A"></script>';
 
   const copyCode = () => {
       navigator.clipboard.writeText(snippet);
@@ -93,7 +93,7 @@ export default function WidgetPreview({ embedSnippet }) {
    };
 
   const sampleMessages = [
-    { role: 'assistant', text: 'Hey there! 👋 I am the Velora Agent. How can I help you scale your sales today?' },
+    { role: 'assistant', text: 'Hey there! 👋 I am the poset Agent. How can I help you scale your sales today?' },
     { role: 'user', text: 'I want to know more about your pricing.' },
     { role: 'assistant', text: 'Great! We offer flexible plans starting at $0/mo for early-stage startups. Would you like a breakdown?' }
   ];
@@ -109,7 +109,7 @@ export default function WidgetPreview({ embedSnippet }) {
               </div>
               <div>
                  <h3 className="text-[15px] font-bold text-text-primary mb-0.5">Embed Web Agent</h3>
-                 <p className="text-[12px] text-text-muted font-medium">Copy the snippet below to activate Velora on your site.</p>
+                 <p className="text-[12px] text-text-muted font-medium">Copy the snippet below to activate poset on your site.</p>
               </div>
            </div>
 
@@ -128,7 +128,7 @@ export default function WidgetPreview({ embedSnippet }) {
            <div className="mt-8 grid grid-cols-2 gap-4">
               <div className="p-4 bg-shell rounded-xl border-[0.5px] border-border">
                  <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mb-2">Display Name</p>
-                 <p className="text-[13px] font-bold text-text-primary">Velora Assistant</p>
+                 <p className="text-[13px] font-bold text-text-primary">poset Assistant</p>
               </div>
               <div className="p-4 bg-shell rounded-xl border-[0.5px] border-border">
                  <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mb-2">Default Theme</p>
@@ -219,7 +219,7 @@ export default function WidgetPreview({ embedSnippet }) {
                               <Bot size={18} />
                            </div>
                            <div>
-                              <p className="text-[12px] font-bold text-shell leading-tight">Velora Assistant</p>
+                              <p className="text-[12px] font-bold text-shell leading-tight">poset Assistant</p>
                               <div className="flex items-center gap-1">
                                  <span className="w-1 h-1 bg-accent-green-text rounded-full" />
                                  <p className="text-[9px] font-bold text-shell/60 uppercase tracking-tighter">AI Online</p>

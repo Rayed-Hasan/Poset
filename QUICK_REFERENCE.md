@@ -1,4 +1,4 @@
-# 📅 VELORA PRODUCTION — VISUAL TIMELINE & QUICK REF
+# 📅 poset PRODUCTION — VISUAL TIMELINE & QUICK REF
 
 ## 6-WEEK TIMELINE VISUAL
 
@@ -140,7 +140,7 @@ npm run dev               # Start server
 npm run dev -- client     # Start frontend
 
 # Docker
-docker build -t velora:test .
+docker build -t poset:test .
 docker-compose up
 
 # Deploy
@@ -331,7 +331,7 @@ Friday
 
 **Total execution time:** 42+ days of daily work
 
-**Total result:** Production-grade Velora ✅
+**Total result:** Production-grade poset ✅
 
 ---
 

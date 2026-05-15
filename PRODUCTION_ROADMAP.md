@@ -1,4 +1,4 @@
-# 🚀 VELORA — PRODUCTION READINESS ROADMAP
+# 🚀 poset — PRODUCTION READINESS ROADMAP
 ## Comprehensive Plan to Hit 10/10 on All 12 Areas
 
 **Target:** Production-grade code, fully tested, monitored, and deployable  
@@ -1135,7 +1135,7 @@ logger.error({
        environment:
          POSTGRES_USER: postgres
          POSTGRES_PASSWORD: postgres
-         POSTGRES_DB: velora
+         POSTGRES_DB: poset
        ports:
          - "5432:5432"
    ```
@@ -1212,7 +1212,7 @@ logger.error({
            run: npm run build
          
          - name: Check Docker build
-           run: docker build -t velora:test .
+           run: docker build -t poset:test .
    ```
 
 3. **CD Pipeline** (on merge to main)
@@ -1235,13 +1235,13 @@ logger.error({
          - uses: actions/checkout@v4
          
          - name: Build Docker image
-           run: docker build -t velora:${{ github.sha }} .
+           run: docker build -t poset:${{ github.sha }} .
          
          - name: Push to registry
            run: |
              echo ${{ secrets.DOCKER_PASSWORD }} | docker login -u ${{ secrets.DOCKER_USERNAME }} --password-stdin
-             docker tag velora:${{ github.sha }} ${{ secrets.DOCKER_REGISTRY }}/velora:latest
-             docker push ${{ secrets.DOCKER_REGISTRY }}/velora:latest
+             docker tag poset:${{ github.sha }} ${{ secrets.DOCKER_REGISTRY }}/poset:latest
+             docker push ${{ secrets.DOCKER_REGISTRY }}/poset:latest
          
          - name: Deploy to production
            run: |
@@ -1338,7 +1338,7 @@ logger.error({
        npm run lint
    
    build:
-       docker build -t velora:latest .
+       docker build -t poset:latest .
    
    smoke-test:
        npm run test -- server/tests/smoke.js
@@ -1708,7 +1708,7 @@ docs/runbooks/
      definition: {
        openapi: '3.0.0',
        info: {
-         title: 'Velora API',
+         title: 'poset API',
          version: '2.0.0',
          description: 'WhatsApp AI Sales Agent SaaS',
        },
@@ -1718,7 +1718,7 @@ docs/runbooks/
            description: 'Development',
          },
          {
-           url: 'https://api.velora.app',
+           url: 'https://api.poset.app',
            description: 'Production',
          },
        ],
@@ -1802,7 +1802,7 @@ docs/runbooks/
 Create comprehensive README:
 
 ```markdown
-# Velora — WhatsApp AI Sales Agent SaaS
+# poset — WhatsApp AI Sales Agent SaaS
 
 **Production-grade platform for autonomous customer engagement via WhatsApp.**
 
@@ -1825,7 +1825,7 @@ Create comprehensive README:
 
 \`\`\`bash
 # Clone
-git clone https://github.com/Rayed-Hasan/velora.git
+git clone https://github.com/Rayed-Hasan/poset.git
 
 # Setup backend
 cd server
@@ -1900,8 +1900,8 @@ npm run test:integration   # Integration tests only
 
 ### Docker
 \`\`\`bash
-docker build -t velora:latest .
-docker run -p 5000:5000 --env-file .env velora:latest
+docker build -t poset:latest .
+docker run -p 5000:5000 --env-file .env poset:latest
 \`\`\`
 
 ### To Production (Oracle Cloud + Vercel)
@@ -2010,8 +2010,8 @@ ISC
 ## Support
 
 - 📖 [Full Documentation](./docs/)
-- 🐛 [GitHub Issues](https://github.com/Rayed-Hasan/velora/issues)
-- 💬 [Discussions](https://github.com/Rayed-Hasan/velora/discussions)
+- 🐛 [GitHub Issues](https://github.com/Rayed-Hasan/poset/issues)
+- 💬 [Discussions](https://github.com/Rayed-Hasan/poset/discussions)
 ```
 
 1. **Tasks:**
@@ -2287,7 +2287,7 @@ After completing all phases, verify:
 3. Coverage ≥ 80%: `npm run test:coverage` shows green
 4. All health checks working: `curl http://localhost:5000/health/*`
 5. Swagger UI renders: `http://localhost:5000/api-docs`
-6. Docker builds: `docker build -t velora:test .`
+6. Docker builds: `docker build -t poset:test .`
 7. CI/CD passes on PR
 8. Staging deploy successful
 9. All runbooks tested

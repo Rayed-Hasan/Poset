@@ -1,5 +1,5 @@
 // =============================================================================
-// Velora — Supabase Client Setup
+// poset — Supabase Client Setup
 // server/supabaseClient.js
 //
 // Two clients:

@@ -1,5 +1,5 @@
 # =============================================================================
-# Velora API - Dockerfile
+# Poset API - Dockerfile
 # Multi-stage build for minimal production image
 # =============================================================================
 

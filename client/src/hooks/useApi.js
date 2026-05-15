@@ -566,7 +566,7 @@ export function useExportLeads() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `velora_leads_${new Date().toISOString().split("T")[0]}.csv`;
+      a.download = `poset_leads_${new Date().toISOString().split("T")[0]}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1152,7 +1152,7 @@ export function useDownloadMonthlyReportPdf() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `velora_report_${monthKey}.pdf`;
+      a.download = `poset_report_${monthKey}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();

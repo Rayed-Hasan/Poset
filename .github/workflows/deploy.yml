@@ -1,5 +1,5 @@
 # =============================================================================
-# Velora Deploy Pipeline
+# poset Deploy Pipeline
 # Auto-deploy backend to Oracle Cloud on main with health-check rollback safety.
 # =============================================================================
 
@@ -73,7 +73,7 @@ jobs:
           TEST_ROLLBACK: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_rollback || 'false' }}
         run: |
           set -euo pipefail
-          ENV_FILE="${ORACLE_ENV_FILE:-/etc/velora/server.env}"
+          ENV_FILE="${ORACLE_ENV_FILE:-/etc/poset/server.env}"
 
           ssh -i ~/.ssh/oracle_key "$ORACLE_USER@$ORACLE_HOST" \
             APP_DIR="$ORACLE_APP_DIR" \
@@ -88,9 +88,9 @@ jobs:
             IMAGE_TAG="${IMAGE_TAG:?Missing image tag}"
             TEST_ROLLBACK="${TEST_ROLLBACK:-false}"
 
-            CONTAINER_NAME="velora-backend"
-            NEW_IMAGE="velora-backend:${IMAGE_TAG}"
-            LATEST_IMAGE="velora-backend:latest"
+            CONTAINER_NAME="poset-backend"
+            NEW_IMAGE="poset-backend:${IMAGE_TAG}"
+            LATEST_IMAGE="poset-backend:latest"
 
             health_probe() {
               if command -v curl >/dev/null 2>&1; then

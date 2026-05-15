@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Check, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Nav from '../components/landing/Nav';
-import { VeloraLogoIcon } from '../components/VeloraLogo';
+import { posetLogoIcon } from '../components/posetLogo';
 import { useAuthStore } from '../store/authStore';
 import { buildCheckoutIntentSearch } from '../lib/checkoutIntent';
 
@@ -165,7 +165,7 @@ const PricingPage = () => {
   return (
     <>
       <Helmet>
-        <title>Velora Pricing — Plans from ₹1,299/month | 7-Day Free Trial</title>
+        <title>poset Pricing — Plans from ₹1,299/month | 7-Day Free Trial</title>
         <meta
           name="description"
           content="Starter plan includes a 7-day free trial — no credit card required. All plans include WhatsApp, Instagram, and web chat AI. Monthly AI reports on Growth & Scale."
@@ -189,7 +189,7 @@ const PricingPage = () => {
       <main className="min-h-screen bg-[#f6f1e8] pb-20 pt-32">
         <div className="relative z-10 mx-auto max-w-7xl px-6">
           <div className="pointer-events-none absolute -right-20 -top-20 hidden text-[#161512] opacity-[0.08] lg:block">
-            <VeloraLogoIcon size={360} />
+            <posetLogoIcon size={360} />
           </div>
 
           <div className="mb-16 text-center">
@@ -290,7 +290,7 @@ const PricingPage = () => {
             </h2>
             <p className="mt-4 text-[15px] leading-[1.8] text-[#5f584d]">
               Every AI message has real infrastructure cost. A permanent free tier would force slower responses,
-              stripped features, and a version of Velora that does not reflect what your team can actually run.
+              stripped features, and a version of poset that does not reflect what your team can actually run.
             </p>
             <p className="mt-4 text-[15px] leading-[1.8] text-[#5f584d]">
               Instead, Starter gives you 7 days of full access with no credit card. Growth and Scale start after
@@ -301,7 +301,7 @@ const PricingPage = () => {
           <section className="mt-10 overflow-hidden rounded-3xl border border-[#d8cfbf] bg-[#fffdf8]">
             <div className="border-b border-[#e3dacb] px-8 py-6">
               <h3 className="text-[1.25rem] font-semibold tracking-[-0.01em] text-[#161512]">
-                Why businesses switch from Interakt and Zoko to Velora
+                Why businesses switch from Interakt and Zoko to poset
               </h3>
             </div>
             <div className="overflow-x-auto">
@@ -309,7 +309,7 @@ const PricingPage = () => {
                 <thead>
                   <tr className="border-b border-[#e7dfd1] bg-[#f8f3ea] text-[12px] uppercase tracking-[0.08em] text-[#756d5f]">
                     <th className="px-8 py-4 font-semibold">Feature</th>
-                    <th className="px-8 py-4 font-semibold">Velora</th>
+                    <th className="px-8 py-4 font-semibold">poset</th>
                     <th className="px-8 py-4 font-semibold">Interakt</th>
                     <th className="px-8 py-4 font-semibold">Zoko</th>
                   </tr>

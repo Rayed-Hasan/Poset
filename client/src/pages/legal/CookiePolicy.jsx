@@ -1,12 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { VeloraLogoIcon } from '../../components/VeloraLogo';
+import { posetLogoIcon } from '../../components/posetLogo';
 
 const essentialCookies = [
-  { name: 'velora_session', purpose: 'Keeps you logged in', duration: '7 days' },
-  { name: 'velora_csrf', purpose: 'Security — prevents cross-site attacks', duration: 'Session' },
-  { name: 'velora_org', purpose: 'Remembers your active organization', duration: '30 days' },
+  { name: 'poset_session', purpose: 'Keeps you logged in', duration: '7 days' },
+  { name: 'poset_csrf', purpose: 'Security — prevents cross-site attacks', duration: 'Session' },
+  { name: 'poset_org', purpose: 'Remembers your active organization', duration: '30 days' },
 ];
 
 const analyticsCookies = [
@@ -16,10 +16,10 @@ const analyticsCookies = [
 const CookiePolicy = () => (
   <div className="min-h-screen bg-[#f6f1e8] px-6 py-16 text-[#161512]">
     <Helmet>
-      <title>Cookie Policy — Velora</title>
+      <title>Cookie Policy — poset</title>
       <meta
         name="description"
-        content="Velora's cookie policy. What cookies we use and how to control them."
+        content="poset's cookie policy. What cookies we use and how to control them."
       />
     </Helmet>
 
@@ -29,13 +29,13 @@ const CookiePolicy = () => (
         to="/"
         className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#756d5f] hover:text-[#161512] transition-colors mb-10"
       >
-        ← Back to Velora
+        ← Back to poset
       </Link>
 
       <div className="relative rounded-3xl border border-[#d8cfbf] bg-[#fffdf8] p-8 sm:p-12 shadow-[0_20px_50px_-36px_rgba(22,21,18,0.3)]">
         {/* Decorative watermark */}
         <div className="pointer-events-none absolute -right-10 -top-10 opacity-[0.06] text-[#161512]">
-          <VeloraLogoIcon size={180} />
+          <posetLogoIcon size={180} />
         </div>
 
         {/* Header */}
@@ -116,10 +116,10 @@ const CookiePolicy = () => (
             <p>
               Email:{' '}
               <a
-                href="mailto:velora4services@gmail.com"
+                href="mailto:poset4services@gmail.com"
                 className="underline underline-offset-2 hover:text-[#161512]"
               >
-                velora4services@gmail.com
+                poset4services@gmail.com
               </a>
             </p>
           </div>
@@ -128,7 +128,7 @@ const CookiePolicy = () => (
         {/* Footer CTA */}
         <div className="mt-14 pt-10 border-t border-[#e7dfcf] flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
           <div>
-            <p className="text-[13px] font-semibold text-[#756d5f]">Velora Technologies</p>
+            <p className="text-[13px] font-semibold text-[#756d5f]">poset Technologies</p>
             <p className="text-[12px] text-[#9c9384]">
               Also see our{' '}
               <Link to="/legal/privacy" className="underline underline-offset-2 hover:text-[#5f584d]">
@@ -144,7 +144,7 @@ const CookiePolicy = () => (
             to="/"
             className="inline-flex items-center rounded-full bg-[#161512] px-6 py-3 text-[#f6f1e8] text-sm font-semibold hover:bg-[#2a261f] transition-colors whitespace-nowrap"
           >
-            Back to Velora →
+            Back to poset →
           </Link>
         </div>
       </div>

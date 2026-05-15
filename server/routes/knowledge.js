@@ -31,7 +31,7 @@ import { logAuditEvent } from "../services/automation/auditService.js";
 const router = Router();
 const requireSelfServeKnowledge = requireWorkspaceFeatureFlag("self_serve_enabled", {
   message:
-    "Self-serve onboarding is disabled for this workspace. Contact Velora Concierge to manage knowledge assets.",
+    "Self-serve onboarding is disabled for this workspace. Contact poset Concierge to manage knowledge assets.",
   code: "SELF_SERVE_DISABLED",
 });
 
