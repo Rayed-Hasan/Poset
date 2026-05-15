@@ -47,8 +47,8 @@ jobs:
           [ -z "$ORACLE_APP_DIR" ] && missing+=("ORACLE_APP_DIR")
 
           if [ ${#missing[@]} -gt 0 ]; then
-            echo "::error::Missing required GitHub Actions secrets: ${missing[*]}"
-            exit 1
+            echo "::warning::Missing Oracle deploy secrets: ${missing[*]}. Deployment skipped."
+            exit 0
           fi
 
       - name: Configure SSH

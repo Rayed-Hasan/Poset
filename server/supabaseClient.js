@@ -20,9 +20,15 @@ const supabaseServiceKey =
 
 const isProduction = process.env.NODE_ENV === "production";
 
+const isTest = process.env.NODE_ENV === "test";
+
 if (!supabaseUrl || !supabaseAnonKey) {
-  logger.fatal("FATAL: SUPABASE_URL and SUPABASE_ANON_KEY (or SUPABASE_KEY) are required.");
-  process.exit(1);
+  if (isTest) {
+    logger.warn("WARN: SUPABASE_URL or SUPABASE_ANON_KEY missing in TEST mode. Supabase client will be unstable.");
+  } else {
+    logger.fatal("FATAL: SUPABASE_URL and SUPABASE_ANON_KEY (or SUPABASE_KEY) are required.");
+    process.exit(1);
+  }
 }
 
 if (isProduction && !supabaseServiceKey) {

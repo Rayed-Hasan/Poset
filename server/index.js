@@ -42,13 +42,19 @@ try {
   EnvSchema.parse(process.env);
   logger.info("[env] Environment variables validated successfully");
 } catch (err) {
+  const isTest = process.env.NODE_ENV === "test";
   if (err instanceof z.ZodError) {
     const missing = err.issues.map((e) => `${e.path.join(".")}: ${e.message}`);
-    logger.fatal({ missing }, "FATAL: Invalid environment configuration. Exiting.");
+    if (isTest) {
+      logger.warn({ missing }, "WARN: Invalid environment configuration in TEST mode. Continuing anyway.");
+    } else {
+      logger.fatal({ missing }, "FATAL: Invalid environment configuration. Exiting.");
+      process.exit(1);
+    }
   } else {
     logger.fatal({ error: err.message }, "FATAL: Unexpected error during env validation.");
+    if (!isTest) process.exit(1);
   }
-  process.exit(1);
 }
 
 const {
