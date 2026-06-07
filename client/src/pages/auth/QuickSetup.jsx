@@ -3,8 +3,7 @@ import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '../../store/authStore';
 import { api } from '../../lib/api';
-import { parseCheckoutIntent, buildCheckoutIntentSearch } from '../../lib/checkoutIntent';
-import toast from 'react-hot-toast';
+import { parseCheckoutIntent } from '../../lib/checkoutIntent';
 import {
   Building2,
   Sparkles,
@@ -15,7 +14,7 @@ import {
   MessageSquare,
   Globe,
 } from 'lucide-react';
-import { posetLogoIcon } from '../../components/posetLogo';
+import { PosetLogoIcon } from '../../components/PosetLogo';
 
 const QUICK_SETUP_STEPS = [
   {
@@ -51,7 +50,6 @@ export default function QuickSetup() {
   const location = useLocation();
   const { setWorkspace, loadWorkspaces, user } = useAuthStore();
 
-  const hasCheckoutIntent = searchParams.has('plan') || searchParams.has('billing') || searchParams.has('autostart');
   const checkoutIntent = parseCheckoutIntent(searchParams);
   const signupSource = searchParams.get('source') || 'direct';
 
@@ -341,7 +339,7 @@ export default function QuickSetup() {
             className="flex items-center gap-3"
           >
             <div className="w-9 h-9 rounded-xl bg-white/[0.08] border border-white/[0.1] flex items-center justify-center">
-              <posetLogoIcon size={18} className="text-white" animated />
+              <PosetLogoIcon size={18} className="text-white" animated />
             </div>
             <span className="text-[18px] font-semibold text-white tracking-[-0.03em] lowercase">poset</span>
           </motion.div>
@@ -405,7 +403,7 @@ export default function QuickSetup() {
             {/* Mobile logo */}
             <div className="mb-10 flex lg:hidden items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-text-primary flex items-center justify-center">
-                <posetLogoIcon size={16} className="text-sb" />
+                <PosetLogoIcon size={16} className="text-sb" />
               </div>
               <span className="text-[17px] font-semibold text-text-primary tracking-[-0.03em] lowercase">poset</span>
             </div>

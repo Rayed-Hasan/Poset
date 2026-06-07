@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '../../store/authStore';
@@ -12,7 +12,7 @@ import {
     Copy,
     Smartphone
 } from 'lucide-react';
-import { posetLogoIcon } from '../../components/posetLogo';
+import { PosetLogoIcon } from '../../components/PosetLogo';
 
 export default function MfaSetup() {
     const [step, setStep] = useState(1); // 1: Intro, 2: Scan QR, 3: Verify
@@ -269,7 +269,7 @@ export default function MfaSetup() {
                 
                 {/* Branding footer */}
                 <div className="mt-8 flex items-center justify-center gap-2.5 opacity-40">
-                    <posetLogoIcon size={14} className="text-white" />
+                    <PosetLogoIcon size={14} className="text-white" />
                     <span className="text-[12px] font-semibold text-white lowercase tracking-tight">poset security</span>
                 </div>
             </div>

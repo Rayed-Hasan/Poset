@@ -11,7 +11,6 @@ import {
     Smartphone,
     ShieldCheck
 } from 'lucide-react';
-import { posetLogoIcon } from '../../components/posetLogo';
 
 export default function MfaChallenge() {
     const [verificationCode, setVerificationCode] = useState('');
