@@ -91,7 +91,7 @@ async function processWhatsAppWebhook({ payload, sourceRequestId }) {
     payload,
   });
 
-  if (isDuplicateWebhook(dedupKey)) {
+  if (await isDuplicateWebhook(dedupKey)) {
     return isWebhookIgnoredResult("duplicate");
   }
 
@@ -227,7 +227,7 @@ async function processInstagramWebhook({ payload, sourceRequestId }) {
     payload,
   });
 
-  if (isDuplicateWebhook(dedupKey)) {
+  if (await isDuplicateWebhook(dedupKey)) {
     return isWebhookIgnoredResult("duplicate");
   }
 

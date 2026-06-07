@@ -333,6 +333,10 @@ router.patch(
         .select()
         .single();
 
+      if (!bot) {
+        throw new AppError("Bot not found.", 404, "NOT_FOUND");
+      }
+
       if (error) {
         logger.error({
           requestId: getRequestId(req),
@@ -438,7 +442,11 @@ router.post(
         .select("id, name, api_key")
         .single();
 
-      if (error || !bot) {
+      if (!bot) {
+        throw new AppError("Bot not found.", 404, "NOT_FOUND");
+      }
+
+      if (error) {
         logger.error(
           {
             requestId: getRequestId(req),
