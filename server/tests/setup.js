@@ -31,11 +31,17 @@ vi.mock('../supabaseClient.js', () => {
     eq: vi.fn().mockReturnThis(),
     neq: vi.fn().mockReturnThis(),
     in: vi.fn().mockReturnThis(),
+    not: vi.fn().mockReturnThis(),
+    is: vi.fn().mockReturnThis(),
+    or: vi.fn().mockReturnThis(),
+    contains: vi.fn().mockReturnThis(),
     gte: vi.fn().mockReturnThis(),
     lte: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     limit: vi.fn().mockReturnThis(),
+    range: vi.fn().mockReturnThis(),
     single: vi.fn().mockResolvedValue({ data: null, error: null }),
+    maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
     rpc: vi.fn().mockResolvedValue({ data: [], error: null }),
   });
 
@@ -131,6 +137,15 @@ vi.mock('../workers/queue.js', () => ({
   },
   actionQueue: {
     add: vi.fn().mockResolvedValue({ id: 'mock-job-id' }),
+  },
+  inboundWebhookIngressQueue: {
+    add: vi.fn().mockResolvedValue({ id: 'mock-ingress-job-id' }),
+  },
+  inboundWebhookDlqQueue: {
+    add: vi.fn().mockResolvedValue({ id: 'mock-dlq-job-id' }),
+  },
+  inboundWebhookRetryQueue: {
+    add: vi.fn().mockResolvedValue({ id: 'mock-retry-job-id' }),
   },
   connection: {
     ping: vi.fn().mockResolvedValue('PONG'),
