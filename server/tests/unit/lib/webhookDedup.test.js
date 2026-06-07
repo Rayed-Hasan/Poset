@@ -60,4 +60,16 @@ describe("webhookDedup", () => {
 
     expect(await isDuplicateWebhook(key)).toBe(false);
   });
+
+  it("uses redis-backed dedup when available", async () => {
+    const key = "whatsapp:acct-1:wamid.redis";
+
+    await resetWebhookDedupStore();
+
+    expect(await isDuplicateWebhook(key)).toBe(false);
+    expect(await isDuplicateWebhook(key)).toBe(true);
+
+    await resetWebhookDedupStore();
+    expect(await isDuplicateWebhook(key)).toBe(false);
+  });
 });
