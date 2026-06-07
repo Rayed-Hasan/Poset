@@ -49,7 +49,8 @@ describe('User Journey: API Health and Core Flows', () => {
       const listChain = {
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: [], error: null }),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: [], error: null, count: 0 }),
       };
       vi.mocked(supabaseAdmin.from).mockReturnValueOnce(listChain);
 

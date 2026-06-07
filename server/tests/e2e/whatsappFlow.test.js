@@ -137,7 +137,7 @@ describe('WhatsApp Webhook Flow', () => {
       ],
     });
 
-    it('should acknowledge WhatsApp message with 200', async () => {
+    it('should acknowledge WhatsApp message with 202', async () => {
       const payload = buildWhatsAppPayload('What are your features?');
 
       const res = await request(app)
@@ -146,8 +146,8 @@ describe('WhatsApp Webhook Flow', () => {
         .set('x-hub-signature-256', signPayload(payload))
         .send(JSON.stringify(payload));
 
-      // WhatsApp requires immediate 200 ack
-      expect([200, 204]).toContain(res.status);
+      // Webhook endpoint should accept and enqueue
+      expect(res.status).toBe(202);
     });
 
     it('should handle status update payload without error', async () => {
@@ -183,7 +183,7 @@ describe('WhatsApp Webhook Flow', () => {
         .set('x-hub-signature-256', signPayload(statusPayload))
         .send(JSON.stringify(statusPayload));
 
-      expect([200, 204]).toContain(res.status);
+      expect(res.status).toBe(202);
     });
 
     it('should handle payload with no messages gracefully', async () => {
@@ -211,7 +211,7 @@ describe('WhatsApp Webhook Flow', () => {
         .set('x-hub-signature-256', signPayload(emptyPayload))
         .send(JSON.stringify(emptyPayload));
 
-      expect([200, 204]).toContain(res.status);
+      expect(res.status).toBe(202);
     });
   });
 

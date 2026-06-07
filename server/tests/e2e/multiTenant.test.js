@@ -82,7 +82,8 @@ describe('Multi-Tenant Isolation Tests', () => {
       const chain = {
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: [], error: null }),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: [], error: null, count: 0 }),
       };
       vi.mocked(supabaseAdmin.from).mockReturnValueOnce(chain);
 
