@@ -7,18 +7,25 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { embedText, embedBatch } from '../../../services/embedding/embedder.js';
 import { mockEmbeddingResponse } from '../../helpers.js';
 
-// Mock node-fetch at the module level
-const mockFetch = vi.fn();
+const { mockFetch } = vi.hoisted(() => ({
+  mockFetch: vi.fn(),
+}));
+
 vi.mock('node-fetch', () => ({
   default: mockFetch,
 }));
 
+vi.mock('../../../lib/cache.js', () => ({
+  getCachedEmbedding: vi.fn().mockResolvedValue(null),
+  cacheEmbedding: vi.fn().mockResolvedValue(undefined),
+}));
+
 // Import after mocking
-import fetch from 'node-fetch';
 
 describe('embedText', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockFetch.mockReset();
     process.env.OPENAI_API_KEY = 'test-openai-key';
     delete process.env.OPENROUTER_API_KEY;
   });
@@ -58,6 +65,7 @@ describe('embedText', () => {
 describe('embedBatch', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockFetch.mockReset();
     process.env.OPENAI_API_KEY = 'test-openai-key';
     delete process.env.OPENROUTER_API_KEY;
   });
