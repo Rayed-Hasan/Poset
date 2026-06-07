@@ -175,4 +175,85 @@ describe("leads route handlers", () => {
       expect.objectContaining({ statusCode: 500, message: "Failed to update lead." })
     );
   });
+
+  it("GET /export returns CSV with correct headers", async () => {
+    const handler = getRouteHandler(router, "get", "/export");
+
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      queryChain({
+        data: [
+          {
+            id: "lead-1",
+            name: "Asha",
+            email: "asha@test.com",
+            phone: "+91999",
+            channel: "whatsapp",
+            status: "new",
+            score: 85,
+            query_summary: "Asked about pricing",
+            tags: ["hot"],
+            created_at: "2024-01-01",
+            updated_at: "2024-01-02",
+          },
+        ],
+        error: null,
+      })
+    );
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      query: { sort: "created_at", order: "desc", page: 1, limit: 25 },
+    });
+    const res = createMockResponse();
+    res.setHeader = vi.fn();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(res.setHeader).toHaveBeenCalledWith("Content-Type", "text/csv; charset=utf-8");
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.send).toHaveBeenCalledWith(expect.stringContaining("ID,Name,Email,Phone,Channel,Status"));
+    expect(res.send).toHaveBeenCalledWith(expect.stringContaining("asha@test.com"));
+  });
+
+  it("GET /export forwards query errors", async () => {
+    const handler = getRouteHandler(router, "get", "/export");
+
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      queryChain({ data: null, error: { message: "db err" } })
+    );
+
+    const req = createMockRequest({ workspaceId: "ws-1", query: { sort: "created_at", order: "desc", page: 1, limit: 25 } });
+    const res = createMockResponse();
+    res.setHeader = vi.fn();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 500, message: "Failed to export leads." })
+    );
+  });
+
+  it("GET /pipeline returns pipeline data", async () => {
+    const handler = getRouteHandler(router, "get", "/pipeline");
+
+    // cacheFetch will call the factory → supabaseAdmin.rpc
+    vi.mocked(supabaseAdmin.from).mockReturnValue({
+      rpc: vi.fn(),
+    });
+    // Mock supabaseAdmin.rpc directly if used
+    supabaseAdmin.rpc = vi.fn().mockResolvedValue({
+      data: [{ status: "new", count: 5 }],
+      error: null,
+    });
+
+    const req = createMockRequest({ workspaceId: "ws-1" });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
 });
