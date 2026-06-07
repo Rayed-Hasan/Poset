@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { poset_MARK_PATH } from '../posetLogo';
+import { POSET_MARK_PATH } from '../PosetLogo';
 
 const UseCases = () => {
   const [hoveredCard, setHoveredCard] = useState(null);
@@ -115,7 +115,7 @@ const UseCases = () => {
                           : { duration: 0.2 }}
                       >
                         <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d={poset_MARK_PATH} fill="currentColor" />
+                          <path d={POSET_MARK_PATH} fill="currentColor" />
                         </svg>
                       </motion.span>
                     );

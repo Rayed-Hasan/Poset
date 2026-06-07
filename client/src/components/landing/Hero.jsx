@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { posetLogoIcon } from '../posetLogo';
+import { PosetLogoIcon } from '../PosetLogo';
 
 const Hero = () => {
   const navigate = useNavigate();
@@ -40,11 +40,11 @@ const Hero = () => {
         transition={{ duration: 1.1, ease: 'easeOut' }}
         className="pointer-events-none absolute -right-24 top-10 hidden lg:block text-[#161512]"
       >
-        <posetLogoIcon size={520} />
+        <PosetLogoIcon size={520} />
       </motion.div>
 
       <div className="pointer-events-none absolute -left-16 bottom-8 hidden lg:block opacity-[0.08] text-[#161512]">
-        <posetLogoIcon size={190} />
+        <PosetLogoIcon size={190} />
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
@@ -59,7 +59,7 @@ const Hero = () => {
             className="inline-flex items-center gap-2 rounded-full border border-[#d9d0c2] bg-[#fffdf8] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5f584d]"
           >
             <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-              <posetLogoIcon size={10} className="text-[#5f584d]" />
+              <PosetLogoIcon size={10} className="text-[#5f584d]" />
             </span>
             WhatsApp · Instagram · Web · All in One AI
           </motion.div>
@@ -103,7 +103,7 @@ const Hero = () => {
                 key={point}
                 className="inline-flex items-center gap-2 rounded-full border border-[#d9d0c2] bg-[#fffdf8] px-4 py-2 text-[12px] font-medium text-[#5f584d]"
               >
-                <posetLogoIcon size={10} className="text-[#787062]" />
+                <PosetLogoIcon size={10} className="text-[#787062]" />
                 {point}
               </div>
             ))}

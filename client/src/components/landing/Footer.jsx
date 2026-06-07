@@ -1,7 +1,7 @@
 import React from 'react';
 import { MessageCircle, Globe, Share2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { posetLogo } from '../posetLogo';
+import { PosetLogo } from '../PosetLogo';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -13,7 +13,7 @@ const Footer = () => {
           {/* Brand */}
           <div className="lg:col-span-2">
             <Link to="/" className="flex items-center gap-2 mb-6 hover:opacity-80 transition">
-              <posetLogo
+              <PosetLogo
                 showText={true}
                 className="text-[#161512]"
                 textClassName="text-[#161512]"
