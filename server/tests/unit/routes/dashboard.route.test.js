@@ -9,6 +9,10 @@ vi.mock("../../../supabaseClient.js", () => ({
   supabaseAdmin: { from: vi.fn(), rpc: vi.fn() },
 }));
 
+vi.mock("../../../lib/cache.js", () => ({
+  cacheFetch: vi.fn((_key, _ttl, fetchFn) => fetchFn()),
+}));
+
 import { supabaseAdmin } from "../../../supabaseClient.js";
 import router from "../../../routes/dashboard.js";
 import { createMockRequest, createMockResponse, createMockNext } from "../../helpers.js";
@@ -119,7 +123,7 @@ describe("dashboard route handlers", () => {
   it("GET /stats forwards unexpected failures", async () => {
     const handler = getRouteHandler(router, "get", "/stats");
 
-    vi.mocked(supabaseAdmin.from).mockImplementationOnce(() => {
+    vi.mocked(supabaseAdmin.rpc).mockImplementation(() => {
       throw new Error("db unavailable");
     });
 

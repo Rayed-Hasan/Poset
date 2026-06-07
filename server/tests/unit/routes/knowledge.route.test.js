@@ -358,10 +358,15 @@ describe("knowledge route handlers", () => {
         queryChain({
           data: [{ id: "doc-1", file_name: "Guide", status: "ready" }],
           error: null,
+          count: 1,
         })
       );
 
-    const req = createMockRequest({ workspaceId: "ws-1", params: { botId: "bot-1" } });
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      params: { botId: "bot-1" },
+      query: { page: 1, limit: 20 },
+    });
     const res = createMockResponse();
     const next = createMockNext();
 
@@ -370,6 +375,9 @@ describe("knowledge route handlers", () => {
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({
       data: [{ id: "doc-1", file_name: "Guide", status: "ready" }],
+      total: 1,
+      page: 1,
+      limit: 20,
     });
   });
 

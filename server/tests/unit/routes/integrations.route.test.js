@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("../../../supabaseClient.js", () => ({
   supabase: { from: vi.fn() },
+  supabaseAdmin: { from: vi.fn() },
 }));
 
 vi.mock("../../../services/whatsapp/sender.js", () => ({
@@ -651,5 +652,134 @@ describe("integrations route handlers", () => {
     await handler(req, res, next);
 
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ message: "Failed to fetch integrations: fetch failed" }));
+  });
+
+  it("POST /slack/connect creates a new Slack integration", async () => {
+    const handler = getRouteHandler(router, "post", "/slack/connect");
+
+    vi.mocked(supabase.from)
+      .mockReturnValueOnce(queryChain({ data: null, error: null }))
+      .mockReturnValueOnce(
+        queryChain({
+          data: {
+            id: "slack-1",
+            type: "slack",
+            status: "connected",
+            config: { webhook_url: "https://hooks.slack.com/services/123", label: "My Slack" },
+          },
+          error: null,
+        })
+      );
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      body: { webhook_url: "https://hooks.slack.com/services/123", label: "My Slack" },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "slack-1", channel: "slack", status: "connected" })
+    );
+  });
+
+  it("POST /slack/connect updates an existing Slack integration", async () => {
+    const handler = getRouteHandler(router, "post", "/slack/connect");
+
+    vi.mocked(supabase.from)
+      .mockReturnValueOnce(queryChain({ data: { id: "slack-1", status: "disconnected" }, error: null }))
+      .mockReturnValueOnce(
+        queryChain({
+          data: {
+            id: "slack-1",
+            type: "slack",
+            status: "connected",
+          },
+          error: null,
+        })
+      );
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      body: { webhook_url: "https://hooks.slack.com/services/123", channel_name: "#alerts" },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "slack-1", status: "connected" })
+    );
+  });
+
+  it("POST /slack/disconnect disconnects a Slack integration", async () => {
+    const handler = getRouteHandler(router, "post", "/slack/disconnect");
+
+    vi.mocked(supabase.from)
+      .mockReturnValueOnce(
+        queryChain({ data: { id: "slack-1", type: "slack", status: "connected" }, error: null })
+      )
+      .mockReturnValueOnce(queryChain({ error: null }));
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      body: { integration_id: "slack-1" },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "slack-1", status: "disconnected" })
+    );
+  });
+
+  it("POST /slack/disconnect rejects wrong channel type", async () => {
+    const handler = getRouteHandler(router, "post", "/slack/disconnect");
+
+    vi.mocked(supabase.from).mockReturnValueOnce(
+      queryChain({ data: { id: "int-1", type: "whatsapp", status: "connected" }, error: null })
+    );
+
+    const req = createMockRequest({ workspaceId: "ws-1", body: { integration_id: "int-1" } });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400, code: "WRONG_CHANNEL" }));
+  });
+
+  it("POST /import-templates returns empty stats if no approved templates", async () => {
+    const handler = getRouteHandler(router, "post", "/import-templates");
+
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      json: vi.fn().mockResolvedValue({ data: [{ status: "PENDING" }] }),
+    });
+
+    // Assume resolveTemplateImportBotId returns some botId
+    vi.mocked(supabase.from).mockReturnValue(queryChain({ data: { id: "bot-1" }, error: null }));
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      body: { waba_id: "waba-1", access_token: "token-1", bot_id: "bot-1" },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ imported: 0, skipped: 0, failed: 0 })
+    );
   });
 });
