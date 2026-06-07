@@ -1,0 +1,14 @@
+**/node_modules
+.git
+.gitignore
+.DS_Store
+.env
+.env.*
+npm-debug.log
+yarn-error.log
+pnpm-debug.log
+server/coverage
+server/coverage-critical
+client/dist
+client/build
+client/.vite

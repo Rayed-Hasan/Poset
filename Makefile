@@ -1,5 +1,5 @@
 # =============================================================================
-# Velora — Makefile
+# Poset — Makefile
 # Production deployment targets and common operations
 # =============================================================================
 
@@ -9,7 +9,7 @@
 # Default target
 help: ## Show this help
 	@echo ""
-	@echo "Velora Makefile — Available Targets"
+	@echo "Poset Makefile — Available Targets"
 	@echo "==================================="
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -69,7 +69,7 @@ load-test-widget: ## Run k6 load test against widget chat endpoint
 # ---------------------------------------------------------------------------
 
 docker-build: ## Build Docker image for production
-	docker build -t velora-backend:latest .
+	docker build -t poset-backend:latest .
 
 docker-up: ## Start all services via docker-compose
 	docker compose up -d --build
@@ -78,13 +78,13 @@ docker-down: ## Stop all services
 	docker compose down
 
 docker-logs: ## Tail backend container logs
-	docker logs velora-backend --follow --tail=100
+	docker logs poset-backend --follow --tail=100
 
 docker-shell: ## Open shell in running backend container
-	docker exec -it velora-backend sh
+	docker exec -it poset-backend sh
 
 docker-size: ## Show Docker image size
-	@docker images velora-backend:latest --format "Image: {{.Repository}}:{{.Tag}}  Size: {{.Size}}"
+	@docker images poset-backend:latest --format "Image: {{.Repository}}:{{.Tag}}  Size: {{.Size}}"
 
 # ---------------------------------------------------------------------------
 # Health Checks
@@ -122,29 +122,29 @@ rollback: ## Test rollback procedure via GitHub Actions
 deploy-blue-green: ## Perform blue-green deployment locally
 	@echo "=== Blue-Green Deployment ==="
 	@IMAGE_TAG=$$(git rev-parse --short HEAD) && \
-	echo "Building new image: velora-backend:$$IMAGE_TAG" && \
-	docker build -t velora-backend:$$IMAGE_TAG . && \
+	echo "Building new image: poset-backend:$$IMAGE_TAG" && \
+	docker build -t poset-backend:$$IMAGE_TAG . && \
 	echo "Starting green (new) container..." && \
-	docker run -d --name velora-backend-green \
+	docker run -d --name poset-backend-green \
 		--env-file ./server/.env \
 		-e NODE_ENV=production \
 		-p 5001:5000 \
-		velora-backend:$$IMAGE_TAG && \
+		poset-backend:$$IMAGE_TAG && \
 	echo "Waiting for green container health..." && \
 	sleep 10 && \
 	curl -sf http://localhost:5001/health/live > /dev/null && \
 	echo "Green container healthy! Switching traffic..." && \
-	docker stop velora-backend 2>/dev/null || true && \
-	docker rm velora-backend 2>/dev/null || true && \
-	docker rename velora-backend-green velora-backend && \
+	docker stop poset-backend 2>/dev/null || true && \
+	docker rm poset-backend 2>/dev/null || true && \
+	docker rename poset-backend-green poset-backend && \
 	echo "Remapping ports..." && \
-	docker stop velora-backend && \
-	docker run -d --name velora-backend \
+	docker stop poset-backend && \
+	docker run -d --name poset-backend \
 		--env-file ./server/.env \
 		-e NODE_ENV=production \
 		-p 5000:5000 \
 		--restart unless-stopped \
-		velora-backend:$$IMAGE_TAG && \
+		poset-backend:$$IMAGE_TAG && \
 	echo "Blue-green deployment complete!"
 
 # ---------------------------------------------------------------------------
