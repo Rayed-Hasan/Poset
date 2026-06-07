@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { posetLogoIcon } from '../../components/posetLogo';
+import { PosetLogoIcon } from '../../components/PosetLogo';
 
 const thirdParties = [
   { service: 'Supabase', purpose: 'Database hosting', data: 'All platform data' },
@@ -249,7 +249,7 @@ const PrivacyPolicy = () => (
       <div className="relative rounded-3xl border border-[#d8cfbf] bg-[#fffdf8] p-8 sm:p-12 shadow-[0_20px_50px_-36px_rgba(22,21,18,0.3)]">
         {/* Decorative watermark */}
         <div className="pointer-events-none absolute -right-10 -top-10 opacity-[0.06] text-[#161512]">
-          <posetLogoIcon size={180} />
+          <PosetLogoIcon size={180} />
         </div>
 
         {/* Header */}
