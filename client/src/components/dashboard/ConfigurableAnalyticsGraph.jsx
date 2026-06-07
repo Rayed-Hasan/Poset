@@ -60,7 +60,7 @@ export default function ConfigurableAnalyticsGraph() {
   }, [graphType]);
 
   const { data, isLoading, isError } = useDashboardTimeseries(selectedMetric, selectedRange);
-  const series = data?.series || [];
+  const series = useMemo(() => data?.series ?? [], [data?.series]);
 
   const metricLabel =
     GRAPH_METRICS.find((option) => option.value === selectedMetric)?.label || 'Analytics';

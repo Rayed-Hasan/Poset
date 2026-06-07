@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Check, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Nav from '../components/landing/Nav';
-import { posetLogoIcon } from '../components/posetLogo';
+import { PosetLogoIcon } from '../components/PosetLogo';
 import { useAuthStore } from '../store/authStore';
 import { buildCheckoutIntentSearch } from '../lib/checkoutIntent';
 
@@ -189,7 +189,7 @@ const PricingPage = () => {
       <main className="min-h-screen bg-[#f6f1e8] pb-20 pt-32">
         <div className="relative z-10 mx-auto max-w-7xl px-6">
           <div className="pointer-events-none absolute -right-20 -top-20 hidden text-[#161512] opacity-[0.08] lg:block">
-            <posetLogoIcon size={360} />
+            <PosetLogoIcon size={360} />
           </div>
 
           <div className="mb-16 text-center">

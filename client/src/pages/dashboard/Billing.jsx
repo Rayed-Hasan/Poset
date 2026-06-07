@@ -196,7 +196,7 @@ export default function Billing() {
       toast.error(err.response?.data?.error || 'Failed to initiate payment.');
       setUpgradingPlan(null);
     }
-  }, [createOrderMutation, currentPlan, verifyMutation]);
+  }, [createOrderMutation, currentPlan, isQuickSetupFlow, navigate, verifyMutation]);
 
   useEffect(() => {
     if (!shouldAutostartCheckout || autostartAttemptedRef.current) {

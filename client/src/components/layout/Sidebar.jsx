@@ -3,7 +3,7 @@ import { useAuthStore } from '../../store/authStore';
 import { LogOut, ChevronUp, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useConversations, useLeads } from '../../hooks/useApi';
-import { posetLogoIcon } from '../posetLogo';
+import { PosetLogoIcon } from '../PosetLogo';
 
 export default function Sidebar() {
   const { logout, workspace, user } = useAuthStore();
@@ -33,7 +33,7 @@ export default function Sidebar() {
       {/* Logo Area */}
       <div className="px-4 pt-[18px] pb-3.5 flex items-center gap-2.5 border-b-[0.5px] border-border">
         <div className="w-[26px] h-[26px] rounded-md bg-text-primary flex items-center justify-center">
-          <posetLogoIcon size={14} className="text-sb" />
+          <PosetLogoIcon size={14} className="text-sb" />
         </div>
         <span className="text-[14px] font-semibold text-text-primary tracking-tight">poset</span>
         <span className="text-[10px] text-text-secondary bg-main rounded-[3px] px-1.5 py-[1px] ml-auto">{planLabel}</span>

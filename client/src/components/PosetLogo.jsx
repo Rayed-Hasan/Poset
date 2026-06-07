@@ -1,8 +1,8 @@
 import React from 'react';
 
-export const poset_MARK_PATH = 'M60 8L69.9 50.1L112 60L69.9 69.9L60 112L50.1 69.9L8 60L50.1 50.1Z';
+export const POSET_MARK_PATH = 'M60 8L69.9 50.1L112 60L69.9 69.9L60 112L50.1 69.9L8 60L50.1 50.1Z';
 
-export const posetLogoIcon = ({ size = 24, animated = false, className = '' }) => {
+export const PosetLogoIcon = ({ size = 24, animated = false, className = '' }) => {
   const animationClass = animated ? 'animate-[pulse_2.8s_ease-in-out_infinite]' : '';
 
   return (
@@ -16,18 +16,18 @@ export const posetLogoIcon = ({ size = 24, animated = false, className = '' }) =
       aria-hidden="true"
     >
       <path
-        d={poset_MARK_PATH}
+        d={POSET_MARK_PATH}
         fill="currentColor"
       />
     </svg>
   );
 };
 
-export const posetLogo = ({ showText = true, animated = false, className = '', textClassName = '' }) => {
+export const PosetLogo = ({ showText = true, animated = false, className = '', textClassName = '' }) => {
   return (
     <div className={`inline-flex items-center gap-2.5 ${className}`.trim()}>
       <div className="relative">
-        <posetLogoIcon size={24} animated={animated} />
+        <PosetLogoIcon size={24} animated={animated} />
       </div>
       {showText && (
         <span
@@ -40,4 +40,4 @@ export const posetLogo = ({ showText = true, animated = false, className = '', t
   );
 };
 
-export default posetLogo;
+export default PosetLogo;
