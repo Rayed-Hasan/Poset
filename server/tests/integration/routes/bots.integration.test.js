@@ -42,7 +42,8 @@ describe('GET /api/bots', () => {
     const chain = {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
-      order: vi.fn().mockResolvedValue({ data: mockBots, error: null }),
+      order: vi.fn().mockReturnThis(),
+      range: vi.fn().mockResolvedValue({ data: mockBots, error: null, count: mockBots.length }),
     };
     vi.mocked(supabaseAdmin.from).mockReturnValueOnce(chain);
 

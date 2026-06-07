@@ -60,14 +60,14 @@ describe("Health checks", () => {
 describe("Waitlist endpoint", () => {
   it("returns 400 for invalid email", async () => {
     const res = await request(app)
-      .post("/api/v1/waitlist")
+      .post("/api/v1/public/waitlist")
       .send({ email: "not-an-email" });
     expect(res.status).toBe(400);
   });
 
   it("returns 200 for valid email", async () => {
     const res = await request(app)
-      .post("/api/v1/waitlist")
+      .post("/api/v1/public/waitlist")
       .send({ email: `test-${Date.now()}@example.com` });
 
     expect(res.status).toBe(200);

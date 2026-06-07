@@ -36,6 +36,18 @@ function mockWorkspaceMember(role = 'admin') {
   vi.mocked(supabaseAdmin.from).mockReturnValueOnce(chain);
 }
 
+function mockWorkspaceFeatureFlags(flags = { self_serve_enabled: true, concierge_enabled: false }) {
+  const chain = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    single: vi.fn().mockResolvedValue({
+      data: { id: 'b1a2c3d4-e5f6-7890-abcd-ef1234567890', settings: { feature_flags: flags } },
+      error: null,
+    }),
+  };
+  vi.mocked(supabaseAdmin.from).mockReturnValueOnce(chain);
+}
+
 const AUTH_HEADERS = {
   authorization: 'Bearer test-valid-jwt',
   'x-workspace-id': 'b1a2c3d4-e5f6-7890-abcd-ef1234567890',
@@ -62,11 +74,13 @@ describe('GET /api/knowledge/:botId', () => {
     const docChain = {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
-      order: vi.fn().mockResolvedValue({
+      order: vi.fn().mockReturnThis(),
+      range: vi.fn().mockResolvedValue({
         data: [
           { id: 'k1', bot_id: 'c2b3d4e5-f6a7-8901-bcde-f12345678901', type: 'text', title: 'FAQ', created_at: new Date() },
         ],
         error: null,
+        count: 1,
       }),
     };
     vi.mocked(supabaseAdmin.from).mockReturnValueOnce(docChain);
@@ -75,7 +89,7 @@ describe('GET /api/knowledge/:botId', () => {
       .get('/api/knowledge/c2b3d4e5-f6a7-8901-bcde-f12345678901')
       .set(AUTH_HEADERS);
 
-    expect([200, 400]).toContain(res.status);
+    expect(res.status).toBe(200);
   });
 
   it('should return 401 without auth', async () => {
@@ -107,6 +121,7 @@ describe('POST /api/knowledge/text', () => {
 
   it('should return 400 for missing required fields', async () => {
     mockWorkspaceMember('admin');
+    mockWorkspaceFeatureFlags();
 
     const res = await request(app)
       .post('/api/knowledge/text')
@@ -132,11 +147,12 @@ describe('POST /api/knowledge/faq', () => {
 
   it('should return 400 for empty FAQs array', async () => {
     mockWorkspaceMember('admin');
+    mockWorkspaceFeatureFlags();
 
     const res = await request(app)
       .post('/api/knowledge/faq')
       .set(AUTH_HEADERS)
-      .send({ bot_id: 'c2b3d4e5-f6a7-8901-bcde-f12345678901', faqs: [] });
+      .send({ bot_id: 'c2b3d4e5-f6a7-8901-bcde-f12345678901', question: '', answer: '' });
 
     expect(res.status).toBe(400);
   });
