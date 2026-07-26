@@ -160,3 +160,19 @@ export const publicApiLimiter = createLimiter({
   },
 });
 
+/**
+ * Security violation limiter - Blocks IPs that repeatedly trigger security events
+ * 5 security violations per hour leads to temporary block
+ */
+export const securityViolationLimiter = createLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  prefix: "rl:security:",
+  handler: (_req, res) => {
+    res.status(429).json({
+      error: "Too many security violations. Your IP has been temporarily blocked.",
+      code: "SECURITY_BLOCKED",
+    });
+  },
+});
+

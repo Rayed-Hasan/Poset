@@ -274,6 +274,250 @@ router.get(
 );
 
 // =============================================================================
+// GET /api/leads/insights — Advanced lead analytics and insights
+// =============================================================================
+router.get(
+  "/insights",
+  verifyJWT,
+  requireWorkspace,
+  attachWorkspacePlan,
+  requireCrmPlan,
+  async (req, res, next) => {
+    try {
+      const wsId = req.workspaceId;
+      const cacheKey = `ws:${wsId}:lead_insights`;
+
+      const insights = await cacheFetch(cacheKey, 300, async () => {
+        // Get lead distribution by status
+        const { data: statusDistribution } = await supabaseAdmin
+          .from("leads")
+          .select("status")
+          .eq("workspace_id", wsId);
+
+        const statusCounts = {};
+        (statusDistribution || []).forEach(lead => {
+          statusCounts[lead.status] = (statusCounts[lead.status] || 0) + 1;
+        });
+
+        // Get lead distribution by channel
+        const { data: channelDistribution } = await supabaseAdmin
+          .from("leads")
+          .select("channel")
+          .eq("workspace_id", wsId);
+
+        const channelCounts = {};
+        (channelDistribution || []).forEach(lead => {
+          channelCounts[lead.channel] = (channelCounts[lead.channel] || 0) + 1;
+        });
+
+        // Get lead score distribution
+        const { data: scoreDistribution } = await supabaseAdmin
+          .from("leads")
+          .select("score")
+          .eq("workspace_id", wsId)
+          .gte("score", 0);
+
+        const scoreRanges = {
+          high: 0, // 80-100
+          medium: 0, // 50-79
+          low: 0, // 0-49
+        };
+        (scoreDistribution || []).forEach(lead => {
+          if (lead.score >= 80) scoreRanges.high++;
+          else if (lead.score >= 50) scoreRanges.medium++;
+          else scoreRanges.low++;
+        });
+
+        // Get average lead score
+        const { data: avgScore } = await supabaseAdmin
+          .from("leads")
+          .select("score")
+          .eq("workspace_id", wsId);
+
+        const totalScore = (avgScore || []).reduce((sum, lead) => sum + (lead.score || 0), 0);
+        const averageScore = avgScore?.length > 0 ? Math.round(totalScore / avgScore.length) : 0;
+
+        // Get conversion rate (leads converted / total leads)
+        const totalLeads = (statusDistribution || []).length;
+        const convertedLeads = statusCounts.converted || 0;
+        const conversionRate = totalLeads > 0 ? Math.round((convertedLeads / totalLeads) * 100) : 0;
+
+        // Get leads created in last 30 days
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+        const { data: recentLeads } = await supabaseAdmin
+          .from("leads")
+          .select("created_at, status")
+          .eq("workspace_id", wsId)
+          .gte("created_at", thirtyDaysAgo.toISOString());
+
+        const leadsByDay = {};
+        (recentLeads || []).forEach(lead => {
+          const day = lead.created_at.split("T")[0];
+          if (!leadsByDay[day]) leadsByDay[day] = { total: 0, converted: 0 };
+          leadsByDay[day].total++;
+          if (lead.status === "converted") leadsByDay[day].converted++;
+        });
+
+        // Get average response time (time from lead creation to first contact)
+        const { data: conversations } = await supabaseAdmin
+          .from("conversations")
+          .select("lead_id, started_at, created_at")
+          .eq("workspace_id", wsId)
+          .not("lead_id", "is", null);
+
+        let totalResponseTime = 0;
+        let responseTimeCount = 0;
+        (conversations || []).forEach(conv => {
+          if (conv.started_at && conv.created_at) {
+            const responseTime = new Date(conv.started_at) - new Date(conv.created_at);
+            totalResponseTime += responseTime;
+            responseTimeCount++;
+          }
+        });
+
+        const avgResponseTimeMinutes = responseTimeCount > 0 
+          ? Math.round(totalResponseTime / responseTimeCount / 60000) 
+          : 0;
+
+        return {
+          status_distribution: statusCounts,
+          channel_distribution: channelCounts,
+          score_ranges: scoreRanges,
+          average_score: averageScore,
+          conversion_rate: conversionRate,
+          total_leads: totalLeads,
+          recent_leads_30d: recentLeads?.length || 0,
+          leads_by_day: leadsByDay,
+          average_response_time_minutes: avgResponseTimeMinutes,
+        };
+      });
+
+      return res.status(200).json({ data: insights });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/leads/:id/activity — Lead activity timeline with engagement metrics
+// =============================================================================
+router.get(
+  "/:id/activity",
+  verifyJWT,
+  requireWorkspace,
+  attachWorkspacePlan,
+  requireCrmPlan,
+  validateParams(UUIDParamSchema),
+  async (req, res, next) => {
+    try {
+      const leadId = req.params.id;
+
+      // Verify lead belongs to workspace
+      const { data: lead, error: leadError } = await supabaseAdmin
+        .from("leads")
+        .select("id, conversation_id")
+        .eq("id", leadId)
+        .eq("workspace_id", req.workspaceId)
+        .single();
+
+      if (leadError || !lead) {
+        throw new AppError("Lead not found.", 404, "NOT_FOUND");
+      }
+
+      // Get conversation messages
+      const { data: messages } = await supabaseAdmin
+        .from("messages")
+        .select("id, role, content, created_at, confidence_tier, top_similarity")
+        .eq("conversation_id", lead.conversation_id)
+        .order("created_at", { ascending: true });
+
+      // Calculate engagement metrics
+      const userMessages = (messages || []).filter(m => m.role === "user");
+      const aiMessages = (messages || []).filter(m => m.role === "assistant");
+      
+      const totalMessages = messages?.length || 0;
+      const avgConfidence = aiMessages.length > 0 
+        ? Math.round(
+            aiMessages.reduce((sum, m) => {
+              if (m.confidence_tier === "HIGH_CONFIDENCE") return sum + 90;
+              if (m.confidence_tier === "MEDIUM_CONFIDENCE") return sum + 60;
+              return sum + 30;
+            }, 0) / aiMessages.length
+          )
+        : 0;
+
+      // Calculate response times
+      const responseTimes = [];
+      for (let i = 0; i < messages?.length - 1; i++) {
+        if (messages[i].role === "user" && messages[i + 1].role === "assistant") {
+          const responseTime = new Date(messages[i + 1].created_at) - new Date(messages[i].created_at);
+          responseTimes.push(responseTime / 1000); // in seconds
+        }
+      }
+
+      const avgResponseTime = responseTimes.length > 0
+        ? Math.round(responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length)
+        : 0;
+
+      // Get lead notes as activity
+      const { data: notes } = await supabaseAdmin
+        .from("lead_notes")
+        .select("id, content, created_at, author_id, users(full_name)")
+        .eq("lead_id", leadId)
+        .eq("workspace_id", req.workspaceId)
+        .order("created_at", { ascending: false });
+
+      // Combine timeline
+      const timeline = [];
+      
+      (messages || []).forEach(msg => {
+        timeline.push({
+          type: "message",
+          role: msg.role,
+          content: msg.content,
+          created_at: msg.created_at,
+          confidence_tier: msg.confidence_tier,
+          top_similarity: msg.top_similarity,
+        });
+      });
+
+      (notes || []).forEach(note => {
+        timeline.push({
+          type: "note",
+          content: note.content,
+          created_at: note.created_at,
+          author: note.users?.full_name || "Unknown",
+        });
+      });
+
+      timeline.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+      return res.status(200).json({
+        data: {
+          lead_id: leadId,
+          engagement_metrics: {
+            total_messages,
+            user_messages: userMessages.length,
+            ai_messages: aiMessages.length,
+            avg_confidence_score: avgConfidence,
+            avg_response_time_seconds: avgResponseTime,
+            conversation_length_days: messages?.length > 0 
+              ? Math.ceil((new Date(messages[messages.length - 1].created_at) - new Date(messages[0].created_at)) / 86400000)
+              : 0,
+          },
+          timeline: timeline.slice(0, 50), // Limit to last 50 activities
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
 // PATCH /api/leads/:id — Update lead
 // =============================================================================
 router.patch(

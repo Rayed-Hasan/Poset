@@ -34,6 +34,24 @@ router.get(
 
           if (error) throw error;
 
+          // Calculate conversion assists - leads converted with AI assistance
+          const { data: conversionAssists } = await supabaseAdmin
+            .from("leads")
+            .select("id, conversations!inner(messages!inner(role))")
+            .eq("workspace_id", wsId)
+            .eq("status", "converted")
+            .gte("created_at", startIso);
+
+          let aiAssistedConversions = 0;
+          if (conversionAssists) {
+            aiAssistedConversions = conversionAssists.filter(lead => {
+              const hasAiMessages = lead.conversations?.some(conv => 
+                conv.messages?.some(msg => msg.role === "assistant")
+              );
+              return hasAiMessages;
+            }).length;
+          }
+
           // Parallelize the non-RPC queries
           const [recentConvosResult, recentLeadsResult, recentMessagesResult, intentDataResult] = await Promise.all([
               supabaseAdmin
@@ -117,6 +135,8 @@ router.get(
               hot_leads: stats.hot_leads,
               converted_leads: stats.converted_leads,
               lead_conversion_rate: stats.total_leads > 0 ? Math.round((stats.converted_leads / stats.total_leads) * 100) : 0,
+              ai_assisted_conversions: aiAssistedConversions,
+              ai_assist_rate: stats.converted_leads > 0 ? Math.round((aiAssistedConversions / stats.converted_leads) * 100) : 0,
               avg_response_time: avgResponseText,
               automation_runs: stats.total_automation_runs,
               automation_success_rate: stats.total_automation_runs > 0 ? Math.round((stats.automation_success_runs / stats.total_automation_runs) * 100) : 0,

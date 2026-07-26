@@ -52,6 +52,63 @@ export async function sendInstagramMessage(
     },
   };
 
+  return sendInstagramPayload(accessToken, url, payload);
+}
+
+/**
+ * sendInstagramTemplateMessage — Send a template message via Instagram Messaging API.
+ * Template messages can be sent outside the 24-hour window.
+ *
+ * @param {string} accessToken
+ * @param {string} instagramBusinessAccountId
+ * @param {string} recipientId
+ * @param {string} templateName
+ * @param {Object} templateComponents - Optional template components
+ * @returns {Promise<{messageId: string|null, status: string}>}
+ */
+export async function sendInstagramTemplateMessage(
+  accessToken,
+  instagramBusinessAccountId,
+  recipientId,
+  templateName,
+  templateComponents = {}
+) {
+  if (!accessToken || !instagramBusinessAccountId || !recipientId || !templateName) {
+    throw new AppError(
+      "Missing required parameters for Instagram template message send.",
+      400,
+      "INVALID_TEMPLATE_PARAMS"
+    );
+  }
+
+  const url = `https://graph.facebook.com/${INSTAGRAM_API_VERSION}/${instagramBusinessAccountId}/messages`;
+
+  const payload = {
+    messaging_product: "instagram",
+    recipient: {
+      id: recipientId,
+    },
+    message: {
+      template: {
+        name: templateName,
+        language: { code: "en_US" },
+        ...templateComponents,
+      },
+    },
+  };
+
+  return sendInstagramPayload(accessToken, url, payload);
+}
+
+/**
+ * sendInstagramPayload — Internal function to send payload to Instagram API.
+ *
+ * @param {string} accessToken
+ * @param {string} url
+ * @param {Object} payload
+ * @returns {Promise<{messageId: string|null, status: string}>}
+ */
+async function sendInstagramPayload(accessToken, url, payload) {
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -67,13 +124,29 @@ export async function sendInstagramMessage(
     if (!response.ok) {
       logger.error(
         {
-          instagramBusinessAccountId,
-          recipientId,
+          url,
           statusCode: response.status,
           response: responseBody,
         },
         "[instagram/sender] Meta API error"
       );
+
+      // Handle specific Meta error codes
+      if (responseBody.error?.code === 131026) {
+        throw new AppError(
+          "Instagram access token has expired. Please reconnect.",
+          401,
+          "TOKEN_EXPIRED"
+        );
+      }
+
+      if (responseBody.error?.message?.includes("Outside the support window")) {
+        throw new AppError(
+          "Message sent outside 24-hour service window.",
+          429,
+          "OUTSIDE_24H_WINDOW"
+        );
+      }
 
       throw new AppError(
         `Instagram API error: ${responseBody.error?.message || "Unknown error"}`,
@@ -94,8 +167,7 @@ export async function sendInstagramMessage(
     logger.error(
       {
         error: err.message,
-        recipientId,
-        instagramBusinessAccountId,
+        url,
       },
       "[instagram/sender] Unexpected error sending message"
     );
@@ -150,4 +222,60 @@ export async function storeOutgoingInstagramMessage(
       "[instagram/sender] Error storing message"
     );
   }
+}
+
+/**
+ * isWithinInstagram24HourWindow — Check if the last user message is within 24 hours
+ *
+ * When a customer initiates, we can always reply for 24 hours.
+ * After 24h, we can only send if they message again (resetting the window).
+ *
+ * @param {string} conversationId - The conversation ID
+ * @returns {Promise<boolean>}
+ */
+export async function isWithinInstagram24HourWindow(conversationId) {
+  try {
+    // Get the most recent user message in this conversation
+    const { data: lastUserMessage } = await supabase
+      .from("messages")
+      .select("created_at")
+      .eq("conversation_id", conversationId)
+      .eq("role", "user")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .single();
+
+    if (!lastUserMessage) {
+      // No messages yet, we're good (shouldn't happen in sendInstagramMessage flow)
+      return true;
+    }
+
+    const lastMessageTime = new Date(lastUserMessage.created_at);
+    const now = new Date();
+    const hoursDiff = (now - lastMessageTime) / (1000 * 60 * 60);
+
+    return hoursDiff < 24;
+  } catch (err) {
+    logger.error({
+      conversationId,
+      error: err.message
+    }, "[instagram/sender] Error checking 24h window");
+    // Be conservative: if we can't verify, don't send
+    return false;
+  }
+}
+
+/**
+ * canSendInstagramProactiveMessage — Check if we can send without a recent user message
+ *
+ * This is stricter: only send proactive notifications if explicitly enabled.
+ * Typically used for handoff alerts, not for regular responses.
+ *
+ * @param {string} workspaceId - The workspace
+ * @returns {boolean}
+ */
+export function canSendInstagramProactiveMessage(_workspaceId) {
+  // In future, this could check workspace settings
+  // For now, we don't allow proactive messages without explicit opt-in
+  return false;
 }

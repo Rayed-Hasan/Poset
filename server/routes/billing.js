@@ -24,11 +24,11 @@ const PLAN_PRICES = {
   scale: { amount: 799900, currency: "INR", name: "poset Scale", monthlyINR: 7999 },
 };
 
-// Annual prices (2 months free = 16.7% discount, clean numbers)
+// Annual prices (20% discount = 2.4 months free)
 const ANNUAL_PLAN_PRICES = {
-  starter: { amount: 1299000, currency: "INR", name: "poset Starter Annual", annualINR: 12990 },
-  growth: { amount: 2999000, currency: "INR", name: "poset Growth Annual", annualINR: 29990 },
-  scale: { amount: 7999000, currency: "INR", name: "poset Scale Annual", annualINR: 79990 },
+  starter: { amount: 1247080, currency: "INR", name: "poset Starter Annual", annualINR: 12471, monthlyINR: 1299, discount_percent: 20 },
+  growth: { amount: 2879040, currency: "INR", name: "poset Growth Annual", annualINR: 28790, monthlyINR: 2999, discount_percent: 20 },
+  scale: { amount: 7679040, currency: "INR", name: "poset Scale Annual", annualINR: 76790, monthlyINR: 7999, discount_percent: 20 },
 };
 
 // Exported for usage enforcement middleware
@@ -333,6 +333,80 @@ router.post(
           billing,
           payment_id: razorpay_payment_id,
           message: `Successfully upgraded to ${plan} plan.`,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// GET /api/billing/usage — Check current usage and overage status
+// =============================================================================
+
+router.get(
+  "/usage",
+  verifyJWT,
+  requireWorkspace,
+  async (req, res, next) => {
+    try {
+      const { data: workspace } = await supabaseAdmin
+        .from("workspaces")
+        .select("plan, plan_expires_at, billing_cycle_start")
+        .eq("id", req.workspaceId)
+        .single();
+
+      if (!workspace) {
+        throw new AppError("Workspace not found.", 404, "NOT_FOUND");
+      }
+
+      const planLimits = PLAN_LIMITS[workspace.plan];
+      if (!planLimits) {
+        throw new AppError("Invalid plan configuration.", 500);
+      }
+
+      // Calculate current billing cycle
+      const cycleStart = workspace.billing_cycle_start 
+        ? new Date(workspace.billing_cycle_start)
+        : new Date(workspace.plan_expires_at);
+      
+      cycleStart.setMonth(cycleStart.getMonth() - 1);
+      const cycleEnd = new Date(cycleStart);
+      cycleEnd.setMonth(cycleEnd.getMonth() + 1);
+
+      // Get message count for current cycle
+      const { data: messages } = await supabaseAdmin
+        .from("messages")
+        .select("id")
+        .eq("workspace_id", req.workspaceId)
+        .eq("role", "assistant")
+        .gte("created_at", cycleStart.toISOString())
+        .lt("created_at", cycleEnd.toISOString());
+
+      const messageCount = messages?.length || 0;
+      const limit = planLimits.ai_messages_per_month;
+      const overage = Math.max(0, messageCount - (limit || Infinity));
+
+      // Calculate overage charges
+      let overageCharges = 0;
+      if (overage > 0 && planLimits.overage_allowed && planLimits.overage_rate_per_100) {
+        const overageBlocks = Math.ceil(overage / 100);
+        overageCharges = overageBlocks * planLimits.overage_rate_per_100;
+      }
+
+      return res.status(200).json({
+        data: {
+          plan: workspace.plan,
+          cycle_start: cycleStart.toISOString(),
+          cycle_end: cycleEnd.toISOString(),
+          message_count: messageCount,
+          limit: limit,
+          overage: overage,
+          overage_allowed: planLimits.overage_allowed,
+          overage_rate_per_100: planLimits.overage_rate_per_100,
+          overage_charges: overageCharges,
+          is_usage_locked: workspace.is_usage_locked || false,
         },
       });
     } catch (err) {

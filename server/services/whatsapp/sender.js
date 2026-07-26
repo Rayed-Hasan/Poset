@@ -59,6 +59,62 @@ export async function sendWhatsAppMessage(
     },
   };
 
+  return sendWhatsAppPayload(accessToken, metaUrl, payload);
+}
+
+/**
+ * sendWhatsAppTemplateMessage — Send a template message via Meta Cloud API
+ * Template messages can be sent outside the 24-hour window and are required for proactive messaging
+ *
+ * @param {string} accessToken - Meta access token for this integration
+ * @param {string} phoneNumberId - The Meta phone_number_id
+ * @param {string} recipientPhone - Recipient phone number
+ * @param {string} templateName - The name of the approved template
+ * @param {Object} templateComponents - Optional template components (header, body, buttons)
+ * @returns {Promise<{messageId, status}>}
+ *
+ * Reference: https://developers.facebook.com/docs/whatsapp/cloud-api/reference/messages
+ */
+export async function sendWhatsAppTemplateMessage(
+  accessToken,
+  phoneNumberId,
+  recipientPhone,
+  templateName,
+  templateComponents = {}
+) {
+  if (!accessToken || !phoneNumberId || !recipientPhone || !templateName) {
+    throw new AppError(
+      "Missing required parameters for WhatsApp template message send.",
+      400,
+      "INVALID_TEMPLATE_PARAMS"
+    );
+  }
+
+  const metaUrl = `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${phoneNumberId}/messages`;
+
+  const payload = {
+    messaging_product: "whatsapp",
+    to: recipientPhone,
+    type: "template",
+    template: {
+      name: templateName,
+      language: { code: "en_US" },
+      ...templateComponents,
+    },
+  };
+
+  return sendWhatsAppPayload(accessToken, metaUrl, payload);
+}
+
+/**
+ * sendWhatsAppPayload — Internal function to send payload to Meta API
+ *
+ * @param {string} accessToken - Meta access token
+ * @param {string} metaUrl - Full Meta API URL
+ * @param {Object} payload - Message payload
+ * @returns {Promise<{messageId, status}>}
+ */
+async function sendWhatsAppPayload(accessToken, metaUrl, payload) {
   try {
     const response = await fetch(metaUrl, {
       method: "POST",

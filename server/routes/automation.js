@@ -46,6 +46,44 @@ function ensureWebhookActionAccess(req, actionType) {
   }
 }
 
+/**
+ * Check if workspace can create more workflows based on plan limits
+ */
+async function ensureWorkflowCapacity(workspaceId, plan) {
+  const limits = PLAN_LIMITS[plan] ?? PLAN_LIMITS.starter;
+  
+  // If unlimited (null) or no limit, allow
+  if (limits.workflows === null || limits.workflows === undefined) {
+    return;
+  }
+  
+  // If limit is 0, block
+  if (limits.workflows === 0) {
+    throw new AppError(
+      "Workflows are not available on your current plan. Upgrade to Growth or Scale to use automation.",
+      403,
+      "PLAN_LIMIT_REACHED"
+    );
+  }
+  
+  // Count active workflows
+  const { count } = await supabaseAdmin
+    .from("rules")
+    .select("id", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId)
+    .eq("is_active", true);
+  
+  const activeCount = count ?? 0;
+  
+  if (activeCount >= limits.workflows) {
+    throw new AppError(
+      `You have reached your plan's workflow limit (${limits.workflows}). Upgrade to Scale for unlimited workflows.`,
+      403,
+      "WORKFLOW_LIMIT_REACHED"
+    );
+  }
+}
+
 // =============================================================================
 // Validation Schemas
 // =============================================================================
@@ -269,6 +307,11 @@ router.post(
 
       if (botError || !bot) {
         throw new AppError("Bot not found in this workspace.", 404, "BOT_NOT_FOUND");
+      }
+
+      // Check workflow capacity if activating
+      if (is_active) {
+        await ensureWorkflowCapacity(req.workspaceId, req.workspacePlan);
       }
 
       const derived = deriveAutomationShapeFromGraph(workflow_graph);
@@ -531,6 +574,11 @@ router.patch(
       }
 
       const newState = !existing.is_active;
+
+      // Check workflow capacity if activating
+      if (newState) {
+        await ensureWorkflowCapacity(req.workspaceId, req.workspacePlan);
+      }
 
       const { data: rule, error } = await supabaseAdmin
         .from("rules")

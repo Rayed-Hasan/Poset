@@ -9,7 +9,9 @@ import {
   ShieldCheck,
   Smile,
   ArrowUpRight,
+  Download,
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 
 function normalizePlan(plan) {
   if (plan === 'pro') {
@@ -56,17 +58,105 @@ export default function Analytics() {
 
   const totalChannelConversations = channelRows.reduce((sum, row) => sum + row.value, 0);
 
+  const handleExportPDF = () => {
+    const doc = new jsPDF();
+    
+    // Title
+    doc.setFontSize(20);
+    doc.text('poset Analytics Report', 20, 20);
+    
+    doc.setFontSize(10);
+    doc.text(`Workspace: ${workspace?.name || 'N/A'}`, 20, 30);
+    doc.text(`Plan: ${plan}`, 20, 36);
+    doc.text(`Data Window: Last ${rangeDays} days`, 20, 42);
+    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 20, 48);
+    
+    // KPIs
+    doc.setFontSize(14);
+    doc.text('Key Performance Indicators', 20, 60);
+    
+    doc.setFontSize(10);
+    const kpiData = [
+      ['Conversations', (kpis.conversations ?? 0).toLocaleString()],
+      ['Deflection Rate', deflectionDisplay],
+      ['Avg Response Time', kpis.avg_response_time || '—'],
+      ['CSAT Score', csatDisplay],
+      ['Total Leads', (kpis.leads ?? 0).toLocaleString()],
+      ['Converted Leads', (kpis.converted_leads ?? 0).toLocaleString()],
+      ['Lead Conversion Rate', `${kpis.lead_conversion_rate ?? 0}%`],
+      ['AI Assisted Conversions', (kpis.ai_assisted_conversions ?? 0).toLocaleString()],
+      ['AI Assist Rate', `${kpis.ai_assist_rate ?? 0}%`],
+    ];
+    
+    let yPos = 70;
+    kpiData.forEach(([label, value]) => {
+      doc.text(`${label}:`, 20, yPos);
+      doc.text(value, 80, yPos);
+      yPos += 7;
+    });
+    
+    // Channel Split
+    yPos += 10;
+    doc.setFontSize(14);
+    doc.text('Channel Distribution', 20, yPos);
+    yPos += 10;
+    
+    doc.setFontSize(10);
+    channelRows.forEach((row) => {
+      const pct = totalChannelConversations > 0
+        ? Math.round((row.value / totalChannelConversations) * 100)
+        : 0;
+      doc.text(`${row.label}:`, 20, yPos);
+      doc.text(`${row.value.toLocaleString()} (${pct}%)`, 80, yPos);
+      yPos += 7;
+    });
+    
+    // Lead Funnel
+    yPos += 10;
+    doc.setFontSize(14);
+    doc.text('Lead Funnel', 20, yPos);
+    yPos += 10;
+    
+    doc.setFontSize(10);
+    const funnelData = [
+      ['Captured', leadsCaptured],
+      ['Qualified', leadsQualified],
+      ['Converted', leadsConverted],
+    ];
+    
+    funnelData.forEach(([label, value]) => {
+      doc.text(`${label}:`, 20, yPos);
+      doc.text(value.toLocaleString(), 80, yPos);
+      yPos += 7;
+    });
+    
+    doc.text(`Conversion Rate: ${conversionRate}%`, 20, yPos + 5);
+    
+    doc.save(`poset-analytics-${new Date().toISOString().split('T')[0]}.pdf`);
+  };
+
   return (
     <div className="animate-fade-in-up pb-12">
       <div className="mb-7 rounded-2xl border border-border bg-white p-6 shadow-sm">
-        <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-main px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-text-secondary">
-          <BarChart3 size={12} /> Analytics
-        </p>
-        <h1 className="text-[24px] font-bold tracking-[-0.6px] text-text-primary">Performance Analytics</h1>
-        <p className="mt-2 text-[13px] font-medium text-text-muted">
-          Plan tier: <span className="font-bold text-text-secondary">{plan}</span> · Data window:{' '}
-          <span className="font-bold text-text-secondary">last {rangeDays} days</span>
-        </p>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-main px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-text-secondary">
+              <BarChart3 size={12} /> Analytics
+            </p>
+            <h1 className="text-[24px] font-bold tracking-[-0.6px] text-text-primary">Performance Analytics</h1>
+            <p className="mt-2 text-[13px] font-medium text-text-muted">
+              Plan tier: <span className="font-bold text-text-secondary">{plan}</span> · Data window:{' '}
+              <span className="font-bold text-text-secondary">last {rangeDays} days</span>
+            </p>
+          </div>
+          <button
+            onClick={handleExportPDF}
+            disabled={statsLoading}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-main px-3 py-2 text-[11px] font-bold text-text-primary hover:bg-main/70 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Download size={13} /> Export PDF
+          </button>
+        </div>
       </div>
 
       <div className="mb-6 grid grid-cols-4 gap-3">

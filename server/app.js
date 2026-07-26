@@ -13,6 +13,9 @@ import compression from "compression";
 import { apiLimiter, publicApiLimiter } from "./middleware/rateLimit.js";
 import { notFoundHandler, globalErrorHandler } from "./middleware/errorHandler.js";
 import { requestLogger } from "./middleware/requestLogger.js";
+import { csrfProtection } from "./middleware/csrf.js";
+import { securityAuditLogger } from "./middleware/securityAudit.js";
+import { sanitizeInput } from "./middleware/inputSanitization.js";
 
 // Routes
 import workspaceRoutes from "./routes/workspaces.js";
@@ -55,6 +58,12 @@ const exposeApiDocs =
 // --- Request logging (Production Grade) ---
 app.use(requestLogger);
 
+// --- Security audit logging ---
+app.use(securityAuditLogger);
+
+// --- Input sanitization ---
+app.use(sanitizeInput);
+
 // --- Security headers ---
 app.use(
   helmet({
@@ -68,9 +77,18 @@ app.use(
         fontSrc: ["'self'", "data:"],
         objectSrc: ["'none'"],
         upgradeInsecureRequests: [],
+        frameAncestors: ["'none'"],
       },
     } : false,
     crossOriginEmbedderPolicy: false,
+    hsts: NODE_ENV === "production" ? {
+      maxAge: 31536000,
+      includeSubDomains: true,
+      preload: true,
+    } : false,
+    noSniff: NODE_ENV === "production",
+    referrerPolicy: NODE_ENV === "production" ? { policy: "strict-origin-when-cross-origin" } : false,
+    xssFilter: NODE_ENV === "production",
   })
 );
 
@@ -131,6 +149,11 @@ if (exposeApiDocs) {
 
 // --- Global rate limiter ---
 app.use(apiLimiter);
+
+// --- CSRF protection for state-changing operations ---
+if (NODE_ENV === 'production') {
+  app.use(csrfProtection);
+}
 
 // =============================================================================
 // Health Check

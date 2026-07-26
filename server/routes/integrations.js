@@ -19,7 +19,7 @@ import { hashContent, checkDuplicate } from "../services/knowledge/hasher.js";
 import { knowledgeQueue } from "../workers/queue.js";
 import { PLAN_LIMITS } from "./billing.js";
 import { attachWorkspacePlan, normalizePlan } from "../middleware/planGuard.js";
-import { sendWhatsAppMessage } from "../services/whatsapp/sender.js";
+import { sendWhatsAppMessage, sendWhatsAppTemplateMessage } from "../services/whatsapp/sender.js";
 import { sendInstagramMessage } from "../services/instagram/sender.js";
 import { encryptCredential, decryptCredential, isEncryptedCredential } from "../lib/credentials.js";
 
@@ -59,6 +59,13 @@ const InstagramDisconnectSchema = z.object({
 const WhatsAppTestSchema = z.object({
   recipient_phone: z.string().trim().min(7, "Recipient phone number is required").max(25),
   integration_id: z.string().uuid("Invalid integration_id format"),
+});
+
+const WhatsAppTemplateSchema = z.object({
+  recipient_phone: z.string().trim().min(7, "Recipient phone number is required").max(25),
+  integration_id: z.string().uuid("Invalid integration_id format"),
+  template_name: z.string().min(1, "Template name is required"),
+  template_components: z.object({}).optional(),
 });
 
 const InstagramTestSchema = z.object({
@@ -950,6 +957,63 @@ router.post(
       return res.status(200).json({
         success: true,
         message: "Test message sent successfully.",
+        messageId: result.messageId,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// POST /api/integrations/whatsapp/template — Send a WhatsApp template message
+// =============================================================================
+
+router.post(
+  "/whatsapp/template",
+  verifyJWT,
+  requireWorkspace,
+  requireSelfServeIntegrations,
+  requireRole("admin"),
+  validateBody(WhatsAppTemplateSchema),
+  async (req, res, next) => {
+    try {
+      const { recipient_phone, integration_id, template_name, template_components } = req.body;
+
+      // Look up integration
+      const { data: integration, error } = await supabase
+        .from("integrations")
+        .select("*")
+        .eq("id", integration_id)
+        .eq("workspace_id", req.workspaceId)
+        .eq("channel", "whatsapp")
+        .eq("status", "connected")
+        .single();
+
+      if (error || !integration) {
+        throw new AppError("Active WhatsApp integration not found.", 404, "NOT_FOUND");
+      }
+
+      const accessToken = decryptCredential(integration.meta_access_token);
+
+      const result = await sendWhatsAppTemplateMessage(
+        accessToken,
+        integration.meta_phone_number_id,
+        recipient_phone,
+        template_name,
+        template_components
+      );
+
+      logger.info({
+        requestId: getRequestId(req),
+        integrationId: integration.id,
+        templateName: template_name,
+        recipientPhone: recipient_phone,
+      }, "[integrations] WhatsApp template message sent");
+
+      return res.status(200).json({
+        success: true,
+        message: "Template message sent successfully.",
         messageId: result.messageId,
       });
     } catch (err) {
