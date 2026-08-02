@@ -59,7 +59,7 @@ export async function sendWhatsAppMessage(
     },
   };
 
-  return sendWhatsAppPayload(accessToken, metaUrl, payload);
+  return sendWhatsAppPayload(accessToken, metaUrl, payload, { phoneNumberId, recipientPhone });
 }
 
 /**
@@ -103,7 +103,7 @@ export async function sendWhatsAppTemplateMessage(
     },
   };
 
-  return sendWhatsAppPayload(accessToken, metaUrl, payload);
+  return sendWhatsAppPayload(accessToken, metaUrl, payload, { phoneNumberId, recipientPhone });
 }
 
 /**
@@ -114,7 +114,7 @@ export async function sendWhatsAppTemplateMessage(
  * @param {Object} payload - Message payload
  * @returns {Promise<{messageId, status}>}
  */
-async function sendWhatsAppPayload(accessToken, metaUrl, payload) {
+async function sendWhatsAppPayload(accessToken, metaUrl, payload, context = {}) {
   try {
     const response = await fetch(metaUrl, {
       method: "POST",
@@ -128,6 +128,8 @@ async function sendWhatsAppPayload(accessToken, metaUrl, payload) {
     const responseBody = await response.json();
 
     if (!response.ok) {
+      const { phoneNumberId = null, recipientPhone = null } = context;
+
       logger.error({
         phoneNumberId,
         recipientPhone,
@@ -168,6 +170,8 @@ async function sendWhatsAppPayload(accessToken, metaUrl, payload) {
     if (err instanceof AppError) {
       throw err;
     }
+    const { phoneNumberId = null, recipientPhone = null } = context;
+
     logger.error({ 
       error: err.message, 
       recipientPhone,
