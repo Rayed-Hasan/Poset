@@ -17,6 +17,10 @@ vi.mock("../../../supabaseClient.js", () => ({
   },
 }));
 
+vi.mock("../../../middleware/rateLimit.js", () => ({
+  registerLimiter: (req, res, next) => next(),
+}));
+
 import { supabaseAdmin } from "../../../supabaseClient.js";
 import router from "../../../routes/auth.js";
 import { createMockNext, createMockRequest, createMockResponse } from "../../helpers.js";
@@ -164,6 +168,104 @@ describe("auth route handlers", () => {
         code: "TRIAL_ALREADY_USED",
         message:
           "A trial was already used from this device. Contact support@poset.ai if you believe this is an error.",
+      })
+    );
+  });
+
+  it("POST /register blocks when email already registered", async () => {
+    const handler = getRouteHandler(router, "post", "/register");
+
+    const usersLookup = selectLimitChain({ data: [{ id: "user-1" }], error: null });
+
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(usersLookup);
+
+    const req = createMockRequest({
+      body: {
+        full_name: "Ray User",
+        company_name: "Ray Textiles",
+        email: "ray@gmail.com",
+        password: "StrongPass123!",
+      },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(supabaseAdmin.auth.admin.createUser).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: 409,
+        code: "EMAIL_EXISTS",
+      })
+    );
+  });
+
+  it("POST /register handles auth user creation failure", async () => {
+    const handler = getRouteHandler(router, "post", "/register");
+
+    const usersLookup = selectLimitChain({ data: [], error: null });
+    const deviceLookup = selectLimitChain({ data: [], error: null });
+    const ipLookup = selectLimitChain({ data: [], error: null });
+    const usersUpsert = upsertChain({ data: {}, error: null });
+    const trialInsert = insertChain({ data: {}, error: null });
+
+    vi.mocked(supabaseAdmin.from)
+      .mockReturnValueOnce(usersLookup)
+      .mockReturnValueOnce(deviceLookup)
+      .mockReturnValueOnce(ipLookup)
+      .mockReturnValueOnce(usersUpsert)
+      .mockReturnValueOnce(trialInsert);
+
+    vi.mocked(supabaseAdmin.auth.admin.createUser).mockResolvedValue({
+      data: null,
+      error: { message: "Email already registered" },
+    });
+
+    const req = createMockRequest({
+      body: {
+        full_name: "Ray User",
+        company_name: "Ray Textiles",
+        email: "ray@gmail.com",
+        password: "StrongPass123!",
+      },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: 409,
+        code: "EMAIL_EXISTS",
+      })
+    );
+  });
+
+  it("POST /register handles database lookup errors", async () => {
+    const handler = getRouteHandler(router, "post", "/register");
+
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      selectLimitChain({ data: null, error: { message: "database error" } })
+    );
+
+    const req = createMockRequest({
+      body: {
+        full_name: "Ray User",
+        company_name: "Ray Textiles",
+        email: "ray@gmail.com",
+        password: "StrongPass123!",
+      },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: 500,
       })
     );
   });
