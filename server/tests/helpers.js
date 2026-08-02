@@ -86,6 +86,7 @@ export function createMockResponse() {
     send: vi.fn().mockReturnThis(),
     setHeader: vi.fn().mockReturnThis(),
     end: vi.fn().mockReturnThis(),
+    cookie: vi.fn().mockReturnThis(),
   };
   return res;
 }
