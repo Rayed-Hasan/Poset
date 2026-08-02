@@ -14,6 +14,12 @@ vi.mock("../../../services/automation/auditService.js", () => ({
   logAuditEvent: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock("../../../middleware/planGuard.js", () => ({
+  requirePlanAtLeast: vi.fn(() => (req, res, next) => next()),
+  normalizePlan: vi.fn((plan) => plan || "starter"),
+  PLAN_PRIORITY: { starter: 1, growth: 2, scale: 3 },
+}));
+
 import { supabaseAdmin } from "../../../supabaseClient.js";
 import router from "../../../routes/automation.js";
 import { createMockRequest, createMockResponse, createMockNext } from "../../helpers.js";
@@ -70,6 +76,7 @@ describe("automation route handlers", () => {
 
       const req = createMockRequest({
         workspaceId: "ws-1",
+        workspacePlan: "growth",
         query: { page: 1, limit: 25 },
       });
       const res = createMockResponse();
@@ -102,6 +109,7 @@ describe("automation route handlers", () => {
 
       const req = createMockRequest({
         workspaceId: "ws-1",
+        workspacePlan: "growth",
         query: { page: 1, limit: 25 },
       });
       const res = createMockResponse();
@@ -133,7 +141,9 @@ describe("automation route handlers", () => {
       vi.mocked(supabaseAdmin.from)
         // 1) bot lookup
         .mockReturnValueOnce(queryChain({ data: { id: validRuleBody.bot_id }, error: null }))
-        // 2) insert rule
+        // 2) workflow capacity check (count active rules)
+        .mockReturnValueOnce(queryChain(null, { count: 0 }))
+        // 3) insert rule
         .mockReturnValueOnce(
           queryChain({
             data: { id: "new-rule", ...validRuleBody },
@@ -143,6 +153,7 @@ describe("automation route handlers", () => {
 
       const req = createMockRequest({
         workspaceId: "ws-1",
+        workspacePlan: "growth",
         user: { id: "u1" },
         body: validRuleBody,
       });
@@ -166,6 +177,7 @@ describe("automation route handlers", () => {
 
       const req = createMockRequest({
         workspaceId: "ws-1",
+        workspacePlan: "growth",
         user: { id: "u1" },
         body: validRuleBody,
       });
@@ -182,9 +194,11 @@ describe("automation route handlers", () => {
     it("blocks webhook action on non-scale plan", async () => {
       const handler = getRouteHandler(router, "post", "/rules");
 
-      vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
-        queryChain({ data: { id: validRuleBody.bot_id }, error: null })
-      );
+      vi.mocked(supabaseAdmin.from)
+        // 1) bot lookup
+        .mockReturnValueOnce(queryChain({ data: { id: validRuleBody.bot_id }, error: null }))
+        // 2) workflow capacity check
+        .mockReturnValueOnce(queryChain(null, { count: 0 }));
 
       const req = createMockRequest({
         workspaceId: "ws-1",
@@ -232,14 +246,15 @@ describe("automation route handlers", () => {
         )
         // 4) recent logs
         .mockReturnValueOnce(
-          queryChain(null, {
+          queryChain({
             data: [{ id: "log-1", status: "success" }],
-            then: (fn) => Promise.resolve({ data: [{ id: "log-1", status: "success" }] }).then(fn),
+            error: null,
           })
         );
 
       const req = createMockRequest({
         workspaceId: "ws-1",
+        workspacePlan: "growth",
         params: { id: "r1" },
       });
       const res = createMockResponse();
@@ -272,6 +287,7 @@ describe("automation route handlers", () => {
 
       const req = createMockRequest({
         workspaceId: "ws-1",
+        workspacePlan: "growth",
         params: { id: "missing" },
       });
       const res = createMockResponse();
@@ -295,13 +311,15 @@ describe("automation route handlers", () => {
         .mockReturnValueOnce(
           queryChain({ data: { id: "r1", is_active: true }, error: null })
         )
-        // 2) update
+        // 2) workflow capacity check (not needed when deactivating)
+        // 3) update
         .mockReturnValueOnce(
           queryChain({ data: { id: "r1", is_active: false }, error: null })
         );
 
       const req = createMockRequest({
         workspaceId: "ws-1",
+        workspacePlan: "growth",
         user: { id: "u1" },
         params: { id: "r1" },
       });
@@ -327,6 +345,7 @@ describe("automation route handlers", () => {
 
       const req = createMockRequest({
         workspaceId: "ws-1",
+        workspacePlan: "growth",
         user: { id: "u1" },
         params: { id: "missing" },
       });
@@ -352,6 +371,7 @@ describe("automation route handlers", () => {
 
       const req = createMockRequest({
         workspaceId: "ws-1",
+        workspacePlan: "growth",
         user: { id: "u1" },
         params: { id: "r1" },
       });
@@ -375,6 +395,7 @@ describe("automation route handlers", () => {
 
       const req = createMockRequest({
         workspaceId: "ws-1",
+        workspacePlan: "growth",
         user: { id: "u1" },
         params: { id: "missing" },
       });
@@ -415,6 +436,7 @@ describe("automation route handlers", () => {
 
       const req = createMockRequest({
         workspaceId: "ws-1",
+        workspacePlan: "growth",
         query: { page: 1, limit: 25 },
       });
       const res = createMockResponse();
@@ -461,7 +483,7 @@ describe("automation route handlers", () => {
         );
       }
 
-      const req = createMockRequest({ workspaceId: "ws-1" });
+      const req = createMockRequest({ workspaceId: "ws-1", workspacePlan: "growth" });
       const res = createMockResponse();
       const next = createMockNext();
 
