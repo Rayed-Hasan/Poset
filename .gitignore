@@ -18,3 +18,17 @@ server/server.log
 client/build_err.txt
 client/eslint-errors.txt
 server/coverage-critical/
+*.json
+!package.json
+!package-lock.json
+!*.config.json
+!client/vite.config.js
+!server/package.json
+!server/package-lock.json
+!server/coverage/coverage-summary.json
+audit-*.json
+gitleaks.json
+trivy.json
+trufflehog*.json
+snyk-*.json
+k6.exe
