@@ -121,6 +121,37 @@ describe("automation route handlers", () => {
         expect.objectContaining({ statusCode: 500 })
       );
     });
+
+    it("handles empty rules list", async () => {
+      const handler = getRouteHandler(router, "get", "/rules");
+
+      vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+        queryChain(null, {
+          data: [],
+          error: null,
+          count: 0,
+          then: (fn) => Promise.resolve({ data: [], error: null, count: 0 }).then(fn),
+        })
+      );
+
+      const req = createMockRequest({
+        workspaceId: "ws-1",
+        workspacePlan: "growth",
+        query: { page: 1, limit: 25 },
+      });
+      const res = createMockResponse();
+      const next = createMockNext();
+
+      await handler(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: [],
+          total: 0,
+        })
+      );
+    });
   });
 
   // ─── POST /rules — Create rule ────────────────────────────────────────────
@@ -501,6 +532,62 @@ describe("automation route handlers", () => {
               webhook: expect.any(Number),
             }),
           }),
+        })
+      );
+    });
+
+    it("handles logs endpoint database errors", async () => {
+      const handler = getRouteHandler(router, "get", "/logs");
+
+      vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+        queryChain(null, {
+          data: null,
+          error: { message: "db error" },
+          count: null,
+          then: (fn) => Promise.resolve({ data: null, error: { message: "db error" }, count: null }).then(fn),
+        })
+      );
+
+      const req = createMockRequest({
+        workspaceId: "ws-1",
+        workspacePlan: "growth",
+        query: { page: 1, limit: 25 },
+      });
+      const res = createMockResponse();
+      const next = createMockNext();
+
+      await handler(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+
+    it("handles empty logs list", async () => {
+      const handler = getRouteHandler(router, "get", "/logs");
+
+      vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+        queryChain(null, {
+          data: [],
+          error: null,
+          count: 0,
+          then: (fn) => Promise.resolve({ data: [], error: null, count: 0 }).then(fn),
+        })
+      );
+
+      const req = createMockRequest({
+        workspaceId: "ws-1",
+        workspacePlan: "growth",
+        query: { page: 1, limit: 25 },
+      });
+      const res = createMockResponse();
+      const next = createMockNext();
+
+      await handler(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: [],
+          total: 0,
         })
       );
     });
