@@ -286,5 +286,24 @@ describe('verifyBotApiKey', () => {
       expect.objectContaining({ statusCode: 401, code: 'INVALID_API_KEY' })
     );
   });
+
+  it('should handle database errors during bot lookup', async () => {
+    const mockChain = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      single: vi.fn().mockRejectedValue(new Error('Database error')),
+    };
+    supabase.from.mockReturnValueOnce(mockChain);
+
+    const req = createMockRequest({ headers: { 'x-bot-api-key': 'valid-key' } });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await verifyBotApiKey(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 500 })
+    );
+  });
 });
 
