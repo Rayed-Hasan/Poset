@@ -12,6 +12,7 @@ vi.mock("../../../supabaseClient.js", () => ({
 
 vi.mock("../../../services/whatsapp/sender.js", () => ({
   sendWhatsAppMessage: vi.fn(),
+  sendWhatsAppTemplateMessage: vi.fn(),
 }));
 
 vi.mock("../../../services/instagram/sender.js", () => ({
@@ -781,5 +782,139 @@ describe("integrations route handlers", () => {
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({ imported: 0, skipped: 0, failed: 0 })
     );
+  });
+
+  it("POST /import-templates handles Meta API error responses", async () => {
+    const handler = getRouteHandler(router, "post", "/import-templates");
+
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      text: vi.fn().mockResolvedValue("Unauthorized"),
+    });
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      body: { waba_id: "waba-1", access_token: "bad-token" },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+  });
+
+  it("POST /whatsapp/template sends template message successfully", async () => {
+    const handler = getRouteHandler(router, "post", "/whatsapp/template");
+
+    vi.mocked(supabase.from).mockReturnValueOnce(
+      queryChain({
+        data: {
+          id: "int-1",
+          channel: "whatsapp",
+          meta_phone_number_id: "phone-1",
+          meta_access_token: "encrypted-token",
+        },
+        error: null,
+      })
+    );
+
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      json: vi.fn().mockResolvedValue({ message_id: "msg-1" }),
+    });
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      body: {
+        recipient_phone: "+15551234567",
+        integration_id: "int-1",
+        template_name: "welcome",
+      },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it("POST /whatsapp/template handles template send failures", async () => {
+    const handler = getRouteHandler(router, "post", "/whatsapp/template");
+
+    vi.mocked(supabase.from).mockReturnValueOnce(
+      queryChain({
+        data: {
+          id: "int-1",
+          channel: "whatsapp",
+          meta_phone_number_id: "phone-1",
+          meta_access_token: "encrypted-token",
+        },
+        error: null,
+      })
+    );
+
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      json: vi.fn().mockResolvedValue({ error: { message: "Invalid template" } }),
+    });
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      body: {
+        recipient_phone: "+15551234567",
+        integration_id: "int-1",
+        template_name: "invalid_template",
+      },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+  });
+
+  it("GET / returns integrations list successfully", async () => {
+    const handler = getRouteHandler(router, "get", "/");
+
+    vi.mocked(supabase.from).mockReturnValueOnce(
+      queryChain({
+        data: [
+          { id: "int-1", channel: "whatsapp", status: "connected" },
+          { id: "int-2", channel: "instagram", status: "connected" },
+        ],
+        error: null,
+      })
+    );
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it("GET / handles database query errors", async () => {
+    const handler = getRouteHandler(router, "get", "/");
+
+    vi.mocked(supabase.from).mockReturnValueOnce(queryChain({ data: null, error: { message: "database error" } }));
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalled();
   });
 });
