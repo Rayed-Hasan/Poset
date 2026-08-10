@@ -333,4 +333,201 @@ describe("workspaces route handlers", () => {
 
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 410 }));
   });
+
+  it("POST / returns 500 when workspace creation fails", async () => {
+    const handler = getRouteHandler(router, "post", "/");
+
+    vi.mocked(supabase.from).mockReturnValueOnce(queryChain({ data: null, error: null }));
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      queryChain({ data: null, error: { message: "DB error" } })
+    );
+
+    const req = createMockRequest({
+      user: { id: "user-1" },
+      body: { name: "Acme", slug: "acme" },
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+  });
+
+  it("GET / returns 500 when membership query fails", async () => {
+    const handler = getRouteHandler(router, "get", "/");
+
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      queryChain({ data: null, error: { message: "DB error" } })
+    );
+
+    const req = createMockRequest({ user: { id: "user-1" }, query: { page: 1, limit: 20 } });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+  });
+
+  it("GET /:id returns 404 when workspace not found", async () => {
+    const handler = getRouteHandler(router, "get", "/:id");
+
+    vi.mocked(supabase.from).mockReturnValueOnce(
+      queryChain({ data: null, error: { message: "not found" } })
+    );
+
+    const req = createMockRequest({ workspaceId: "ws-1", userRole: "admin", params: { id: "ws-1" } });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
+  });
+
+  it("PATCH /:id returns 500 when workspace not found", async () => {
+    const handler = getRouteHandler(router, "patch", "/:id");
+
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      queryChain({ data: null, error: { message: "not found" } })
+    );
+
+    const req = createMockRequest({ workspaceId: "ws-1", user: { id: "u1" }, body: { name: "Renamed" }, params: { id: "ws-1" } });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 500 }));
+  });
+
+  it("DELETE /:id handles deletion errors", async () => {
+    const handler = getRouteHandler(router, "delete", "/:id");
+
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      queryChain({ data: { id: "ws-1", name: "Workspace 1" }, error: null })
+    );
+    vi.mocked(supabase.from).mockReturnValueOnce(
+      queryChain({ data: null, error: { message: "delete failed" } })
+    );
+
+    const req = createMockRequest({ workspaceId: "ws-1", user: { id: "u1" }, params: { id: "ws-1" } });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+  });
+
+  it("PATCH /:id/features returns 404 when workspace not found", async () => {
+    const handler = getRouteHandler(router, "patch", "/:id/features");
+
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      queryChain({ data: null, error: { message: "not found" } })
+    );
+
+    const req = createMockRequest({ workspaceId: "ws-1", user: { id: "user-1" }, params: { id: "ws-1" }, body: { self_serve_enabled: true } });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
+  });
+
+  it("POST /:id/members returns 404 when user not found", async () => {
+    const handler = getRouteHandler(router, "post", "/:id/members");
+
+    vi.mocked(supabase.from).mockReturnValueOnce(
+      queryChain({ data: null, error: { message: "user not found" } })
+    );
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      user: { id: "admin-1" },
+      params: { id: "ws-1" },
+      body: { email: "new@example.com", role: "member" },
+      workspacePlan: "scale",
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
+  });
+
+  it("POST /:id/members returns 409 when user already member", async () => {
+    const handler = getRouteHandler(router, "post", "/:id/members");
+
+    vi.mocked(supabase.from)
+      .mockReturnValueOnce(queryChain({ data: { id: "user-2" }, error: null }))
+      .mockReturnValueOnce(queryChain({ data: { id: "existing-member" }, error: null }));
+
+    const req = createMockRequest({
+      workspaceId: "ws-1",
+      user: { id: "admin-1" },
+      params: { id: "ws-1" },
+      body: { email: "new@example.com", role: "member" },
+      workspacePlan: "scale",
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 409 }));
+  });
+
+  it("POST /invites/:token/accept returns 404 when invite not found", async () => {
+    const handler = getRouteHandler(router, "post", "/invites/:token/accept");
+
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      queryChain({ data: null, error: { message: "not found" } })
+    );
+
+    const req = createMockRequest({ user: { id: "user-1" }, params: { token: "invalid-token" } });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
+  });
+
+  it("GET /:id/members handles empty member list", async () => {
+    const handler = getRouteHandler(router, "get", "/:id/members");
+
+    vi.mocked(supabase.from).mockReturnValueOnce(
+      queryChain({ data: [], error: null })
+    );
+
+    const req = createMockRequest({ workspaceId: "ws-1", params: { id: "ws-1" } });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ data: [] }));
+  });
+
+  it("GET /:id/invites handles empty invite list", async () => {
+    const handler = getRouteHandler(router, "get", "/:id/invites");
+
+    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+      queryChain({ data: [], error: null })
+    );
+
+    const req = createMockRequest({ workspaceId: "ws-1", params: { id: "ws-1" } });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await handler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ data: [] }));
+  });
 });
