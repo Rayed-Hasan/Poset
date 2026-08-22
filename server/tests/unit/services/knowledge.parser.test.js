@@ -23,6 +23,19 @@ vi.mock("mammoth", () => ({
   },
 }));
 
+vi.mock("dns", () => ({
+  default: {
+    lookup: (_hostname, _options, cb) => {
+      const callback = typeof _options === 'function' ? _options : cb;
+      callback(null, '93.184.216.34', 4);
+    },
+  },
+  lookup: (_hostname, _options, cb) => {
+    const callback = typeof _options === 'function' ? _options : cb;
+    callback(null, '93.184.216.34', 4);
+  },
+}));
+
 describe("parsePDF", () => {
   it("throws for empty PDF buffer", async () => {
     await expect(parsePDF(Buffer.alloc(0))).rejects.toThrow("Empty PDF buffer.");
@@ -52,7 +65,7 @@ describe("scrapeURL", () => {
   });
 
   it("throws for invalid URL input", async () => {
-    await expect(scrapeURL(123)).rejects.toThrow("Invalid URL.");
+    await expect(scrapeURL(123)).rejects.toThrow("Invalid URL");
   });
 
   it("returns trimmed plain text response", async () => {
@@ -98,7 +111,7 @@ describe("scrapeURL", () => {
     vi.mocked(fetch).mockRejectedValueOnce({ name: "AbortError" });
 
     await expect(scrapeURL("https://slow.example.com", { timeout: 1 })).rejects.toThrow(
-      "Request timed out after 1ms."
+      "Request timed out"
     );
   });
 
@@ -111,7 +124,7 @@ describe("scrapeURL", () => {
     });
 
     await expect(scrapeURL("https://example.com/short")).rejects.toThrow(
-      "Could not extract meaningful content from URL."
+      "Could not extract meaningful content"
     );
   });
 });

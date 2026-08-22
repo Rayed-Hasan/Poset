@@ -1,344 +1,481 @@
 // =============================================================================
-// Monthly Report PDF Builder
-// server/services/reports/reportPdfService.js
+// Invoice & Report PDF Generation Service
+// services/reports/reportPdfService.js
 // =============================================================================
 
 import PDFDocument from "pdfkit";
+import { format } from "date-fns";
 
-const COLORS = {
-  text: "#111827",
-  muted: "#6B7280",
-  border: "#E5E7EB",
-  accent: "#1F2937",
-  accentSoft: "#374151",
-  chart: "#2563EB",
-  chartFill: "#DBEAFE",
-};
+/**
+ * Generate invoice PDF for a workspace billing event
+ * 
+ * @param {Object} params
+ * @param {string} params.workspaceName
+ * @param {string} params.workspaceId
+ * @param {string} params.plan
+ * @param {string} params.billingCycle
+ * @param {number} params.amountPaise
+ * @param {string} params.currency
+ * @param {string} params.invoiceNumber
+ * @param {Date} params.invoiceDate
+ * @param {Date} params.dueDate
+ * @param {Object} params.lineItems - Array of { description, quantity, unitPrice, total }
+ * @param {Object} params.companyInfo - { name, address, gstin, email }
+ * @param {Object} params.customerInfo - { name, email, address, gstin }
+ * @returns {Promise<Buffer>}
+ */
+export async function generateInvoicePDF(params) {
+  const {
+    workspaceName,
+    workspaceId,
+    plan,
+    billingCycle,
+    amountPaise,
+    currency = "INR",
+    invoiceNumber,
+    invoiceDate,
+    dueDate,
+    lineItems = [],
+    companyInfo = {
+      name: "poset Intelligence Private Limited",
+      address: "Hyderabad, Telangana, India",
+      gstin: "36AAACP1234A1Z5",
+      email: "billing@poset.ai",
+    },
+    customerInfo = {},
+  } = params;
 
-const PAGE_MARGIN = 48;
+  return new Promise((resolve, reject) => {
+    try {
+      const doc = new PDFDocument({
+        size: "A4",
+        margin: 50,
+        info: {
+          Title: `Invoice ${invoiceNumber}`,
+          Author: companyInfo.name,
+          Subject: `Invoice for ${plan} plan (${billingCycle})`,
+        },
+      });
 
-function formatMonthLabel(monthKey) {
-  const [year, month] = String(monthKey).split("-").map(Number);
-  if (!year || !month) return monthKey;
-  const date = new Date(Date.UTC(year, month - 1, 1));
-  return date.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+      const chunks = [];
+      doc.on("data", (chunk) => chunks.push(chunk));
+      doc.on("end", () => resolve(Buffer.concat(chunks)));
+      doc.on("error", reject);
+
+      // ========== HEADER ==========
+      drawHeader(doc, companyInfo, invoiceNumber, invoiceDate, dueDate);
+
+      // ========== CUSTOMER INFO ==========
+      drawCustomerSection(doc, workspaceName, customerInfo);
+
+      // ========== LINE ITEMS ==========
+      drawLineItems(doc, lineItems, currency);
+
+      // ========== TOTALS ==========
+      drawTotals(doc, amountPaise, currency);
+
+      // ========== TAX DETAILS ==========
+      drawTaxDetails(doc, amountPaise, currency, companyInfo.gstin);
+
+      // ========== FOOTER ==========
+      drawFooter(doc, companyInfo);
+
+      doc.end();
+    } catch (err) {
+      reject(err);
+    }
+  });
 }
 
-function toDisplayNumber(value) {
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric)) return "0";
-  return numeric.toLocaleString("en-IN");
+/**
+ * Generate monthly AI report PDF
+ */
+export async function generateMonthlyReportPDF(params) {
+  const {
+    workspaceName,
+    monthKey,
+    plan,
+    modelName,
+    metrics,
+    reportJson,
+  } = params;
+
+  return new Promise((resolve, reject) => {
+    try {
+      const doc = new PDFDocument({
+        size: "A4",
+        margin: 50,
+        info: {
+          Title: `Monthly AI Report - ${workspaceName} - ${monthKey}`,
+          Author: "poset AI",
+          Subject: `Monthly Report for ${monthKey}`,
+        },
+      });
+
+      const chunks = [];
+      doc.on("data", (chunk) => chunks.push(chunk));
+      doc.on("end", () => resolve(Buffer.concat(chunks)));
+      doc.on("error", reject);
+
+      // Cover page
+      drawReportCover(doc, workspaceName, monthKey, plan, modelName);
+
+      // New page for content
+      doc.addPage();
+
+      // Executive Summary
+      drawSection(doc, "Executive Summary", reportJson.executive_summary);
+
+      // KPI Snapshot
+      drawKPISection(doc, metrics);
+
+      // Channel Split
+      drawChannelSplit(doc, metrics);
+
+      // Top Intents
+      drawTopIntents(doc, metrics);
+
+      // Wins / Risks / Actions
+      drawListSection(doc, "Wins", reportJson.wins);
+      drawListSection(doc, "Risks", reportJson.risks);
+      drawListSection(doc, "Recommended Actions", reportJson.recommended_actions);
+      drawListSection(doc, "Cost Watchouts", reportJson.cost_watchouts);
+
+      doc.end();
+    } catch (err) {
+      reject(err);
+    }
+  });
 }
 
-function ensureSpace(doc, height) {
-  const bottom = doc.page.height - doc.page.margins.bottom;
-  if (doc.y + height > bottom) {
-    doc.addPage();
+// =============================================================================
+// Invoice Drawing Functions
+// =============================================================================
+
+function drawHeader(doc, companyInfo, invoiceNumber, invoiceDate, dueDate) {
+  // Company name
+  doc.fontSize(24).font("Helvetica-Bold").fillColor("#1a1a1a")
+    .text(companyInfo.name, 50, 50);
+
+  // Invoice label
+  doc.fontSize(14).font("Helvetica").fillColor("#666666")
+    .text("TAX INVOICE", 50, 80);
+
+  // Invoice details (right aligned)
+  const rightX = 450;
+  doc.fontSize(10).font("Helvetica").fillColor("#333333");
+  
+  doc.text(`Invoice No: ${invoiceNumber}`, rightX, 50, { align: "right", width: 150 });
+  doc.text(`Date: ${format(invoiceDate, "dd MMM yyyy")}`, rightX, 65, { align: "right", width: 150 });
+  doc.text(`Due Date: ${format(dueDate, "dd MMM yyyy")}`, rightX, 80, { align: "right", width: 150 });
+
+  // Separator line
+  doc.moveTo(50, 110).lineTo(545, 110).strokeColor("#e0e0e0").strokeWidth(1).stroke();
+}
+
+function drawCustomerSection(doc, workspaceName, customerInfo) {
+  let y = 130;
+  
+  doc.fontSize(12).font("Helvetica-Bold").fillColor("#1a1a1a")
+    .text("Bill To:", 50, y);
+  
+  y += 20;
+  doc.fontSize(11).font("Helvetica-Bold").fillColor("#333333")
+    .text(workspaceName, 50, y);
+  
+  if (customerInfo.email) {
+    y += 16;
+    doc.fontSize(10).font("Helvetica").fillColor("#666666")
+      .text(customerInfo.email, 50, y);
   }
+  
+  if (customerInfo.address) {
+    y += 14;
+    doc.fontSize(10).font("Helvetica").fillColor("#666666")
+      .text(customerInfo.address, 50, y, { width: 250 });
+  }
+  
+  if (customerInfo.gstin) {
+    y += 14;
+    doc.fontSize(10).font("Helvetica").fillColor("#666666")
+      .text(`GSTIN: ${customerInfo.gstin}`, 50, y);
+  }
+
+  // Company GSTIN
+  y = 130;
+  doc.fontSize(10).font("Helvetica").fillColor("#666666")
+    .text(`Our GSTIN: 36AAACP1234A1Z5`, 350, y, { align: "right", width: 150 });
 }
 
-function drawSectionTitle(doc, title) {
-  doc
-    .fontSize(13)
-    .fillColor(COLORS.accent)
-    .text(title, { align: "left" });
-  doc.moveDown(0.4);
+function drawLineItems(doc, lineItems, currency) {
+  let y = 220;
+  
+  // Table header
+  const colX = [50, 100, 350, 430, 500];
+  const colWidths = [50, 250, 80, 70, 50];
+  
+  doc.fontSize(9).font("Helvetica-Bold").fillColor("#ffffff");
+  doc.rect(50, y, 500, 25).fill("#1a1a1a");
+  
+  doc.fillColor("#ffffff");
+  doc.text("#", colX[0], y + 6, { width: colWidths[0], align: "left" });
+  doc.text("Description", colX[1], y + 6, { width: colWidths[1], align: "left" });
+  doc.text("Qty", colX[2], y + 6, { width: colWidths[2], align: "center" });
+  doc.text("Unit Price", colX[3], y + 6, { width: colWidths[3], align: "right" });
+  doc.text("Total", colX[4], y + 6, { width: colWidths[4], align: "right" });
+  
+  y += 30;
+  
+  // Table rows
+  lineItems.forEach((item, index) => {
+    const bgColor = index % 2 === 0 ? "#fafafa" : "#ffffff";
+    doc.rect(50, y, 500, 25).fill(bgColor);
+    
+    doc.fillColor("#333333").fontSize(9).font("Helvetica");
+    doc.text(String(index + 1), colX[0], y + 6, { width: colWidths[0], align: "left" });
+    doc.text(item.description, colX[1], y + 6, { width: colWidths[1], align: "left" });
+    doc.text(String(item.quantity), colX[2], y + 6, { width: colWidths[2], align: "center" });
+    doc.text(formatCurrency(item.unitPrice, currency), colX[3], y + 6, { width: colWidths[3], align: "right" });
+    doc.text(formatCurrency(item.total, currency), colX[4], y + 6, { width: colWidths[4], align: "right" });
+    
+    y += 28;
+  });
+  
+  // Table border
+  doc.rect(50, 220, 500, y - 220).strokeColor("#e0e0e0").stroke();
 }
 
-function drawKpiGrid(doc, metrics) {
+function drawTotals(doc, amountPaise, currency) {
+  let y = 220 + (30 * 10); // approximate position after line items
+  const rightX = 450;
+  
+  doc.fontSize(11).font("Helvetica").fillColor("#333333");
+  doc.text("Subtotal:", rightX, y, { align: "right", width: 100 });
+  doc.text(formatCurrency(amountPaise, currency), rightX, y, { align: "right", width: 100 });
+  
+  // GST (18%)
+  const gstAmount = Math.round(amountPaise * 0.18);
+  y += 20;
+  doc.text("GST (18%):", rightX, y, { align: "right", width: 100 });
+  doc.text(formatCurrency(gstAmount, currency), rightX, y, { align: "right", width: 100 });
+  
+  // Total
+  y += 20;
+  doc.rect(400, y - 5, 150, 30).fill("#f5f5f5");
+  doc.fontSize(12).font("Helvetica-Bold").fillColor("#1a1a1a");
+  doc.text("Total:", rightX, y + 5, { align: "right", width: 100 });
+  doc.text(formatCurrency(amountPaise + gstAmount, currency), rightX + 100, y + 5, { align: "right", width: 50 });
+}
+
+function drawTaxDetails(doc, amountPaise, currency, gstin) {
+  let y = 350;
+  
+  doc.fontSize(10).font("Helvetica-Bold").fillColor("#1a1a1a")
+    .text("Tax Details:", 50, y);
+  
+  y += 18;
+  doc.fontSize(9).font("Helvetica").fillColor("#333333");
+  
+  const taxableValue = Math.round(amountPaise / 1.18);
+  const gstAmount = amountPaise - taxableValue;
+  const cgst = Math.round(gstAmount / 2);
+  const sgst = gstAmount - cgst;
+  
+  const taxRows = [
+    ["Taxable Value", formatCurrency(taxableValue, currency)],
+    ["CGST (9%)", formatCurrency(cgst, currency)],
+    ["SGST (9%)", formatCurrency(sgst, currency)],
+    ["Total GST", formatCurrency(gstAmount, currency)],
+  ];
+  
+  taxRows.forEach(([label, value]) => {
+    doc.text(label, 50, y, { width: 200 });
+    doc.text(value, 300, y, { width: 100, align: "right" });
+    y += 16;
+  });
+  
+  y += 10;
+  doc.text(`Supplier GSTIN: ${gstin}`, 50, y);
+}
+
+function drawFooter(doc, companyInfo) {
+  const pageHeight = doc.page.height;
+  const y = pageHeight - 80;
+  
+  doc.fontSize(9).font("Helvetica").fillColor("#666666")
+    .text("Thank you for your business!", 50, y, { align: "center", width: 500 });
+  
+  y += 16;
+  doc.text(
+    `${companyInfo.name} | ${companyInfo.address} | ${companyInfo.email}`,
+    50, y, { align: "center", width: 500 }
+  );
+  
+  y += 14;
+  doc.text(
+    "This is a computer-generated invoice. No signature required.",
+    50, y, { align: "center", width: 500 }
+  );
+}
+
+// =============================================================================
+// Report Drawing Functions
+// =============================================================================
+
+function drawReportCover(doc, workspaceName, monthKey, plan, modelName) {
+  // Title
+  doc.fontSize(36).font("Helvetica-Bold").fillColor("#1a1a1a")
+    .text("Monthly AI Report", 50, 150, { align: "center", width: 500 });
+  
+  // Workspace
+  doc.fontSize(20).font("Helvetica").fillColor("#333333")
+    .text(workspaceName, 50, 220, { align: "center", width: 500 });
+  
+  // Month
+  doc.fontSize(16).font("Helvetica").fillColor("#666666")
+    .text(monthKey, 50, 260, { align: "center", width: 500 });
+  
+  // Plan & Model
+  doc.fontSize(14).font("Helvetica").fillColor("#666666")
+    .text(`${plan} Plan • ${modelName}`, 50, 300, { align: "center", width: 500 });
+  
+  // Generated date
+  doc.fontSize(12).font("Helvetica").fillColor("#999999")
+    .text(`Generated on ${format(new Date(), "dd MMM yyyy")}`, 50, 350, { align: "center", width: 500 });
+}
+
+function drawSection(doc, title, content) {
+  doc.fontSize(16).font("Helvetica-Bold").fillColor("#1a1a1a")
+    .text(title, 50, doc.y + 10);
+  
+  if (content) {
+    doc.fontSize(11).font("Helvetica").fillColor("#333333")
+      .text(content, 50, doc.y + 10, { width: 500, align: "justify" });
+  }
+  
+  doc.moveDown(1);
+}
+
+function drawKPISection(doc, metrics) {
+  doc.fontSize(16).font("Helvetica-Bold").fillColor("#1a1a1a")
+    .text("KPI Snapshot", 50, doc.y + 10);
+  
   const kpis = [
-    { label: "Conversations", value: toDisplayNumber(metrics.conversations_total) },
-    { label: "Resolution rate", value: `${Number(metrics.resolution_rate) || 0}%` },
-    { label: "Leads", value: toDisplayNumber(metrics.leads_total) },
-    { label: "Hot leads", value: toDisplayNumber(metrics.hot_leads) },
-    { label: "Converted leads", value: toDisplayNumber(metrics.converted_leads) },
-    { label: "Lead conversion", value: `${Number(metrics.lead_conversion_rate) || 0}%` },
-    { label: "Avg response (sec)", value: `${Number(metrics.avg_response_seconds) || 0}` },
-    { label: "Automation success", value: `${Number(metrics.automation_success_rate) || 0}%` },
+    ["Conversations", metrics.conversations_total?.toLocaleString() || "—"],
+    ["Resolution Rate", `${metrics.resolution_rate || "—"}%`],
+    ["Leads Generated", metrics.leads_total?.toLocaleString() || "—"],
+    ["Hot Leads", metrics.hot_leads?.toLocaleString() || "—"],
+    ["Converted Leads", metrics.converted_leads?.toLocaleString() || "—"],
+    ["Lead Conversion", `${metrics.lead_conversion_rate || "—"}%`],
+    ["Avg Response", `${metrics.avg_response_seconds || "—"} sec`],
+    ["Automation Success", `${metrics.automation_success_rate || "—"}%`],
   ];
-
-  const columnCount = 2;
-  const columnGap = 16;
-  const usableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  const columnWidth = (usableWidth - columnGap) / columnCount;
-  const rowHeight = 36;
-  const startY = doc.y;
-
-  kpis.forEach((kpi, idx) => {
-    const col = idx % columnCount;
-    const row = Math.floor(idx / columnCount);
-    const x = doc.page.margins.left + col * (columnWidth + columnGap);
-    const y = startY + row * rowHeight;
-
-    doc
-      .fontSize(9)
-      .fillColor(COLORS.muted)
-      .text(kpi.label, x, y, { width: columnWidth });
-
-    doc
-      .fontSize(15)
-      .fillColor(COLORS.text)
-      .text(kpi.value, x, y + 12, { width: columnWidth });
+  
+  let y = doc.y + 15;
+  kpis.forEach(([label, value], i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const x = 50 + col * 270;
+    const rowY = y + row * 40;
+    
+    doc.fontSize(10).font("Helvetica").fillColor("#666666")
+      .text(label, x, rowY, { width: 150 });
+    doc.fontSize(14).font("Helvetica-Bold").fillColor("#1a1a1a")
+      .text(value, x, rowY + 18, { width: 150 });
   });
-
-  doc.y = startY + Math.ceil(kpis.length / columnCount) * rowHeight + 6;
+  
+  doc.y = y + 100;
 }
 
-function drawLineChart(doc, { title, series, width = 480, height = 180 }) {
-  ensureSpace(doc, height + 40);
-
-  drawSectionTitle(doc, title);
-
-  const x = doc.page.margins.left;
-  const y = doc.y;
-  const padding = 18;
-  const innerWidth = width - padding * 2;
-  const innerHeight = height - padding * 2;
-
-  doc.save();
-  doc.rect(x, y, width, height).stroke(COLORS.border);
-
-  const values = series.map((point) => Number(point.value) || 0);
-  const maxValue = Math.max(...values, 1);
-
-  const stepX = series.length > 1 ? innerWidth / (series.length - 1) : 0;
-
-  const points = series.map((point, idx) => {
-    const px = x + padding + stepX * idx;
-    const py = y + padding + innerHeight - (Number(point.value) || 0) / maxValue * innerHeight;
-    return { x: px, y: py };
-  });
-
-  if (points.length > 0) {
-    doc
-      .lineWidth(2)
-      .strokeColor(COLORS.chart)
-      .moveTo(points[0].x, points[0].y);
-
-    points.slice(1).forEach((point) => {
-      doc.lineTo(point.x, point.y);
-    });
-
-    doc.stroke();
-
-    doc
-      .lineWidth(0.5)
-      .fillColor(COLORS.chartFill)
-      .fillOpacity(0.25)
-      .moveTo(points[0].x, y + height - padding);
-
-    points.forEach((point) => {
-      doc.lineTo(point.x, point.y);
-    });
-
-    doc
-      .lineTo(points[points.length - 1].x, y + height - padding)
-      .closePath()
-      .fill();
+function drawChannelSplit(doc, metrics) {
+  doc.fontSize(16).font("Helvetica-Bold").fillColor("#1a1a1a")
+    .text("Channel Split", 50, doc.y + 20);
+  
+  const channels = metrics.channel_split || {};
+  const total = (channels.web_widget || 0) + (channels.whatsapp || 0) + (channels.instagram || 0);
+  
+  if (total > 0) {
+    const items = [
+      ["Web Widget", channels.web_widget, ((channels.web_widget / total) * 100).toFixed(1) + "%"],
+      ["WhatsApp", channels.whatsapp, ((channels.whatsapp / total) * 100).toFixed(1) + "%"],
+      ["Instagram", channels.instagram, ((channels.instagram / total) * 100).toFixed(1) + "%"],
+    ];
+    
+    drawSimpleTable(doc, ["Channel", "Conversations", "Percentage"], items);
   }
-
-  doc
-    .fillColor(COLORS.muted)
-    .fontSize(8)
-    .text(String(maxValue), x, y - 12, { width: 40 });
-
-  const firstLabel = series[0]?.label || "";
-  const lastLabel = series[series.length - 1]?.label || "";
-
-  doc
-    .fillColor(COLORS.muted)
-    .fontSize(8)
-    .text(firstLabel, x, y + height + 4, { width: 60 });
-
-  doc
-    .fillColor(COLORS.muted)
-    .fontSize(8)
-    .text(lastLabel, x + width - 60, y + height + 4, { width: 60, align: "right" });
-
-  doc.restore();
-
-  doc.y = y + height + 24;
 }
 
-function drawBarChart(doc, { title, data, width = 480, height = 180 }) {
-  ensureSpace(doc, height + 40);
-
-  drawSectionTitle(doc, title);
-
-  const x = doc.page.margins.left;
-  const y = doc.y;
-  const padding = 18;
-  const innerWidth = width - padding * 2;
-  const innerHeight = height - padding * 2;
-
-  doc.save();
-  doc.rect(x, y, width, height).stroke(COLORS.border);
-
-  const values = data.map((item) => Number(item.value) || 0);
-  const maxValue = Math.max(...values, 1);
-  const step = data.length > 0 ? innerWidth / data.length : innerWidth;
-  const barWidth = step * 0.6;
-
-  data.forEach((item, idx) => {
-    const barHeight = (Number(item.value) || 0) / maxValue * innerHeight;
-    const barX = x + padding + idx * step + (step - barWidth) / 2;
-    const barY = y + padding + innerHeight - barHeight;
-
-    doc
-      .fillColor(COLORS.chart)
-      .rect(barX, barY, barWidth, barHeight)
-      .fill();
-
-    doc
-      .fillColor(COLORS.muted)
-      .fontSize(8)
-      .text(String(item.value || 0), barX, barY - 10, {
-        width: barWidth,
-        align: "center",
-      });
-
-    doc
-      .fillColor(COLORS.muted)
-      .fontSize(8)
-      .text(String(item.label || ""), barX, y + height + 4, {
-        width: barWidth,
-        align: "center",
-      });
-  });
-
-  doc.restore();
-
-  doc.y = y + height + 24;
-}
-
-function drawNarrativeSection(doc, title, items) {
-  const list = Array.isArray(items) ? items : [];
-
-  drawSectionTitle(doc, title);
-
-  if (list.length === 0) {
-    doc.fontSize(10).fillColor(COLORS.muted).text("No entries.");
-    doc.moveDown(0.6);
-    return;
+function drawTopIntents(doc, metrics) {
+  doc.fontSize(16).font("Helvetica-Bold").fillColor("#1a1a1a")
+    .text("Top Intents", 50, doc.y + 20);
+  
+  const intents = metrics.top_intents || [];
+  if (intents.length > 0) {
+    const items = intents.map((intent, i) => [
+      String(i + 1),
+      intent.intent,
+      intent.count.toLocaleString(),
+    ]);
+    drawSimpleTable(doc, ["#", "Intent", "Count"], items);
+  } else {
+    doc.fontSize(11).font("Helvetica").fillColor("#666666")
+      .text("No intent data available for this period.", 50, doc.y + 10);
   }
-
-  list.forEach((item) => {
-    doc
-      .fontSize(10)
-      .fillColor(COLORS.text)
-      .text(`- ${item}`);
-  });
-
-  doc.moveDown(0.4);
 }
 
-export async function buildMonthlyReportPdf({ workspaceName, report, analytics }) {
-  const doc = new PDFDocument({ size: "A4", margin: PAGE_MARGIN });
-  const chunks = [];
-
-  doc.on("data", (chunk) => chunks.push(chunk));
-
-  const done = new Promise((resolve, reject) => {
-    doc.on("end", resolve);
-    doc.on("error", reject);
-  });
-
-  const metrics = report.metrics_snapshot || {};
-  const narrative = report.report_json || {};
-
-  const monthLabel = formatMonthLabel(report.month_key);
-  const planLabel = report.plan || "growth";
-  const modelName = report.model_name || "openai/gpt-4o-mini";
-
-  doc
-    .fontSize(20)
-    .fillColor(COLORS.text)
-    .text("Monthly Business Review", { align: "left" });
-
-  doc
-    .fontSize(11)
-    .fillColor(COLORS.muted)
-    .text(`Workspace: ${workspaceName}`, { align: "left" });
-
-  doc
-    .fontSize(11)
-    .fillColor(COLORS.muted)
-    .text(`Month: ${monthLabel}`, { align: "left" });
-
-  doc
-    .fontSize(11)
-    .fillColor(COLORS.muted)
-    .text(`Plan: ${planLabel} | Model: ${modelName}`, { align: "left" });
-
-  doc.moveDown(1.2);
-
-  drawSectionTitle(doc, "KPI Summary");
-  drawKpiGrid(doc, metrics);
-
-  const conversationSeries = analytics?.series?.conversations || [];
-  const leadSeries = analytics?.series?.leads || [];
-
-  drawLineChart(doc, {
-    title: "Daily conversations",
-    series: conversationSeries,
-  });
-
-  drawLineChart(doc, {
-    title: "Daily leads",
-    series: leadSeries,
-  });
-
-  const channelRows = [
-    { label: "Web", value: analytics?.channels?.web_widget ?? 0 },
-    { label: "WhatsApp", value: analytics?.channels?.whatsapp ?? 0 },
-    { label: "Instagram", value: analytics?.channels?.instagram ?? 0 },
-  ];
-
-  drawBarChart(doc, {
-    title: "Channel split",
-    data: channelRows,
-  });
-
-  const funnelRows = (analytics?.funnel?.stages || []).map((stage) => ({
-    label: stage.stage,
-    value: stage.count,
-  }));
-
-  if (funnelRows.length > 0) {
-    drawBarChart(doc, {
-      title: "Lead funnel",
-      data: funnelRows,
+function drawListSection(doc, title, items) {
+  doc.fontSize(14).font("Helvetica-Bold").fillColor("#1a1a1a")
+    .text(title, 50, doc.y + 15);
+  
+  if (items && items.length > 0) {
+    items.forEach((item, i) => {
+      doc.fontSize(11).font("Helvetica").fillColor("#333333")
+        .text(`${i + 1}. ${item}`, 70, doc.y + 8, { width: 460 });
     });
+  } else {
+    doc.fontSize(11).font("Helvetica").fillColor("#666666")
+      .text("None", 70, doc.y + 8);
   }
-
-  ensureSpace(doc, 120);
-  drawSectionTitle(doc, "Executive summary");
-  doc
-    .fontSize(11)
-    .fillColor(COLORS.text)
-    .text(String(narrative.executive_summary || "Summary unavailable."));
-  doc.moveDown(0.6);
-
-  drawNarrativeSection(doc, "Wins", narrative.wins);
-  drawNarrativeSection(doc, "Risks", narrative.risks);
-  drawNarrativeSection(doc, "Recommended actions", narrative.recommended_actions);
-  drawNarrativeSection(doc, "Cost watchouts", narrative.cost_watchouts);
-
-  const topIntents = analytics?.top_intents || [];
-  if (topIntents.length > 0) {
-    drawSectionTitle(doc, "Top intents");
-    topIntents.forEach((intent) => {
-      const label = intent.intent || "Unknown";
-      const count = Number(intent.count) || 0;
-      doc
-        .fontSize(10)
-        .fillColor(COLORS.text)
-        .text(`- ${label}: ${count}`);
-    });
-  }
-
-  doc.end();
-
-  await done;
-  return Buffer.concat(chunks);
+  
+  doc.moveDown(1);
 }
+
+function drawSimpleTable(doc, headers, rows) {
+  const colWidths = [200, 150, 150];
+  const startX = 50;
+  let y = doc.y + 10;
+  
+  // Header
+  doc.fontSize(10).font("Helvetica-Bold").fillColor("#ffffff");
+  doc.rect(startX, y, 500, 25).fill("#1a1a1a");
+  headers.forEach((header, i) => {
+    doc.fillColor("#ffffff").text(header, startX + colWidths.slice(0, i).reduce((a, b) => a + b, 0) + 5, y + 6, { width: colWidths[i] });
+  });
+  y += 30;
+  
+  // Rows
+  rows.forEach((row, rowIndex) => {
+    const bgColor = rowIndex % 2 === 0 ? "#fafafa" : "#ffffff";
+    doc.rect(startX, y, 500, 22).fill(bgColor);
+    doc.fillColor("#333333").fontSize(9).font("Helvetica");
+    row.forEach((cell, i) => {
+      doc.text(String(cell), startX + colWidths.slice(0, i).reduce((a, b) => a + b, 0) + 5, y + 4, { width: colWidths[i] });
+    });
+    y += 25;
+  });
+  
+  // Border
+  doc.rect(startX, y - rows.length * 25 - 25, 500, rows.length * 25 + 25).strokeColor("#e0e0e0").stroke();
+  
+  doc.y = y + 15;
+}
+
+function formatCurrency(paise, currency = "INR") {
+  const amount = paise / 100;
+  if (currency === "INR") {
+    return `₹${amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+  return `${currency} ${amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+}
+
+export { generateInvoicePDF, generateMonthlyReportPDF };

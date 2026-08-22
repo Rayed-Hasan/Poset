@@ -1346,6 +1346,82 @@ CREATE INDEX IF NOT EXISTS idx_llm_usage_events_workspace_provider_created_at
 
 CREATE INDEX IF NOT EXISTS idx_llm_usage_events_workspace_model_created_at
     ON llm_usage_events (workspace_id, model, created_at DESC);
+-- =============================================================================
+-- Migration 027: Billing cycle tracking + Trial expiry automation
+-- =============================================================================
+
+-- Add billing_cycle_start for accurate cycle tracking
+ALTER TABLE workspaces
+  ADD COLUMN IF NOT EXISTS billing_cycle_start TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS trial_converted BOOLEAN DEFAULT false;
+
+-- Update existing workspaces to have billing_cycle_start
+UPDATE workspaces
+SET billing_cycle_start = date_trunc('month', COALESCE(plan_expires_at, created_at))
+WHERE billing_cycle_start IS NULL;
+
+-- Function: Check and expire trials daily
+CREATE OR REPLACE FUNCTION expire_trials()
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  rows_updated INTEGER;
+BEGIN
+  -- Expire trials that have ended and haven't converted
+  UPDATE workspaces
+  SET
+    plan = 'starter',
+    plan_expires_at = NULL,
+    trial_converted = false,
+    is_usage_locked = true,
+    updated_at = now()
+  WHERE trial_ends_at IS NOT NULL
+    AND trial_ends_at < now()
+    AND trial_converted = false
+    AND plan != 'starter';
+
+  GET DIAGNOSTICS rows_updated = ROW_COUNT;
+  RETURN rows_updated;
+END;
+$$;
+
+-- Function: Check and downgrade expired subscriptions
+CREATE OR REPLACE FUNCTION expire_subscriptions()
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  rows_updated INTEGER;
+BEGIN
+  -- Downgrade expired paid plans to starter
+  UPDATE workspaces
+  SET
+    plan = 'starter',
+    plan_expires_at = NULL,
+    is_usage_locked = true,
+    updated_at = now()
+  WHERE plan IN ('growth', 'scale')
+    AND plan_expires_at IS NOT NULL
+    AND plan_expires_at < now()
+    AND razorpay_subscription_id IS NULL; -- Only if no active subscription
+
+  GET DIAGNOSTICS rows_updated = ROW_COUNT;
+  RETURN rows_updated;
+END;
+$$;
+
+-- Index for trial expiry queries
+CREATE INDEX IF NOT EXISTS idx_workspaces_trial_ends
+  ON workspaces(trial_ends_at)
+  WHERE trial_ends_at IS NOT NULL AND trial_converted = false;
+
+CREATE INDEX IF NOT EXISTS idx_workspaces_plan_expires
+  ON workspaces(plan_expires_at)
+  WHERE plan_expires_at IS NOT NULL AND plan IN ('growth', 'scale');
 
 ALTER TABLE llm_usage_events ENABLE ROW LEVEL SECURITY;
 

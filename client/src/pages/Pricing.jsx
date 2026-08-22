@@ -16,8 +16,8 @@ const plans = [
     badge: null,
     desc: 'Start with AI support on your website. Add WhatsApp when you\'re ready.',
     monthly: 1299,
-    annualMonthly: 1082,
-    annualYearly: 12990,
+    annualMonthly: 1039,
+    annualYearly: 12471,
     cta: 'Start 7-day free trial',
     ctaNote: 'No credit card required',
     features: [
@@ -42,8 +42,8 @@ const plans = [
     badge: 'Most Popular',
     desc: 'For businesses ready to automate support and qualify leads on WhatsApp.',
     monthly: 2999,
-    annualMonthly: 2499,
-    annualYearly: 29990,
+    annualMonthly: 2399,
+    annualYearly: 28790,
     cta: 'Start 7-day free trial',
     ctaNote: 'No credit card required',
     features: [
@@ -68,8 +68,8 @@ const plans = [
     badge: null,
     desc: 'For high-volume businesses and agencies managing multiple brands.',
     monthly: 7999,
-    annualMonthly: 6666,
-    annualYearly: 79990,
+    annualMonthly: 6399,
+    annualYearly: 76790,
     cta: 'Talk to sales',
     ctaNote: 'or start a 7-day trial',
     features: [
@@ -221,7 +221,7 @@ const PricingPage = () => {
                   isAnnual ? 'bg-[#161512] text-[#f6f1e8]' : 'text-[#756d5f]'
                 }`}
               >
-                Annual (save 17%)
+                Annual (save 20%)
               </button>
             </div>
           </div>

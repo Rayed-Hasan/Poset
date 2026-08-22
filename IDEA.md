@@ -1,0 +1,1 @@
+AI-powered customer communication platform revolutionising how businesses handle customer support, sales, and engagement across multiple digital channels. built to address the universal challenge of lost revenue due to poor communication, the platform serves businesses of all sizes - from startups to enterprises - who cannot afford to miss customer opportunities

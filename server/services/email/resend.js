@@ -249,3 +249,172 @@ export async function sendMonthlyReportEmail({
     html,
   });
 }
+
+/**
+ * Send trial expiry email to workspace owner.
+ */
+export async function sendTrialExpiryEmail({ to, workspaceName, plan, trialEndedAt }) {
+  const dashboardUrl = `${process.env.ALLOWED_ORIGIN || "https://app.poset.ai"}/dashboard/billing`;
+  const endedDate = new Date(trialEndedAt).toLocaleDateString("en-IN", { 
+    day: "numeric", 
+    month: "long", 
+    year: "numeric" 
+  });
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #FAFAF8; padding: 40px 20px; margin: 0;">
+      <div style="max-width: 560px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 16px; overflow: hidden;">
+        <div style="background: #DC2626; padding: 24px 32px;">
+          <p style="color: #FFFFFF; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin: 0;">poset - TRIAL EXPIRED</p>
+        </div>
+
+        <div style="padding: 32px;">
+          <h1 style="font-size: 22px; font-weight: 700; color: #0A0A0A; margin: 0 0 8px;">
+            Your ${plan} trial has ended
+          </h1>
+          <p style="font-size: 14px; color: #6B6B6B; margin: 0 0 24px;">
+            Workspace: <strong style="color: #0A0A0A;">${escapeHtml(workspaceName)}</strong> · Trial ended: ${endedDate}
+          </p>
+
+          <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
+            <p style="font-size: 12px; font-weight: 700; color: #991B1B; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 12px;">What happened</p>
+            <p style="font-size: 14px; color: #7F1D1D; margin: 0; line-height: 1.6;">
+              Your 7-day free trial of the ${plan} plan has expired. Your workspace has been downgraded to the <strong>Starter (free) plan</strong> with usage limits applied.
+            </p>
+          </div>
+
+          <p style="font-size: 14px; color: #4B4B4B; margin: 0 0 16px; line-height: 1.6;">
+            To continue using ${plan} features without limits, upgrade your plan:
+          </p>
+
+          <a href="${dashboardUrl}" style="display: inline-block; background: #0A0A0A; color: #FAFAF8; text-decoration: none; font-size: 13px; font-weight: 700; padding: 14px 28px; border-radius: 10px; letter-spacing: 0.03em; margin-bottom: 24px;">
+            Upgrade to ${plan} ->
+          </a>
+
+          <p style="font-size: 12px; color: #6B6B6B; margin: 0;">
+            Questions? <a href="mailto:support@poset.ai" style="color: #0A0A0A;">Contact support</a> — we're happy to help.
+          </p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  return sendEmail({
+    to,
+    subject: `Your ${plan} trial has ended — upgrade to continue`,
+    html,
+  });
+}
+
+/**
+ * Send subscription expiry email.
+ */
+export async function sendSubscriptionExpiryEmail({ to, workspaceName, plan, expiredAt }) {
+  const dashboardUrl = `${process.env.ALLOWED_ORIGIN || "https://app.poset.ai"}/dashboard/billing`;
+  const expiredDate = new Date(expiredAt).toLocaleDateString("en-IN", { 
+    day: "numeric", 
+    month: "long", 
+    year: "numeric" 
+  });
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #FAFAF8; padding: 40px 20px; margin: 0;">
+      <div style="max-width: 560px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 16px; overflow: hidden;">
+        <div style="background: #DC2626; padding: 24px 32px;">
+          <p style="color: #FFFFFF; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin: 0;">poset - SUBSCRIPTION EXPIRED</p>
+        </div>
+
+        <div style="padding: 32px;">
+          <h1 style="font-size: 22px; font-weight: 700; color: #0A0A0A; margin: 0 0 8px;">
+            Your ${plan} subscription has expired
+          </h1>
+          <p style="font-size: 14px; color: #6B6B6B; margin: 0 0 24px;">
+            Workspace: <strong style="color: #0A0A0A;">${escapeHtml(workspaceName)}</strong> · Expired: ${expiredDate}
+          </p>
+
+          <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
+            <p style="font-size: 12px; font-weight: 700; color: #991B1B; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 12px;">What happened</p>
+            <p style="font-size: 14px; color: #7F1D1D; margin: 0; line-height: 1.6;">
+              Your ${plan} subscription has expired and was not renewed. Your workspace has been downgraded to the <strong>Starter (free) plan</strong> with usage limits applied.
+            </p>
+          </div>
+
+          <a href="${dashboardUrl}" style="display: inline-block; background: #0A0A0A; color: #FAFAF8; text-decoration: none; font-size: 13px; font-weight: 700; padding: 14px 28px; border-radius: 10px; letter-spacing: 0.03em; margin-bottom: 24px;">
+            Resubscribe to ${plan} ->
+          </a>
+
+          <p style="font-size: 12px; color: #6B6B6B; margin: 0;">
+            Need help? <a href="mailto:support@poset.ai" style="color: #0A0A0A;">Contact support</a>
+          </p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  return sendEmail({
+    to,
+    subject: `Your ${plan} subscription has expired`,
+    html,
+  });
+}
+
+/**
+ * Send trial ending soon reminder email (3 days before).
+ */
+export async function sendTrialEndingSoonEmail({ to, workspaceName, plan, trialEndsAt, daysLeft }) {
+  const dashboardUrl = `${process.env.ALLOWED_ORIGIN || "https://app.poset.ai"}/dashboard/billing`;
+  const endDate = new Date(trialEndsAt).toLocaleDateString("en-IN", { 
+    day: "numeric", 
+    month: "long", 
+    year: "numeric" 
+  });
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #FAFAF8; padding: 40px 20px; margin: 0;">
+      <div style="max-width: 560px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 16px; overflow: hidden;">
+        <div style="background: #F59E0B; padding: 24px 32px;">
+          <p style="color: #FFFFFF; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin: 0;">poset - TRIAL ENDING SOON</p>
+        </div>
+
+        <div style="padding: 32px;">
+          <h1 style="font-size: 22px; font-weight: 700; color: #0A0A0A; margin: 0 0 8px;">
+            Your trial ends in ${daysLeft} days
+          </h1>
+          <p style="font-size: 14px; color: #6B6B6B; margin: 0 0 24px;">
+            Workspace: <strong style="color: #0A0A0A;">${escapeHtml(workspaceName)}</strong> · Trial ends: ${endDate}
+          </p>
+
+          <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
+            <p style="font-size: 12px; font-weight: 700; color: #92400E; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 12px;">Action required</p>
+            <p style="font-size: 14px; color: #78350F; margin: 0; line-height: 1.6;">
+              Your 7-day free trial of the ${plan} plan ends on <strong>${endDate}</strong>. After that, your workspace will be downgraded to the Starter (free) plan with usage limits.
+            </p>
+          </div>
+
+          <a href="${dashboardUrl}" style="display: inline-block; background: #0A0A0A; color: #FAFAF8; text-decoration: none; font-size: 13px; font-weight: 700; padding: 14px 28px; border-radius: 10px; letter-spacing: 0.03em; margin-bottom: 24px;">
+            Upgrade now to keep ${plan} features ->
+          </a>
+
+          <p style="font-size: 12px; color: #6B6B6B; margin: 0;">
+            Questions? <a href="mailto:support@poset.ai" style="color: #0A0A0A;">Contact support</a>
+          </p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  return sendEmail({
+    to,
+    subject: `Your ${plan} trial ends in ${daysLeft} days — upgrade to continue`,
+    html,
+  });
+}

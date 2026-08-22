@@ -1,12 +1,15 @@
 # =============================================================================
 # poset Deploy Pipeline
-# Auto-deploy backend to Oracle Cloud on main with health-check rollback safety.
+# Deploys backend to Oracle Cloud ONLY after CI passes on main.
 # =============================================================================
 
 name: Deploy
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types:
+      - completed
     branches:
       - main
   workflow_dispatch:
@@ -28,6 +31,7 @@ jobs:
   deploy-backend:
     name: Deploy Backend to Oracle Cloud
     runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -165,4 +169,4 @@ jobs:
 
             docker image prune -f >/dev/null 2>&1 || true
             echo "Deployment successful with image $NEW_IMAGE"
-          EOF
+            EOF

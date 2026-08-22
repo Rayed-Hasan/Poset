@@ -74,6 +74,10 @@ export function createMockRequest(overrides = {}) {
     path: '/',
     originalUrl: '/',
     id: 'test-request-id',
+    get: function(headerName) {
+      const lower = headerName.toLowerCase();
+      return this.headers?.[lower] || this.headers?.[headerName];
+    },
     ...overrides,
   };
 }

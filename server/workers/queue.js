@@ -99,6 +99,19 @@ export const inboundWebhookRetryQueue = new Queue("incoming-webhook-retries", {
   },
 });
 
+export const evaluationQueue = new Queue("evaluation", {
+  connection,
+  defaultJobOptions: {
+    attempts: 3,
+    backoff: {
+      type: "exponential",
+      delay: 10000,
+    },
+    removeOnComplete: 50,
+    removeOnFail: 100,
+  },
+});
+
 /**
  * Schedule monthly usage reset at midnight UTC on the first day of each month.
  * Job id is fixed for deduplication.

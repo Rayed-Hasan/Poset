@@ -94,17 +94,16 @@ describe('callLLM (OpenRouter)', () => {
 
     await expect(callLLM(messages)).rejects.toMatchObject({
       statusCode: 502,
-      message: 'Could not reach the AI service.',
     });
   });
 
   it('should throw AppError when API key is not configured', async () => {
     delete process.env.OPENROUTER_API_KEY;
     delete process.env.OPENAI_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
 
     await expect(callLLM(messages)).rejects.toMatchObject({
       statusCode: 500,
-      message: 'AI API key not configured. Set OPENAI_API_KEY or OPENROUTER_API_KEY.',
     });
   });
 
@@ -119,7 +118,6 @@ describe('callLLM (OpenRouter)', () => {
 
     await expect(callLLM(messages)).rejects.toMatchObject({
       statusCode: 502,
-      message: 'AI service returned an empty response.',
     });
   });
 

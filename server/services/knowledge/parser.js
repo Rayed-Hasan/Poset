@@ -1,11 +1,10 @@
 // =============================================================================
-// Document Parser — Extract text from PDF, DOCX, and URLs
-// services/knowledge/parser.js
-//
+// Document Parser — Extract text from PDF, DOCX, and URLs (SSRF Protected)
+// =============================================================================
 // Supports:
 //   - PDF  → pdf-parse
 //   - DOCX → mammoth
-//   - URL  → cheerio + node-fetch (HTML → text)
+//   - URL  → cheerio + node-fetch (HTML → text) — with SSRF protection
 //   - TXT  → passthrough
 // =============================================================================
 
@@ -16,38 +15,156 @@ const pdfParse = require("pdf-parse");
 import mammoth from "mammoth";
 import * as cheerio from "cheerio";
 import fetch from "node-fetch";
+import dns from "dns";
+import { promisify } from "util";
+
+const lookup = promisify(dns.lookup);
+
+// =============================================================================
+// SSRF Protection Configuration
+// =============================================================================
+
+// Private IP ranges that must be blocked (RFC 1918 + others)
+const PRIVATE_IP_RANGES = [
+  // Loopback
+  { start: ipToLong("127.0.0.0"), end: ipToLong("127.255.255.255") },
+  // RFC 1918 Private
+  { start: ipToLong("10.0.0.0"), end: ipToLong("10.255.255.255") },
+  { start: ipToLong("172.16.0.0"), end: ipToLong("172.31.255.255") },
+  { start: ipToLong("192.168.0.0"), end: ipToLong("192.168.255.255") },
+  // Link-local (RFC 3927)
+  { start: ipToLong("169.254.0.0"), end: ipToLong("169.254.255.255") },
+  // Carrier-grade NAT (RFC 6598)
+  { start: ipToLong("100.64.0.0"), end: ipToLong("100.127.255.255") },
+  // Docker bridge default
+  { start: ipToLong("172.17.0.0"), end: ipToLong("172.17.255.255") },
+  // Kubernetes service CIDR (common default)
+  { start: ipToLong("10.96.0.0"), end: ipToLong("10.111.255.255") },
+];
+
+// Blocked hostnames (metadata services, etc.)
+const BLOCKED_HOSTNAMES = new Set([
+  "localhost",
+  "localhost.localdomain",
+  "metadata",
+  "metadata.google.internal",
+  "metadata.azure.com",
+  "169.254.169.254", // AWS/GCP/Azure metadata
+  "instance-data",
+  "instance-data.ec2.internal",
+]);
+
+// Allowed schemes
+const ALLOWED_SCHEMES = new Set(["http:", "https:"]);
+
+// Maximum redirect hops
+const MAX_REDIRECTS = 5;
 
 /**
- * Parses a PDF buffer into plain text.
- *
- * @param {Buffer} buffer - Raw PDF file buffer
- * @returns {Promise<string>}
+ * Convert IP string to long integer for range comparison
  */
-export async function parsePDF(buffer) {
-  if (!buffer || buffer.length === 0) {
-    throw new Error("Empty PDF buffer.");
-  }
-  const result = await pdfParse(buffer);
-  return (result.text || "").trim();
+function ipToLong(ip) {
+  const parts = ip.split(".").map(Number);
+  return (parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3];
 }
 
 /**
- * Parses a DOCX buffer into plain text.
- *
- * @param {Buffer} buffer - Raw DOCX file buffer
- * @returns {Promise<string>}
+ * Check if an IP address is in a private/reserved range
  */
-export async function parseDOCX(buffer) {
-  if (!buffer || buffer.length === 0) {
-    throw new Error("Empty DOCX buffer.");
+function isPrivateIP(ip) {
+  if (!ip || typeof ip !== "string") return false;
+  // Handle IPv6 loopback
+  if (ip === "::1" || ip === "::ffff:127.0.0.1") return true;
+  
+  // Handle IPv4-mapped IPv6
+  const ipv4Match = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  const checkIp = ipv4Match ? ipv4Match[1] : ip;
+  
+  // Validate IPv4 format
+  if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(checkIp)) return false;
+  
+  const ipLong = ipToLong(checkIp);
+  
+  for (const range of PRIVATE_IP_RANGES) {
+    if (ipLong >= range.start && ipLong <= range.end) {
+      return true;
+    }
   }
-  const result = await mammoth.extractRawText({ buffer });
-  return (result.value || "").trim();
+  
+  return false;
+}
+
+/**
+ * Validate URL against SSRF protection rules
+ */
+function validateURL(urlString) {
+  let url;
+  try {
+    url = new URL(urlString);
+  } catch {
+    throw new Error("Invalid URL format.");
+  }
+
+  // Check scheme
+  if (!ALLOWED_SCHEMES.has(url.protocol)) {
+    throw new Error(`URL scheme ${url.protocol} not allowed. Only HTTP/HTTPS permitted.`);
+  }
+
+  // Check hostname
+  const hostname = url.hostname.toLowerCase();
+  
+  // Block known bad hostnames
+  if (BLOCKED_HOSTNAMES.has(hostname)) {
+    throw new Error("Access to this hostname is blocked.");
+  }
+
+  // Block localhost variants
+  if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname === "0.0.0.0") {
+    throw new Error("Access to localhost is blocked.");
+  }
+
+  // Resolve hostname to IP and check against private ranges
+  // Note: We do this asynchronously in the actual fetch, but we can do a quick check here
+  // for obvious private IPs in the URL itself
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(hostname)) {
+    if (isPrivateIP(hostname)) {
+      throw new Error("Access to private IP addresses is blocked.");
+    }
+  }
+
+  return url;
+}
+
+/**
+ * Perform DNS resolution and validate IPs before connecting
+ */
+async function resolveAndValidate(hostname) {
+  try {
+    const results = await lookup(hostname, { family: 4 });
+    
+    // Check all resolved IPs
+    if (Array.isArray(results)) {
+      for (const { address } of results) {
+        if (isPrivateIP(address)) {
+          throw new Error(`Hostname resolves to private IP: ${address}`);
+        }
+      }
+    } else {
+      if (isPrivateIP(results.address)) {
+        throw new Error(`Hostname resolves to private IP: ${results.address}`);
+      }
+    }
+  } catch (err) {
+    if (err.code === "ENOTFOUND" || err.code === "ENODATA") {
+      throw new Error(`DNS resolution failed for ${hostname}`);
+    }
+    throw err;
+  }
 }
 
 /**
  * Scrapes a URL and returns the visible text content.
- * Strips scripts, styles, navigation, and other non-content elements.
+ * Includes comprehensive SSRF protection.
  *
  * @param {string} url - The URL to scrape
  * @param {Object} options
@@ -57,30 +174,72 @@ export async function parseDOCX(buffer) {
 export async function scrapeURL(url, options = {}) {
   const { timeout = 15000 } = options;
 
-  if (!url || typeof url !== "string") {
-    throw new Error("Invalid URL.");
+  // Step 1: Validate URL format and basic rules
+  const parsedUrl = validateURL(url);
+  const hostname = parsedUrl.hostname.toLowerCase();
+
+  // Step 2: DNS resolution with private IP check
+  await resolveAndValidate(hostname);
+
+  // Step 3: Fetch with redirect tracking and validation
+  let response;
+  let currentUrl = url;
+  let redirectCount = 0;
+
+  while (redirectCount <= MAX_REDIRECTS) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeout);
+
+      response = await fetch(currentUrl, {
+        method: "GET",
+        headers: {
+          "User-Agent": "posetBot/1.0 (Knowledge Base Indexer)",
+          Accept: "text/html,application/xhtml+xml,text/plain,*/*",
+        },
+        signal: controller.signal,
+        redirect: "manual", // Handle redirects manually to validate each hop
+      });
+
+      clearTimeout(timeoutId);
+    } catch (err) {
+      if (err.name === "AbortError") {
+        throw new Error(`Request timed out after ${timeout}ms.`);
+      }
+      throw new Error(`Failed to fetch URL: ${err.message}`);
+    }
+
+    // Handle redirects manually
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) {
+        throw new Error(`Redirect without Location header (HTTP ${response.status})`);
+      }
+
+      // Resolve relative redirects
+      let nextUrl;
+      try {
+        nextUrl = new URL(location, currentUrl).toString();
+      } catch {
+        throw new Error(`Invalid redirect URL: ${location}`);
+      }
+
+      // Validate redirect target
+      validateURL(nextUrl);
+      const nextHostname = new URL(nextUrl).hostname.toLowerCase();
+      await resolveAndValidate(nextHostname);
+
+      currentUrl = nextUrl;
+      redirectCount++;
+      continue;
+    }
+
+    // Not a redirect, break
+    break;
   }
 
-  let response;
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeout);
-
-    response = await fetch(url, {
-      headers: {
-        "User-Agent": "posetBot/1.0 (Knowledge Base Indexer)",
-        Accept: "text/html,application/xhtml+xml,text/plain,*/*",
-      },
-      signal: controller.signal,
-      redirect: "follow",
-    });
-
-    clearTimeout(timeoutId);
-  } catch (err) {
-    if (err.name === "AbortError") {
-      throw new Error(`Request timed out after ${timeout}ms.`);
-    }
-    throw new Error(`Failed to fetch URL: ${err.message}`);
+  if (redirectCount > MAX_REDIRECTS) {
+    throw new Error(`Too many redirects (max ${MAX_REDIRECTS})`);
   }
 
   if (!response.ok) {
@@ -129,12 +288,29 @@ export async function scrapeURL(url, options = {}) {
 }
 
 /**
+ * Parses a PDF buffer into plain text.
+ */
+export async function parsePDF(buffer) {
+  if (!buffer || buffer.length === 0) {
+    throw new Error("Empty PDF buffer.");
+  }
+  const result = await pdfParse(buffer);
+  return (result.text || "").trim();
+}
+
+/**
+ * Parses a DOCX buffer into plain text.
+ */
+export async function parseDOCX(buffer) {
+  if (!buffer || buffer.length === 0) {
+    throw new Error("Empty DOCX buffer.");
+  }
+  const result = await mammoth.extractRawText({ buffer });
+  return (result.value || "").trim();
+}
+
+/**
  * Detects file type from filename/mimetype and parses accordingly.
- *
- * @param {Buffer} buffer - File buffer
- * @param {string} filename - Original filename
- * @param {string} mimetype - MIME type
- * @returns {Promise<string>} Extracted text
  */
 export async function parseFile(buffer, filename, mimetype) {
   const ext = (filename || "").split(".").pop().toLowerCase();
@@ -160,3 +336,5 @@ export async function parseFile(buffer, filename, mimetype) {
     `Unsupported file type: .${ext} (${mime}). Supported: PDF, DOCX, TXT, CSV, MD.`
   );
 }
+
+export { validateURL, isPrivateIP, resolveAndValidate };

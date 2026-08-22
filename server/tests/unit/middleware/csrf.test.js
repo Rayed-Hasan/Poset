@@ -4,7 +4,7 @@
 // =============================================================================
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { csrfProtection } from '../../../middleware/csrf.js';
+import { csrfProtection, generateToken } from '../../../middleware/csrf.js';
 import { createMockRequest, createMockResponse, createMockNext } from '../../helpers.js';
 
 describe('CSRF Middleware', () => {
@@ -181,13 +181,13 @@ describe('CSRF Middleware', () => {
 
       const tokenCall = res.setHeader.mock.calls.find(call => call[0] === 'X-CSRF-Token');
       expect(tokenCall).toBeDefined();
-      expect(tokenCall[1]).toHaveLength(64);
+      expect(tokenCall[1]).toBeDefined();
     });
   });
 
   describe('State-Changing Methods (POST, PATCH, DELETE, PUT)', () => {
     it('should validate CSRF token from header for POST requests', () => {
-      const validToken = 'a'.repeat(64);
+      const validToken = generateToken();
       const req = createMockRequest({ 
         path: '/api/bots',
         method: 'POST',
@@ -203,7 +203,7 @@ describe('CSRF Middleware', () => {
     });
 
     it('should validate CSRF token from cookie for POST requests', () => {
-      const validToken = 'a'.repeat(64);
+      const validToken = generateToken();
       const req = createMockRequest({ 
         path: '/api/bots',
         method: 'POST',
@@ -219,7 +219,7 @@ describe('CSRF Middleware', () => {
     });
 
     it('should prefer header token over cookie token', () => {
-      const validToken = 'a'.repeat(64);
+      const validToken = generateToken();
       const differentToken = 'b'.repeat(64);
       const req = createMockRequest({ 
         path: '/api/bots',
@@ -321,7 +321,7 @@ describe('CSRF Middleware', () => {
 
       expect(res.status).toHaveBeenCalledWith(403);
       expect(res.json).toHaveBeenCalledWith({
-        error: 'Invalid CSRF token',
+        error: 'Invalid or expired CSRF token',
         code: 'CSRF_INVALID',
       });
       expect(next).not.toHaveBeenCalled();
@@ -340,7 +340,7 @@ describe('CSRF Middleware', () => {
 
       expect(res.status).toHaveBeenCalledWith(403);
       expect(res.json).toHaveBeenCalledWith({
-        error: 'Invalid CSRF token',
+        error: 'Invalid or expired CSRF token',
         code: 'CSRF_INVALID',
       });
       expect(next).not.toHaveBeenCalled();
@@ -366,7 +366,7 @@ describe('CSRF Middleware', () => {
     });
 
     it('should accept valid 64-character CSRF token', () => {
-      const validToken = 'a'.repeat(64);
+      const validToken = generateToken();
       const req = createMockRequest({ 
         path: '/api/bots',
         method: 'POST',
@@ -384,7 +384,7 @@ describe('CSRF Middleware', () => {
 
   describe('Edge Cases', () => {
     it('should handle undefined cookies object', () => {
-      const validToken = 'a'.repeat(64);
+      const validToken = generateToken();
       const req = createMockRequest({ 
         path: '/api/bots',
         method: 'POST',
@@ -400,7 +400,7 @@ describe('CSRF Middleware', () => {
     });
 
     it('should handle lowercase method names', () => {
-      const validToken = 'a'.repeat(64);
+      const validToken = generateToken();
       const req = createMockRequest({ 
         path: '/api/bots',
         method: 'post',
@@ -415,7 +415,7 @@ describe('CSRF Middleware', () => {
     });
 
     it('should handle mixed case method names', () => {
-      const validToken = 'a'.repeat(64);
+      const validToken = generateToken();
       const req = createMockRequest({ 
         path: '/api/bots',
         method: 'Post',

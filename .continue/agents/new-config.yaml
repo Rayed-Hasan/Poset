@@ -1,0 +1,20 @@
+# This is an example configuration file
+# To learn more, see the full config.yaml reference: https://docs.continue.dev/reference
+
+name: Example Config
+version: 1.0.0
+schema: v1
+
+# Define which models can be used
+# https://docs.continue.dev/customization/models
+models:
+  - name: MiMo v2.5 Pro
+    provider: mimo
+    model: mimo-v2.5-pro
+    apiKey: sk-sdt1hkqkb33kuoiukwkmoyurwj98y4xlxkzz7xtserjzmhi6
+
+    contextLength: 200000
+    
+    capabilities:
+      - tool_use: true
+      

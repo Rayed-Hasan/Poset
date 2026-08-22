@@ -15,15 +15,15 @@ const PLAN_PRICES = { starter: '₹1,299', growth: '₹2,999', scale: '₹7,999'
 const CHECKOUT_PRICE_MAP = {
   starter: {
     monthly: '₹1,299/month',
-    annual: '₹12,990/year (₹1,082/month)',
+    annual: '₹12,471/year (₹1,039/month)',
   },
   growth: {
     monthly: '₹2,999/month',
-    annual: '₹29,990/year (₹2,499/month)',
+    annual: '₹28,790/year (₹2,399/month)',
   },
   scale: {
     monthly: '₹7,999/month',
-    annual: '₹79,990/year (₹6,666/month)',
+    annual: '₹76,790/year (₹6,399/month)',
   },
 };
 

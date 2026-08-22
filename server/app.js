@@ -16,6 +16,7 @@ import { requestLogger } from "./middleware/requestLogger.js";
 import { csrfProtection } from "./middleware/csrf.js";
 import { securityAuditLogger } from "./middleware/securityAudit.js";
 import { sanitizeInput } from "./middleware/inputSanitization.js";
+import { metricsMiddleware, metricsEndpoint } from "./middleware/metrics.js";
 
 // Routes
 import workspaceRoutes from "./routes/workspaces.js";
@@ -149,6 +150,12 @@ if (exposeApiDocs) {
 
 // --- Global rate limiter ---
 app.use(apiLimiter);
+
+// --- Metrics middleware ---
+app.use(metricsMiddleware);
+
+// --- Metrics endpoint (unauthenticated, for Prometheus scraping) ---
+app.get("/metrics", metricsEndpoint);
 
 // --- CSRF protection for state-changing operations ---
 if (NODE_ENV === 'production') {
