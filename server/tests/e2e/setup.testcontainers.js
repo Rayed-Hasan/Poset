@@ -124,7 +124,8 @@ async function runMigrations() {
   `);
 
   const migrationFiles = fs.readdirSync(migrationsDir)
-    .filter(f => f.endsWith('.sql') && f !== '000_FULL_PRODUCTION_SETUP.sql')
+    .filter(f => f.endsWith('.sql')
+      && !['000_FULL_PRODUCTION_SETUP.sql', '012_seed_test_data.sql'].includes(f))
     .sort();
   
   for (const file of migrationFiles) {
