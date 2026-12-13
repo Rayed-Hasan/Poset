@@ -6,6 +6,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'node:crypto';
 
 import { startTestContainers, stopTestContainers, cleanDatabase, createTestWorkspace, mockSupabaseModules, testDb } from './setup.testcontainers.js';
 
@@ -152,7 +153,6 @@ describe('Message Pipeline E2E', () => {
         .send({
           message: 'Hello, how much does the Growth plan cost?',
           bot_id: testWorkspace.botId,
-          conversation_id: null,
           conversation_history: [],
         });
 
@@ -192,14 +192,14 @@ describe('Webhook E2E', () => {
   describe('POST /api/webhooks/whatsapp', () => {
     it('should verify webhook signature and queue message', async () => {
       // Create integration
-      const integrationId = 'test-integration-id';
+      const integrationId = randomUUID();
       await testDb.query(`
         INSERT INTO integrations (id, workspace_id, bot_id, channel, type, status, meta_phone_number_id, meta_access_token, connected_at)
         VALUES ($1, $2, $3, 'whatsapp', 'whatsapp', 'connected', 'phone_123', 'enc:token_123', NOW())
       `, [integrationId, testWorkspace.workspaceId, testWorkspace.botId]);
 
       // Create conversation
-      const conversationId = 'test-conv-id';
+      const conversationId = randomUUID();
       await testDb.query(`
         INSERT INTO conversations (id, workspace_id, bot_id, channel, visitor_id, status)
         VALUES ($1, $2, $3, 'whatsapp', '919999999999', 'active')
@@ -301,7 +301,9 @@ describe('Overage Billing E2E', () => {
     // Set high message count
     await testDb.query(`
       UPDATE workspaces 
-      SET conversation_count_this_month = 6000, razorpay_customer_id = 'cus_test_123'
+      SET conversation_count_this_month = 6000,
+          razorpay_customer_id = 'cus_test_123',
+          usage_reset_at = date_trunc('month', now()) - INTERVAL '1 month'
       WHERE id = $1
     `, [testWorkspace.workspaceId]);
 
