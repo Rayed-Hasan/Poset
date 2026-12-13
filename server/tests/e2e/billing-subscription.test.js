@@ -8,7 +8,7 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 
-import { startTestContainers, stopTestContainers, cleanDatabase, createTestWorkspace, mockSupabaseModules, testDb } from '../setup.testcontainers.js';
+import { startTestContainers, stopTestContainers, cleanDatabase, createTestWorkspace, mockSupabaseModules, testDb } from './setup.testcontainers.js';
 
 let app = null;
 let testWorkspace = null;

@@ -148,6 +148,23 @@ export async function generateMonthlyReportPDF(params) {
   });
 }
 
+export async function buildMonthlyReportPdf({ workspaceName, report, analytics }) {
+  const metricsSnapshot = report.metrics_snapshot || {};
+
+  return generateMonthlyReportPDF({
+    workspaceName,
+    monthKey: report.month_key,
+    plan: report.plan,
+    modelName: report.model_name,
+    metrics: {
+      ...metricsSnapshot,
+      channel_split: analytics?.channels ?? metricsSnapshot.channel_split,
+      top_intents: analytics?.top_intents ?? metricsSnapshot.top_intents,
+    },
+    reportJson: report.report_json,
+  });
+}
+
 // =============================================================================
 // Invoice Drawing Functions
 // =============================================================================
@@ -300,7 +317,7 @@ function drawTaxDetails(doc, amountPaise, currency, gstin) {
 
 function drawFooter(doc, companyInfo) {
   const pageHeight = doc.page.height;
-  const y = pageHeight - 80;
+  let y = pageHeight - 80;
   
   doc.fontSize(9).font("Helvetica").fillColor("#666666")
     .text("Thank you for your business!", 50, y, { align: "center", width: 500 });
@@ -371,7 +388,7 @@ function drawKPISection(doc, metrics) {
     ["Automation Success", `${metrics.automation_success_rate || "—"}%`],
   ];
   
-  let y = doc.y + 15;
+  const y = doc.y + 15;
   kpis.forEach(([label, value], i) => {
     const col = i % 2;
     const row = Math.floor(i / 2);
@@ -477,5 +494,3 @@ function formatCurrency(paise, currency = "INR") {
   }
   return `${currency} ${amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 }
-
-export { generateInvoicePDF, generateMonthlyReportPDF };

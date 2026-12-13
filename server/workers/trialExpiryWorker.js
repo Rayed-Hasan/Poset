@@ -7,7 +7,11 @@ import { Worker } from "bullmq";
 import { supabaseAdmin } from "../supabaseClient.js";
 import { connection } from "./queue.js";
 import { logger } from "../lib/logger.js";
-import { sendTrialExpiryEmail } from "../services/email/resend.js";
+import {
+  sendSubscriptionExpiryEmail,
+  sendTrialEndingSoonEmail,
+  sendTrialExpiryEmail,
+} from "../services/email/resend.js";
 
 const worker = new Worker(
   "trial-expiry",
