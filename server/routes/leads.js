@@ -499,7 +499,7 @@ router.get(
         data: {
           lead_id: leadId,
           engagement_metrics: {
-            total_messages,
+            total_messages: totalMessages,
             user_messages: userMessages.length,
             ai_messages: aiMessages.length,
             avg_confidence_score: avgConfidence,

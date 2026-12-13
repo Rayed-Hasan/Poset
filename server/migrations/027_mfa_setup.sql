@@ -1,5 +1,13 @@
 -- Phase B: Custom MFA (TOTP) + enforcement
 
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
 -- Create user_mfa_factors table
 CREATE TABLE IF NOT EXISTS user_mfa_factors (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

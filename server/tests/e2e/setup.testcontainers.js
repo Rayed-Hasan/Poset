@@ -5,10 +5,12 @@
 // =============================================================================
 
 import { vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { RedisContainer, StartedRedisContainer } from '@testcontainers/redis';
 import { createClient } from 'redis';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import jwt from 'jsonwebtoken';
 
 // Global container instances
 let pgContainer = null;
@@ -28,7 +30,7 @@ let testDb = null;
  */
 export async function startTestContainers() {
   console.log('[E2E Setup] Starting PostgreSQL container...');
-  pgContainer = new PostgreSqlContainer('postgres:16-alpine')
+  pgContainer = new PostgreSqlContainer('pgvector/pgvector:pg16')
     .withDatabase('poset_test')
     .withUsername('test')
     .withPassword('test')
@@ -75,8 +77,8 @@ export async function startTestContainers() {
   process.env.WHATSAPP_APP_SECRET = 'test-app-secret';
   process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN = 'test-instagram-verify-token';
   process.env.CSRF_SECRET = 'test-csrf-secret-32-chars-long!!';
-  process.env.RAZORPAY_KEY_ID = 'rzp_test_key';
-  process.env.RAZORPAY_KEY_SECRET = 'rzp_test_secret';
+  delete process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_SECRET;
   process.env.RESEND_API_KEY = 're_test_key';
   process.env.ALLOWED_ORIGIN = 'http://localhost:5173';
 
@@ -96,30 +98,41 @@ async function runMigrations() {
   
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
-  const migrationsDir = path.join(__dirname, '../../server/migrations');
-  
-  const migrationFiles = fs.readdirSync(migrationsDir)
-    .filter(f => f.endsWith('.sql'))
-    .sort();
-  
+  const migrationsDir = path.join(__dirname, '../../migrations');
   const pg = await import('pg');
   const pool = new pg.Pool({
     connectionString: process.env.DATABASE_URL,
     max: 5,
   });
   testDb = pool;
+
+  await pool.query(`
+    CREATE EXTENSION IF NOT EXISTS pgcrypto;
+    CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+    CREATE SCHEMA IF NOT EXISTS auth;
+    CREATE TABLE IF NOT EXISTS auth.users (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      email TEXT,
+      raw_user_meta_data JSONB NOT NULL DEFAULT '{}'::jsonb
+    );
+    CREATE OR REPLACE FUNCTION auth.uid()
+    RETURNS UUID
+    LANGUAGE SQL
+    STABLE
+    AS $function$
+      SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::UUID
+    $function$;
+  `);
+
+  const migrationFiles = fs.readdirSync(migrationsDir)
+    .filter(f => f.endsWith('.sql')
+      && !['000_FULL_PRODUCTION_SETUP.sql', '012_seed_test_data.sql'].includes(f))
+    .sort();
   
   for (const file of migrationFiles) {
     const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf-8');
-    try {
-      await pool.query(sql);
-      console.log(`[E2E Setup] Applied migration: ${file}`);
-    } catch (err) {
-      // Some migrations may fail if already applied (e.g., IF NOT EXISTS)
-      if (!err.message.includes('already exists') && !err.message.includes('duplicate')) {
-        console.warn(`[E2E Setup] Migration ${file} warning:`, err.message);
-      }
-    }
+    await pool.query(sql);
+    console.log(`[E2E Setup] Applied migration: ${file}`);
   }
   
   console.log('[E2E Setup] Migrations complete');
@@ -227,14 +240,10 @@ export async function cleanDatabase() {
  * Create a test user with workspace
  */
 export async function createTestWorkspace(overrides = {}) {
-  const { v4: uuidv4 } = await import('uuid');
-  const bcrypt = await import('bcrypt');
-  
-  const userId = uuidv4();
-  const workspaceId = uuidv4();
+  const userId = randomUUID();
+  const workspaceId = randomUUID();
   const email = overrides.email || `test-${Date.now()}@example.com`;
   const password = overrides.password || 'TestPass123!';
-  const passwordHash = await bcrypt.hash(password, 10);
   
   // Insert user (simulating Supabase Auth)
   await testDb.query(`
@@ -256,11 +265,11 @@ export async function createTestWorkspace(overrides = {}) {
   `, [workspaceId, userId]);
   
   // Create a bot
-  const botId = uuidv4();
+  const botId = randomUUID();
   await testDb.query(`
     INSERT INTO bots (id, workspace_id, name, persona_prompt, is_active, api_key, created_at, updated_at)
     VALUES ($1, $2, $3, $4, true, $5, NOW(), NOW())
-  `, [botId, workspaceId, overrides.botName || 'Test Bot', 'You are a helpful assistant.', `bot_${uuidv4().replace(/-/g, '')}`]);
+  `, [botId, workspaceId, overrides.botName || 'Test Bot', 'You are a helpful assistant.', `bot_${randomUUID().replace(/-/g, '')}`]);
   
   return { userId, workspaceId, botId, email, password };
 }
@@ -275,36 +284,48 @@ export function getTestSupabaseClient() {
     from: (table) => {
       // Simple query builder that uses testDb
       return {
-        select: (columns, options) => ({
-          eq: (col, val) => ({
-            single: async () => {
-              const result = await testDb.query(
-                `SELECT ${columns} FROM ${table} WHERE ${col} = $1 LIMIT 1`,
-                [val]
-              );
-              return { data: result.rows[0] || null, error: result.rows[0] ? null : { message: 'Not found' } };
+        select: (columns) => {
+          const filters = [];
+          const execute = async (singleRow = false, hasNoRowsError = false) => {
+            const whereClause = filters
+              .map((filter, index) => `${filter.column} ${filter.operator} $${index + 1}`)
+              .join(' AND ');
+            const result = await testDb.query(
+              `SELECT ${columns} FROM ${table}${whereClause ? ` WHERE ${whereClause}` : ''}${singleRow ? ' LIMIT 1' : ''}`,
+              filters.map((filter) => filter.value)
+            );
+            const data = singleRow ? result.rows[0] || null : result.rows;
+            return {
+              data,
+              error: hasNoRowsError && !data ? { message: 'Not found' } : null,
+            };
+          };
+          const query = {
+            addFilter: (column, operator, value) => {
+              filters.push({ column, operator, value });
+              return query;
             },
-            maybeSingle: async () => {
-              const result = await testDb.query(
-                `SELECT ${columns} FROM ${table} WHERE ${col} = $1 LIMIT 1`,
-                [val]
-              );
-              return { data: result.rows[0] || null, error: null };
-            },
-          }),
-          order: () => ({
-            limit: () => ({
-              range: async (from, to) => {
-                const limit = to - from + 1;
-                const result = await testDb.query(
-                  `SELECT ${columns} FROM ${table} LIMIT $1 OFFSET $2`,
-                  [limit, from]
-                );
-                return { data: result.rows, error: null, count: result.rows.length };
-              },
+            eq: (column, value) => query.addFilter(column, '=', value),
+            gte: (column, value) => query.addFilter(column, '>=', value),
+            lt: (column, value) => query.addFilter(column, '<', value),
+            single: () => execute(true, true),
+            maybeSingle: () => execute(true),
+            then: (resolve, reject) => execute().then(resolve, reject),
+            order: () => ({
+              limit: () => ({
+                range: async (from, to) => {
+                  const limit = to - from + 1;
+                  const result = await testDb.query(
+                    `SELECT ${columns} FROM ${table} LIMIT $1 OFFSET $2`,
+                    [limit, from]
+                  );
+                  return { data: result.rows, error: null, count: result.rows.length };
+                },
+              }),
             }),
-          }),
-        }),
+          };
+          return query;
+        },
         insert: (data) => ({
           select: () => ({
             single: async () => {
@@ -356,8 +377,15 @@ export function getTestSupabaseClient() {
     },
     auth: {
       getUser: async (token) => {
-        // Extract user ID from token (simple test implementation)
-        return { data: { user: { id: 'test-user-id', email: 'test@example.com' } }, error: null };
+        try {
+          const user = jwt.verify(token, process.env.JWT_SECRET);
+          return {
+            data: { user: { id: user.id, email: user.email } },
+            error: null,
+          };
+        } catch (error) {
+          return { data: { user: null }, error };
+        }
       },
     },
     rpc: async (fnName, params) => {
@@ -373,18 +401,18 @@ export function getTestSupabaseClient() {
 export function mockSupabaseModules() {
   const testSupabase = getTestSupabaseClient();
   
-  vi.mock('../../../supabaseClient.js', () => ({
+  vi.doMock('../../supabaseClient.js', () => ({
     supabase: testSupabase,
     supabaseAdmin: testSupabase,
   }));
   
-  vi.mock('../../../lib/credentials.js', () => ({
+  vi.doMock('../../lib/credentials.js', () => ({
     encryptCredential: (val) => `enc:${val}`,
     decryptCredential: (val) => val.replace('enc:', ''),
     isEncryptedCredential: (val) => val.startsWith('enc:'),
   }));
   
-  vi.mock('bullmq', () => ({
+  vi.doMock('bullmq', () => ({
     Queue: vi.fn().mockImplementation(() => ({
       add: vi.fn().mockResolvedValue({ id: 'mock-job-id' }),
       close: vi.fn().mockResolvedValue(undefined),

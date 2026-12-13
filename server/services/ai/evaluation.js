@@ -486,5 +486,3 @@ export async function runNightlyEvaluation() {
   
   return { runId, summary };
 }
-
-export { GOLDEN_SET, EvaluationResult, evaluateTestCase, runEvaluationSuite };

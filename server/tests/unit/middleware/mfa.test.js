@@ -42,6 +42,7 @@ function createMfaChallengeChain(result) {
     gt: vi.fn().mockReturnThis(),
     limit: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue(result),
+    then: (onFulfilled) => Promise.resolve(result).then(onFulfilled),
   };
 }
 
@@ -128,10 +129,7 @@ describe('MFA Middleware', () => {
 
       // Challenge exists but expired
       supabaseAdmin.from.mockReturnValueOnce(
-        createMfaChallengeChain({ 
-          data: [{ id: 'challenge-1', expires_at: new Date(Date.now() - 3600000).toISOString() }], 
-          error: null 
-        })
+        createMfaChallengeChain({ data: [], error: null })
       );
 
       const req = createMockRequest({ user: mockUser });
@@ -152,10 +150,7 @@ describe('MFA Middleware', () => {
 
       // Challenge exists but not verified
       supabaseAdmin.from.mockReturnValueOnce(
-        createMfaChallengeChain({ 
-          data: [{ id: 'challenge-1', verified_at: null, expires_at: new Date(Date.now() + 3600000).toISOString() }], 
-          error: null 
-        })
+        createMfaChallengeChain({ data: [], error: null })
       );
 
       const req = createMockRequest({ user: mockUser });
@@ -260,14 +255,7 @@ describe('MFA Middleware', () => {
 
       // Challenge verified 10 minutes ago
       supabaseAdmin.from.mockReturnValueOnce(
-        createMfaChallengeChain({ 
-          data: [{ 
-            id: 'challenge-1', 
-            verified_at: new Date(Date.now() - 600000).toISOString(),
-            expires_at: new Date(Date.now() + 3600000).toISOString()
-          }], 
-          error: null 
-        })
+        createMfaChallengeChain({ data: [], error: null })
       );
 
       const req = createMockRequest({ user: mockUser });

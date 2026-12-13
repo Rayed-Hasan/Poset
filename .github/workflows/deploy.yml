@@ -51,8 +51,8 @@ jobs:
           [ -z "$ORACLE_APP_DIR" ] && missing+=("ORACLE_APP_DIR")
 
           if [ ${#missing[@]} -gt 0 ]; then
-            echo "::warning::Missing Oracle deploy secrets: ${missing[*]}. Deployment skipped."
-            exit 0
+            echo "::error::Missing required Oracle deploy secrets: ${missing[*]}"
+            exit 1
           fi
 
       - name: Configure SSH

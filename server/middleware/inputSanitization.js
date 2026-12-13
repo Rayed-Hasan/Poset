@@ -19,7 +19,7 @@ const INJECTION_PATTERNS = [
   // Command injection
   /[;&|`$()]/,
   // Path traversal
-  /\.\.[\/\\]/,
+  /\.\.[/\\]/,
 ];
 
 /**

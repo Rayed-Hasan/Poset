@@ -25,6 +25,7 @@ function queryChain(result) {
   return {
     select: vi.fn().mockReturnThis(),
     update: vi.fn().mockReturnThis(),
+    insert: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     single: vi.fn().mockResolvedValue(result),
     then: (onFulfilled) => Promise.resolve(result).then(onFulfilled),
@@ -38,24 +39,28 @@ describe("billing route handlers", () => {
     process.env.RAZORPAY_KEY_SECRET = "rzp_test_secret";
   });
 
-  it("POST /create-order validates plan", async () => {
-    const handler = getRouteHandler(router, "post", "/create-order");
+  it("POST /create-subscription rejects the Starter plan", async () => {
+    const handler = getRouteHandler(router, "post", "/create-subscription");
 
     const req = createMockRequest({
       workspaceId: "ws-1",
       user: { id: "user-1" },
-      body: { plan: "invalid", billing: "monthly" },
+      body: { plan: "starter", billing: "monthly" },
     });
     const res = createMockResponse();
     const next = createMockNext();
 
     await handler(req, res, next);
 
-    expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400, code: "INVALID_PLAN" }));
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "STARTER_NO_SUBSCRIPTION" })
+    );
+    expect(next).not.toHaveBeenCalled();
   });
 
-  it("POST /create-order fails when Razorpay env is missing", async () => {
-    const handler = getRouteHandler(router, "post", "/create-order");
+  it("POST /create-subscription fails when Razorpay env is missing", async () => {
+    const handler = getRouteHandler(router, "post", "/create-subscription");
     delete process.env.RAZORPAY_KEY_ID;
 
     const req = createMockRequest({
@@ -73,22 +78,27 @@ describe("billing route handlers", () => {
     );
   });
 
-  it("POST /create-order creates Razorpay order", async () => {
-    const handler = getRouteHandler(router, "post", "/create-order");
+  it("POST /create-subscription creates a Razorpay subscription", async () => {
+    const handler = getRouteHandler(router, "post", "/create-subscription");
 
-    const createOrder = vi.fn().mockResolvedValue({
-      id: "order_123",
-      amount: 299900,
-      currency: "INR",
+    const createSubscription = vi.fn().mockResolvedValue({
+      id: "sub_123",
+      status: "created",
     });
     vi.mocked(Razorpay).mockImplementation(function RazorpayCtor() {
-      return { orders: { create: createOrder } };
+      return {
+        customers: { create: vi.fn().mockResolvedValue({ id: "cust_123" }) },
+        subscriptions: { create: createSubscription },
+      };
     });
+    vi.mocked(supabaseAdmin.from).mockImplementation(() =>
+      queryChain({ data: null, error: null })
+    );
 
     const req = createMockRequest({
       workspaceId: "ws-1",
       user: { id: "user-1" },
-      body: { plan: "growth", billing: "monthly" },
+      body: { plan: "growth", billing: "monthly", trial_days: 0 },
     });
     const res = createMockResponse();
     const next = createMockNext();
@@ -98,20 +108,20 @@ describe("billing route handlers", () => {
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
         success: true,
-        data: expect.objectContaining({ order_id: "order_123", currency: "INR" }),
+        data: expect.objectContaining({ subscription_id: "sub_123" }),
       })
     );
-    expect(createOrder).toHaveBeenCalled();
+    expect(createSubscription).toHaveBeenCalled();
   });
 
-  it("POST /verify rejects invalid signatures", async () => {
-    const handler = getRouteHandler(router, "post", "/verify");
+  it("POST /verify-subscription rejects invalid signatures", async () => {
+    const handler = getRouteHandler(router, "post", "/verify-subscription");
 
     const req = createMockRequest({
       workspaceId: "ws-1",
       body: {
-        razorpay_order_id: "order_abc",
         razorpay_payment_id: "pay_abc",
+        razorpay_subscription_id: "sub_abc",
         razorpay_signature: "bad-signature",
         plan: "growth",
         billing: "monthly",
@@ -125,17 +135,17 @@ describe("billing route handlers", () => {
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400, code: "INVALID_SIGNATURE" }));
   });
 
-  it("POST /verify upgrades workspace on valid signature", async () => {
-    const handler = getRouteHandler(router, "post", "/verify");
+  it("POST /verify-subscription activates the workspace on a valid signature", async () => {
+    const handler = getRouteHandler(router, "post", "/verify-subscription");
 
-    const orderId = "order_abc";
+    const subscriptionId = "sub_abc";
     const paymentId = "pay_abc";
     const signature = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-      .update(`${orderId}|${paymentId}`)
+      .update(`${paymentId}|${subscriptionId}`)
       .digest("hex");
 
-    vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
+    vi.mocked(supabaseAdmin.from).mockImplementation(() =>
       queryChain({
         data: { id: "ws-1", plan: "growth" },
         error: null,
@@ -145,8 +155,8 @@ describe("billing route handlers", () => {
     const req = createMockRequest({
       workspaceId: "ws-1",
       body: {
-        razorpay_order_id: orderId,
         razorpay_payment_id: paymentId,
+        razorpay_subscription_id: subscriptionId,
         razorpay_signature: signature,
         plan: "growth",
         billing: "monthly",
@@ -161,20 +171,25 @@ describe("billing route handlers", () => {
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
         success: true,
-        data: expect.objectContaining({ plan: "growth", payment_id: paymentId, billing: "monthly" }),
+        data: expect.objectContaining({
+          plan: "growth",
+          payment_id: paymentId,
+          subscription_id: subscriptionId,
+          billing: "monthly",
+        }),
       })
     );
   });
 
-  it("POST /verify fails when billing secret is missing", async () => {
-    const handler = getRouteHandler(router, "post", "/verify");
+  it("POST /verify-subscription fails when billing secret is missing", async () => {
+    const handler = getRouteHandler(router, "post", "/verify-subscription");
     delete process.env.RAZORPAY_KEY_SECRET;
 
     const req = createMockRequest({
       workspaceId: "ws-1",
       body: {
-        razorpay_order_id: "order_abc",
         razorpay_payment_id: "pay_abc",
+        razorpay_subscription_id: "sub_abc",
         razorpay_signature: "sig",
         plan: "growth",
         billing: "monthly",
@@ -188,14 +203,13 @@ describe("billing route handlers", () => {
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 503, code: "BILLING_NOT_CONFIGURED" }));
   });
 
-  it("POST /verify forwards workspace update failures", async () => {
-    const handler = getRouteHandler(router, "post", "/verify");
-
-    const orderId = "order_bad";
+  it("POST /verify-subscription forwards workspace update failures", async () => {
+    const handler = getRouteHandler(router, "post", "/verify-subscription");
     const paymentId = "pay_bad";
+    const subscriptionId = "sub_bad";
     const signature = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-      .update(`${orderId}|${paymentId}`)
+      .update(`${paymentId}|${subscriptionId}`)
       .digest("hex");
 
     vi.mocked(supabaseAdmin.from).mockReturnValueOnce(
@@ -205,8 +219,8 @@ describe("billing route handlers", () => {
     const req = createMockRequest({
       workspaceId: "ws-1",
       body: {
-        razorpay_order_id: orderId,
         razorpay_payment_id: paymentId,
+        razorpay_subscription_id: subscriptionId,
         razorpay_signature: signature,
         plan: "scale",
         billing: "monthly",
