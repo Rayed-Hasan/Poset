@@ -77,8 +77,8 @@ export async function startTestContainers() {
   process.env.WHATSAPP_APP_SECRET = 'test-app-secret';
   process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN = 'test-instagram-verify-token';
   process.env.CSRF_SECRET = 'test-csrf-secret-32-chars-long!!';
-  process.env.RAZORPAY_KEY_ID = 'rzp_test_key';
-  process.env.RAZORPAY_KEY_SECRET = 'rzp_test_secret';
+  delete process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_SECRET;
   process.env.RESEND_API_KEY = 're_test_key';
   process.env.ALLOWED_ORIGIN = 'http://localhost:5173';
 
@@ -286,27 +286,31 @@ export function getTestSupabaseClient() {
       return {
         select: (columns) => {
           const filters = [];
-          const execute = async (hasNoRowsError) => {
+          const execute = async (singleRow = false, hasNoRowsError = false) => {
             const whereClause = filters
-              .map((filter, index) => `${filter.column} = $${index + 1}`)
+              .map((filter, index) => `${filter.column} ${filter.operator} $${index + 1}`)
               .join(' AND ');
             const result = await testDb.query(
-              `SELECT ${columns} FROM ${table}${whereClause ? ` WHERE ${whereClause}` : ''} LIMIT 1`,
+              `SELECT ${columns} FROM ${table}${whereClause ? ` WHERE ${whereClause}` : ''}${singleRow ? ' LIMIT 1' : ''}`,
               filters.map((filter) => filter.value)
             );
-            const data = result.rows[0] || null;
+            const data = singleRow ? result.rows[0] || null : result.rows;
             return {
               data,
               error: hasNoRowsError && !data ? { message: 'Not found' } : null,
             };
           };
           const query = {
-            eq: (column, value) => {
-              filters.push({ column, value });
+            addFilter: (column, operator, value) => {
+              filters.push({ column, operator, value });
               return query;
             },
-            single: () => execute(true),
-            maybeSingle: () => execute(false),
+            eq: (column, value) => query.addFilter(column, '=', value),
+            gte: (column, value) => query.addFilter(column, '>=', value),
+            lt: (column, value) => query.addFilter(column, '<', value),
+            single: () => execute(true, true),
+            maybeSingle: () => execute(true),
+            then: (resolve, reject) => execute().then(resolve, reject),
             order: () => ({
               limit: () => ({
                 range: async (from, to) => {
