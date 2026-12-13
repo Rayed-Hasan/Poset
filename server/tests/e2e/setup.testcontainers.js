@@ -10,6 +10,7 @@ import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers
 import { RedisContainer, StartedRedisContainer } from '@testcontainers/redis';
 import { createClient } from 'redis';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import jwt from 'jsonwebtoken';
 
 // Global container instances
 let pgContainer = null;
@@ -364,8 +365,15 @@ export function getTestSupabaseClient() {
     },
     auth: {
       getUser: async (token) => {
-        // Extract user ID from token (simple test implementation)
-        return { data: { user: { id: 'test-user-id', email: 'test@example.com' } }, error: null };
+        try {
+          const user = jwt.verify(token, process.env.JWT_SECRET);
+          return {
+            data: { user: { id: user.id, email: user.email } },
+            error: null,
+          };
+        } catch (error) {
+          return { data: { user: null }, error };
+        }
       },
     },
     rpc: async (fnName, params) => {
