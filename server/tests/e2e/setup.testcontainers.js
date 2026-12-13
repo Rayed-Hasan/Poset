@@ -29,7 +29,7 @@ let testDb = null;
  */
 export async function startTestContainers() {
   console.log('[E2E Setup] Starting PostgreSQL container...');
-  pgContainer = new PostgreSqlContainer('postgres:16-alpine')
+  pgContainer = new PostgreSqlContainer('pgvector/pgvector:pg16')
     .withDatabase('poset_test')
     .withUsername('test')
     .withPassword('test')
@@ -98,29 +98,39 @@ async function runMigrations() {
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
   const migrationsDir = path.join(__dirname, '../../migrations');
-  
-  const migrationFiles = fs.readdirSync(migrationsDir)
-    .filter(f => f.endsWith('.sql'))
-    .sort();
-  
   const pg = await import('pg');
   const pool = new pg.Pool({
     connectionString: process.env.DATABASE_URL,
     max: 5,
   });
   testDb = pool;
+
+  await pool.query(`
+    CREATE EXTENSION IF NOT EXISTS pgcrypto;
+    CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+    CREATE SCHEMA IF NOT EXISTS auth;
+    CREATE TABLE IF NOT EXISTS auth.users (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      email TEXT,
+      raw_user_meta_data JSONB NOT NULL DEFAULT '{}'::jsonb
+    );
+    CREATE OR REPLACE FUNCTION auth.uid()
+    RETURNS UUID
+    LANGUAGE SQL
+    STABLE
+    AS $function$
+      SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::UUID
+    $function$;
+  `);
+
+  const migrationFiles = fs.readdirSync(migrationsDir)
+    .filter(f => f.endsWith('.sql') && f !== '000_FULL_PRODUCTION_SETUP.sql')
+    .sort();
   
   for (const file of migrationFiles) {
     const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf-8');
-    try {
-      await pool.query(sql);
-      console.log(`[E2E Setup] Applied migration: ${file}`);
-    } catch (err) {
-      // Some migrations may fail if already applied (e.g., IF NOT EXISTS)
-      if (!err.message.includes('already exists') && !err.message.includes('duplicate')) {
-        console.warn(`[E2E Setup] Migration ${file} warning:`, err.message);
-      }
-    }
+    await pool.query(sql);
+    console.log(`[E2E Setup] Applied migration: ${file}`);
   }
   
   console.log('[E2E Setup] Migrations complete');
