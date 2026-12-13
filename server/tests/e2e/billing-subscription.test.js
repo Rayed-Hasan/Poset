@@ -4,7 +4,6 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import request from 'supertest';
-import express from 'express';
 import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 
@@ -20,8 +19,8 @@ async function initializeApp() {
   mockSupabaseModules();
   
   // Import the app
-  const { default: createApp } = await import('../../app.js');
-  app = createApp();
+  const { default: expressApp } = await import('../../app.js');
+  app = expressApp;
   
   // Add cookie parser for CSRF
   app.use(cookieParser());
@@ -260,7 +259,6 @@ describe('Trial Expiry E2E', () => {
   });
 
   it('should downgrade expired trial to Starter', async () => {
-    const { v4: uuidv4 } = await import('uuid');
     const expiredDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     
     const trialWorkspace = await createTestWorkspace({ 

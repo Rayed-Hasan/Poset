@@ -5,6 +5,7 @@
 // =============================================================================
 
 import { vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { RedisContainer, StartedRedisContainer } from '@testcontainers/redis';
 import { createClient } from 'redis';
@@ -96,7 +97,7 @@ async function runMigrations() {
   
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
-  const migrationsDir = path.join(__dirname, '../../server/migrations');
+  const migrationsDir = path.join(__dirname, '../../migrations');
   
   const migrationFiles = fs.readdirSync(migrationsDir)
     .filter(f => f.endsWith('.sql'))
@@ -227,14 +228,10 @@ export async function cleanDatabase() {
  * Create a test user with workspace
  */
 export async function createTestWorkspace(overrides = {}) {
-  const { v4: uuidv4 } = await import('uuid');
-  const bcrypt = await import('bcrypt');
-  
-  const userId = uuidv4();
-  const workspaceId = uuidv4();
+  const userId = randomUUID();
+  const workspaceId = randomUUID();
   const email = overrides.email || `test-${Date.now()}@example.com`;
   const password = overrides.password || 'TestPass123!';
-  const passwordHash = await bcrypt.hash(password, 10);
   
   // Insert user (simulating Supabase Auth)
   await testDb.query(`
@@ -256,11 +253,11 @@ export async function createTestWorkspace(overrides = {}) {
   `, [workspaceId, userId]);
   
   // Create a bot
-  const botId = uuidv4();
+  const botId = randomUUID();
   await testDb.query(`
     INSERT INTO bots (id, workspace_id, name, persona_prompt, is_active, api_key, created_at, updated_at)
     VALUES ($1, $2, $3, $4, true, $5, NOW(), NOW())
-  `, [botId, workspaceId, overrides.botName || 'Test Bot', 'You are a helpful assistant.', `bot_${uuidv4().replace(/-/g, '')}`]);
+  `, [botId, workspaceId, overrides.botName || 'Test Bot', 'You are a helpful assistant.', `bot_${randomUUID().replace(/-/g, '')}`]);
   
   return { userId, workspaceId, botId, email, password };
 }
