@@ -28,15 +28,15 @@ async function initializeApp() {
   return app;
 }
 
+afterAll(async () => {
+  await stopTestContainers();
+}, 30000);
+
 describe('Billing Subscription E2E', () => {
   beforeAll(async () => {
     await startTestContainers();
     await initializeApp();
   }, 120000);
-
-  afterAll(async () => {
-    await stopTestContainers();
-  }, 30000);
 
   beforeEach(async () => {
     await cleanDatabase();
