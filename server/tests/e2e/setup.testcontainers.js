@@ -284,36 +284,44 @@ export function getTestSupabaseClient() {
     from: (table) => {
       // Simple query builder that uses testDb
       return {
-        select: (columns, options) => ({
-          eq: (col, val) => ({
-            single: async () => {
-              const result = await testDb.query(
-                `SELECT ${columns} FROM ${table} WHERE ${col} = $1 LIMIT 1`,
-                [val]
-              );
-              return { data: result.rows[0] || null, error: result.rows[0] ? null : { message: 'Not found' } };
+        select: (columns) => {
+          const filters = [];
+          const execute = async (hasNoRowsError) => {
+            const whereClause = filters
+              .map((filter, index) => `${filter.column} = $${index + 1}`)
+              .join(' AND ');
+            const result = await testDb.query(
+              `SELECT ${columns} FROM ${table}${whereClause ? ` WHERE ${whereClause}` : ''} LIMIT 1`,
+              filters.map((filter) => filter.value)
+            );
+            const data = result.rows[0] || null;
+            return {
+              data,
+              error: hasNoRowsError && !data ? { message: 'Not found' } : null,
+            };
+          };
+          const query = {
+            eq: (column, value) => {
+              filters.push({ column, value });
+              return query;
             },
-            maybeSingle: async () => {
-              const result = await testDb.query(
-                `SELECT ${columns} FROM ${table} WHERE ${col} = $1 LIMIT 1`,
-                [val]
-              );
-              return { data: result.rows[0] || null, error: null };
-            },
-          }),
-          order: () => ({
-            limit: () => ({
-              range: async (from, to) => {
-                const limit = to - from + 1;
-                const result = await testDb.query(
-                  `SELECT ${columns} FROM ${table} LIMIT $1 OFFSET $2`,
-                  [limit, from]
-                );
-                return { data: result.rows, error: null, count: result.rows.length };
-              },
+            single: () => execute(true),
+            maybeSingle: () => execute(false),
+            order: () => ({
+              limit: () => ({
+                range: async (from, to) => {
+                  const limit = to - from + 1;
+                  const result = await testDb.query(
+                    `SELECT ${columns} FROM ${table} LIMIT $1 OFFSET $2`,
+                    [limit, from]
+                  );
+                  return { data: result.rows, error: null, count: result.rows.length };
+                },
+              }),
             }),
-          }),
-        }),
+          };
+          return query;
+        },
         insert: (data) => ({
           select: () => ({
             single: async () => {
@@ -389,18 +397,18 @@ export function getTestSupabaseClient() {
 export function mockSupabaseModules() {
   const testSupabase = getTestSupabaseClient();
   
-  vi.mock('../../../supabaseClient.js', () => ({
+  vi.doMock('../../supabaseClient.js', () => ({
     supabase: testSupabase,
     supabaseAdmin: testSupabase,
   }));
   
-  vi.mock('../../../lib/credentials.js', () => ({
+  vi.doMock('../../lib/credentials.js', () => ({
     encryptCredential: (val) => `enc:${val}`,
     decryptCredential: (val) => val.replace('enc:', ''),
     isEncryptedCredential: (val) => val.startsWith('enc:'),
   }));
   
-  vi.mock('bullmq', () => ({
+  vi.doMock('bullmq', () => ({
     Queue: vi.fn().mockImplementation(() => ({
       add: vi.fn().mockResolvedValue({ id: 'mock-job-id' }),
       close: vi.fn().mockResolvedValue(undefined),
